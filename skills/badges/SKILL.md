@@ -48,7 +48,7 @@ Then offer one of these, without running them unasked:
 
 ## GitHub profile
 
-When the user wants their badges on their GitHub profile ("put my badges on my GitHub profile", "update my profile badges"), use `publish`. It does everything: finds or creates their `<user>/<user>` repository, renders the badge image, writes a public 3D badge wall, updates only its own block in the README, commits, pushes, turns on GitHub Pages and waits until the page is live. Don't edit the README, commit or push by hand.
+When the user wants their badges on their GitHub profile ("put my badges on my GitHub profile", "update my profile badges"), use `publish`. It does everything: finds or creates their `<user>/<user>` repository, renders the profile image (this year's heatmap and totals on top, each tool's unlocked badges below, in a dark and a light version), writes a public 3D badge wall, updates only its own block in the README, commits, pushes, turns on GitHub Pages and waits until the page is live. Don't edit the README, commit or push by hand.
 
 1. Check first. This only reads; it changes nothing:
 
@@ -56,7 +56,7 @@ When the user wants their badges on their GitHub profile ("put my badges on my G
    npx -y agent-badges@latest publish
    ```
 
-   It prints a plan: account, repository (new or existing), what happens to the README, the page URL, and what becomes public. Relay the plan to the user in a few lines, including what becomes public: unlocked badges and tiers, badge progress and unlock dates, and daily token counts and turns (the heatmap), plus their GitHub username and avatar when the plan lists them. Old versions stay in git history. Prompts, code, paths, hours of the day and model or tool names are never published.
+   It prints a plan: account, repository (new or existing), what happens to the README, the page URL, and what becomes public. Relay the plan to the user in a few lines, including what becomes public: unlocked badges and tiers, badge progress and unlock dates, daily token counts and turns (the heatmap) and each tool's totals, plus their GitHub username and avatar when the plan lists them. Old versions stay in git history. Prompts, code, paths, hours of the day and model or tool names are never published.
 2. Only if the user agrees, run it for real. Mention that a browser tab will open to render the badges:
 
    ```bash
