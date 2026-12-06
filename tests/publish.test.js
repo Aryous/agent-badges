@@ -194,6 +194,6 @@ describe('完整流程', () => {
 describe('publish 参数', () => {
   it('--yes', () => {
     expect(parseArgs(['publish'])).toMatchObject({ command: 'publish', yes: false });
-    expect(parseArgs(['publish', '--yes', '--lang', 'zh'])).toMatchObject({ command: 'publish', yes: true, cardLang: 'zh' });
+    expect(parseArgs(['publish', '--yes', '--lang', 'zh'])).toMatchObject({ command: 'publish', yes: true, imageLang: 'zh' });
   });
 });

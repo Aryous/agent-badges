@@ -39,7 +39,7 @@ src/
 │             one file per badge grouped by series
 ├─ data/      per-tool metrics and rules, shared rules, normalization, daily series, sample data
 ├─ collect/   local collectors and the ledger files (used by the CLI)
-├─ share/     achievement card, public page data, page data injection, publish (used by the CLI)
+├─ share/     public page data, page data injection, publish, receiving the profile image (used by the CLI)
 ├─ cli/       argument parsing and help, terminal summary, page HTML, local server, commands/
 ├─ viewer/    stage, wall, inspector, heatmap, poster, shelf, i18n, badge renderer, snapshot and export
 ├─ app/       the wall page, one module per panel; src/main.js composes them

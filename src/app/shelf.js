@@ -4,16 +4,18 @@ import { t } from '../viewer/i18n.js';
 import { createModal } from './modal.js';
 
 /**
- * GitHub 主页徽章图。响应 ctx 的 'shelf' 事件。
+ * GitHub 主页图。响应 ctx 的 'shelf' 事件。
  * npx agent-badges shelf 会带着 ?task=shelf&nonce=… 打开页面（ctx.task）：自动生成，再交回命令行保存。
+ * 板头的名字：命令行给的 ?shelfName=，否则是用户同意过的 GitHub 登录名；头像也只用同意过的。
+ * 图上的文字跟页面语言（命令行用 --lang 指定页面语言）。
  */
 export function mount(ctx) {
-  const { $, params, lang, task, forceMock } = ctx;
+  const { $, params, lang, task, forceMock, identity } = ctx;
   const shelfEl = $('#shelf');
   const closeBtn = $('[data-shelf-close]');
   const download = $('[data-shelf-download]');
   const status = $('[data-shelf-status]');
-  const shelfLang = ['en', 'zh'].includes(params.get('shelfLang')) ? params.get('shelfLang') : lang;
+  const name = params.get('shelfName') || (identity ? `@${identity.login}` : '');
   let url = null;
   let busy = null;
   $('[data-shelf-title]').textContent = t('shelf.title');
@@ -56,7 +58,9 @@ export function mount(ctx) {
       return;
     }
     const canvases = await renderShelves(groups, {
-      lang: shelfLang,
+      lang,
+      name,
+      avatar: identity?.avatar ?? null,
       // 页面预览总是用深色那张
       themes: task ? [...new Set(['dark', ...task.themes])] : ['dark'],
       onProgress: (done, total) => (making.textContent = t('shelf.making', { done, total })),

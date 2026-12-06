@@ -70,10 +70,10 @@ If it stops:
 
 - **gh missing or not signed in:** tell the user to install the GitHub CLI (https://cli.github.com) and run `gh auth login` themselves (in Claude Code they can type `! gh auth login`). Don't try to work around it.
 - **Private repository, GitHub Pages publishing from elsewhere, or an existing `index.html`:** explain the message. Don't change their settings. Offer the image only instead (below).
-- **A tool couldn't be collected:** `card`, `shelf`, `profile` and `publish` refuse to run so a result missing that tool never replaces a complete one. Relay the message printed above it (it names the file and how to restore it) and let the user fix it first.
+- **A tool couldn't be collected:** `shelf`, `profile` and `publish` refuse to run so a result missing that tool never replaces a complete one. Relay the message printed above it (it names the file and how to restore it) and let the user fix it first.
 - **Sandbox (Codex):** it needs the network, `gh`, git and a browser tab on 127.0.0.1. Request escalation for this exact command.
 
-Image only, no public page: `npx -y agent-badges@latest shelf --out <path>/agent-badges-shelf.png`. With no desktop browser (a remote machine), offer the numbers-only card: `npx -y agent-badges@latest card --out <path>/agent-badges-card.svg`. Ask the user where to save, and ask before committing or pushing anything.
+Image only, no public page: `npx -y agent-badges@latest shelf --out <path>/agent-badges-shelf.png`. It writes a dark and a light (`-light.png`) version: this year's heatmap and totals on top, then each tool's unlocked badges. It needs a desktop browser; on a remote machine, tell the user to run it with `--no-open` and open the printed address through SSH port forwarding. Ask the user where to save, and ask before committing or pushing anything.
 
 ## Privacy questions
 

@@ -37,8 +37,8 @@ export async function writePublish(data, opts) {
     const { identity, skipped } = publicIdentity(dataHome(), plan.login);
     console.log(
       t(
-        `  会公开      已解锁的徽章和等级、徽章进度和解锁日期、每天的 Token 用量和对话轮数（热力图）${identity ? '、GitHub 用户名和头像（分享海报用）' : ''}。旧版本会留在 git 历史里。\n              不公开：对话内容、代码、路径、一天中几点在用、模型和工具的名字。`,
-        `  Public      unlocked badges and tiers, badge progress and unlock dates, daily token counts and turns (the heatmap)${identity ? ', your GitHub username and avatar (for the share poster)' : ''}. Old versions stay in git history.\n              Not public: prompts, code, paths, what hours you work, model and tool names.`,
+        `  会公开      已解锁的徽章和等级、徽章进度和解锁日期、每天的 Token 用量和对话轮数（热力图）、累计用量${identity ? '、GitHub 用户名和头像（主页图和分享海报用）' : ''}。旧版本会留在 git 历史里。\n              不公开：对话内容、代码、路径、一天中几点在用、模型和工具的名字。`,
+        `  Public      unlocked badges and tiers, badge progress and unlock dates, daily token counts and turns (the heatmap), totals${identity ? ', your GitHub username and avatar (on the profile image and the share poster)' : ''}. Old versions stay in git history.\n              Not public: prompts, code, paths, what hours you work, model and tool names.`,
       ),
     );
     if (skipped) {
@@ -67,7 +67,8 @@ export async function writePublish(data, opts) {
     const { live } = await executePublish(plan, {
       gh,
       pageHtml: await publicPage(data, opts.name || plan.login, identity),
-      renderShelf: (file) => writeShelf(data, { ...opts, out: file }, { snippet: false }),
+      // 主页图的板头：--name，否则 @登录名；头像只用属于这个账号的那份
+      renderShelf: (file) => writeShelf(data, { ...opts, name: opts.name || `@${plan.login}`, out: file }, { snippet: false, identity }),
       log: (step) => console.log(steps[step] ?? step),
     });
     console.log(t(`\n完成。你的主页：${plan.profileUrl}`, `\nDone. Your profile: ${plan.profileUrl}`));

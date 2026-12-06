@@ -159,17 +159,18 @@ describe('命令行', () => {
     expect(readFileSync(p, 'utf8')).toBe('{"version":1,"da');
   });
 
-  it('有工具采集失败：card 不生成缺了这个工具的卡片，说明是哪个工具，退出码非零', () => {
+  it('有工具采集失败：shelf 不生成缺了这个工具的主页图，说明是哪个工具，退出码非零', () => {
     const { env, p } = corruptClaude();
-    const out = join(root, 'card.svg');
-    // Codex 照常采集成功：不拦下来的话，会生成一张只有 Codex 的卡片
-    const r = run({ ...env, CODEX_HOME: fakeCodex() }, ['card', '--out', out]);
+    const out = join(root, 'shelf.png');
+    // Codex 照常采集成功：不拦下来的话，会生成一张只有 Codex 的主页图
+    const r = run({ ...env, CODEX_HOME: fakeCodex() }, ['shelf', '--out', out, '--no-open']);
     expect(r.status).not.toBe(0);
     expect(existsSync(out)).toBe(false);
     expect(r.stderr).toContain(`cp "${p}.bak" "${p}"`);
     expect(r.stderr).toContain('claude-code could not be collected');
     expect(r.stderr).toContain('run again');
-    expect(r.stdout).not.toContain('Card saved');
+    // 停在打开页面之前
+    expect(r.stdout).not.toContain('127.0.0.1');
   });
 
   it('collect --json：failed 列出采集失败的工具，没失败时是空数组', () => {

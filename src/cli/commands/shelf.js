@@ -1,7 +1,7 @@
-// shelf 命令：在浏览器里渲染已解锁的徽章，保存为 PNG。
+// shelf 命令：在浏览器里渲染 GitHub 主页图（总览板 + 每个工具的陈列板），深浅两张 PNG。
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
-import { lang, t } from '../i18n.js';
+import { t } from '../i18n.js';
 import { openBrowser, serve } from '../server.js';
 import { appHtml } from '../page.js';
 
@@ -17,21 +17,29 @@ export const shelfPicture = (dark, light, url = null) => {
 };
 
 /**
- * 陈列图：徽章要用 WebGL 渲染，所以交给浏览器。
- * 打开本地页面 → 页面渲染已解锁的徽章 → 把 PNG 交回这里 → 写文件、退出。
+ * 主页图：徽章要用 WebGL 渲染，所以交给浏览器。
+ * 打开本地页面 → 页面渲染总览板和已解锁的徽章 → 把 PNG 交回这里 → 写文件、退出。
+ * identity：板头用的头像和登录名。不给时用用户同意过的（avatar 命令）；publish / profile 传入只属于页面主人的那份。
  */
-export async function writeShelf(data, opts, { snippet = true } = {}) {
+export async function writeShelf(data, opts, { snippet = true, identity } = {}) {
   const { summarize } = await import('../summary.js');
   const { createReceiver } = await import('../../share/receive.js');
   const unlocked = Object.entries(data).reduce((n, [id, d]) => n + summarize(id, d.progress).unlocked, 0);
-  if (!unlocked) throw new Error(t('还没有解锁的徽章，陈列图是空的。先多用用 Claude Code 或 Codex 吧', 'No badges unlocked yet, so the shelf would be empty'));
+  if (!unlocked) throw new Error(t('还没有解锁的徽章，主页图是空的。先多用用 Claude Code 或 Codex 吧', 'No badges unlocked yet, so the image would be empty'));
 
   const file = resolve(opts.out ?? 'agent-badges-shelf.png');
   // 深色、浅色各一张：GitHub 按访客的主题自动切换（浅色图在文件名后加 -light）
   const lightFile = lightPath(file);
+  if (identity === undefined) {
+    const { pageIdentity } = await import('../../share/identity.js');
+    const { dataHome } = await import('../../collect/common.js');
+    identity = pageIdentity(dataHome());
+  }
   const receiver = createReceiver({ themes: ['dark', 'light'] });
-  const { server, port } = await serve(await appHtml(data), opts.port, { handle: receiver.handle });
-  const query = new URLSearchParams({ task: 'shelf', nonce: receiver.nonce, shelfLang: opts.cardLang, lang, themes: 'dark,light' });
+  const { server, port } = await serve(await appHtml(data, identity), opts.port, { handle: receiver.handle });
+  // 页面语言就是图上的语言（--lang，默认英文），页面上的提示也跟着它
+  const query = new URLSearchParams({ task: 'shelf', nonce: receiver.nonce, lang: opts.imageLang, themes: 'dark,light' });
+  if (opts.name) query.set('shelfName', opts.name);
   if (opts.brand) query.set('brand', opts.brand);
   const url = `http://127.0.0.1:${port}/?${query}`;
   const shut = () => {
@@ -70,7 +78,7 @@ export async function writeShelf(data, opts, { snippet = true } = {}) {
     await new Promise((r) => setTimeout(r, 200));
     shut();
   }
-  console.log(t(`\n徽章陈列图：${file}\n浅色版：${lightFile}`, `\nShelf saved to ${file}\nLight version: ${lightFile}`));
+  console.log(t(`\n主页图：${file}\n浅色版：${lightFile}`, `\nImage saved to ${file}\nLight version: ${lightFile}`));
   if (!snippet) return;
   console.log(t('放进 GitHub 个人主页 README（按访客的深浅主题自动切换）：', 'Add it to your profile README (switches with the visitor\'s theme):'));
   console.log(shelfPicture(basename(file), basename(lightFile)));

@@ -18,12 +18,13 @@ try {
   console.log(execFileSync(bin, ['--version'], { env, encoding: 'utf8' }).trim());
   const out = JSON.parse(execFileSync(bin, ['collect', '--json'], { env, encoding: 'utf8' }));
   execFileSync(bin, ['export', join(dir, 'out')], { env });
-  // 卡片需要至少一个工具的数据：放一条最小的 Claude Code 会话记录
+  // 再放一条最小的 Claude Code 会话记录：采集要真的读到数据（主页图要浏览器，在 check:shelf 里检查）
   const proj = join(empty, 'claude', 'projects', 'p');
   mkdirSync(proj, { recursive: true });
   writeFileSync(join(proj, 's.jsonl'), JSON.stringify({ type: 'user', sessionId: 's', timestamp: new Date().toISOString(), message: { content: 'hi' } }) + '\n');
-  execFileSync(bin, ['card', '--out', join(dir, 'card.svg')], { env });
-  console.log(`pack OK: collect → ${out.brands.length} brand(s), export → out/index.html, card → card.svg`);
+  const withData = JSON.parse(execFileSync(bin, ['collect', '--json'], { env, encoding: 'utf8' }));
+  if (!withData.brands.some((b) => b.id === 'claude-code')) throw new Error('采集没有读到 Claude Code 的会话记录');
+  console.log(`pack OK: collect → ${out.brands.length} brand(s), export → out/index.html, collect with a session → ${withData.brands.length} brand(s)`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

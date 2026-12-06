@@ -1,6 +1,6 @@
 /**
  * 珐琅板的颜色（= heatmap.css 的 --plate-*，tests/heatmap.test.js 保证两边一致）。
- * 热力图、月章、分享海报和 SVG 成就卡片共用这套颜色。
+ * 热力图、月章、分享海报和 GitHub 主页图（深色版）共用这套颜色。
  */
 export const PLATE = {
   plate: '#141f4d', // 板面，和徽章的 midnight 同色
@@ -17,6 +17,21 @@ export const PLATE = {
 };
 /** 板上凹点的颜色：没有活动的日子，也是混色的另一端。 */
 export const SUNK = PLATE.sunk;
+
+/** 象牙珐琅板：GitHub 主页图的浅色版。字是午夜蓝，月份和金边比深色版深一点，浅底上才看得清。 */
+export const IVORY = {
+  plate: '#f7f2e7',
+  sunk: '#e5ddcc',
+  frame: 'rgba(122, 98, 58, 0.5)',
+  frameInner: 'rgba(122, 98, 58, 0.22)',
+  ink: PLATE.plate,
+  sub: '#4f5a78',
+  month: '#8c6d34',
+  dim: '#6a7291',
+  name: '#27305a',
+  ring: '#b3812c',
+  outline: 'rgba(122, 98, 58, 0.24)',
+};
 /** 等级 0–4 → 混色比例：越大越接近品牌色。 */
 export const STEP = [0, 0.38, 0.58, 0.8, 1];
 
@@ -25,10 +40,10 @@ const rgbOf = (hex) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-/** 某个工具在某个等级的珐琅色：品牌色和凹点色按 STEP 混合。等级 4 就是品牌色，0 是凹点色。 */
-export function enamelColor(hex, level) {
+/** 某个工具在某个等级的珐琅色：品牌色和凹点色按 STEP 混合。等级 4 就是品牌色，0 是凹点色。base：换一块板时换成它的凹点色。 */
+export function enamelColor(hex, level, base = SUNK) {
   const a = rgbOf(hex);
-  const b = rgbOf(SUNK);
+  const b = rgbOf(base);
   const k = STEP[level] ?? 0;
   return `rgb(${a.map((v, i) => Math.round(v * k + b[i] * (1 - k))).join(', ')})`;
 }

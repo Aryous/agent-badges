@@ -44,7 +44,7 @@ Once the skill is available, ask “What did I unlock recently?” or “How clo
 - **A profile.** At the top left sits a completionist coin: the mosaic on its face fills in as you unlock more badges, and the rim turns from pewter to bronze, silver and gold as you pass a quarter, half and three quarters. Next to it: total tokens, active days, longest streak, recently earned, and what you are closest to unlocking next.
 - **Your year as a heatmap.** A midnight-enamel plate with one sunken dot per day, brighter the more you used. A day you used both tools is split down the middle, and days you unlocked a badge get a gold ring. Toggle each tool in the legend and step between years.
 - **A yearly proof set.** Pull a drawer out from under the heatmap to find twelve 3D month medals. The rim metal compares the month with your busiest month of the year: bronze from a quarter, silver from half, gold from three quarters, pewter below that. Every day is a fired-enamel bead set in a metal ring. Click a medal and it flies out of the tray; drag it, flip it over for the laurel and the month, and it flies back when you close it.
-- **Things to share.** Export any badge or month medal as a 2048 px PNG (transparent or ink background), generate a poster of your whole wall, or put an achievement card on your GitHub profile.
+- **Things to share.** Export any badge or month medal as a 2048 px PNG (transparent or ink background), generate a poster of your whole wall, or put this year's heatmap and your badges on your GitHub profile.
 - **English and Chinese.** The page follows your browser, with a switch in the top bar.
 
 ![The badge wall: completionist coin, profile and annual heatmap](assets/screenshot-wall.png)
@@ -79,8 +79,7 @@ npx agent-badges collect            # collect only, print a summary in the termi
 npx agent-badges collect --json     # the same summary as JSON
 npx agent-badges export ./my-wall   # a static page you can open offline (contains your stats, and your avatar if you opted in)
 npx agent-badges publish            # put your badges on your GitHub profile (asks first)
-npx agent-badges shelf              # your unlocked badges as a PNG for your GitHub profile
-npx agent-badges card               # an achievement card SVG for your GitHub profile
+npx agent-badges shelf              # an image for your GitHub profile: this year's heatmap and your badges
 npx agent-badges avatar             # show your GitHub avatar on the share poster (asks first)
 ```
 
@@ -90,12 +89,11 @@ npx agent-badges avatar             # show your GitHub avatar on the share poste
 | `--port <n>` | Local page port (default 4747; the next free one if taken) |
 | `--no-open` | Don't open the browser |
 | `--json` | Print the summary as JSON (`collect`) |
-| `--lang en\|zh` | Language of the summary, the shelf and the card (the summary follows your system by default, the shelf and card default to English) |
-| `--out <file>` | Where `shelf` or `card` saves its file |
+| `--lang en\|zh` | Language of the summary and the profile image (the summary follows your system by default, the image defaults to English) |
+| `--out <file>` | Where `shelf` saves the image (the light version goes next to it with `-light`) |
 | `--yes` | `publish`: go ahead without asking (only after you've seen the plan). `avatar`: fetch without asking |
 | `--remove` | `avatar`: delete the saved avatar and stop showing it |
-| `--name <name>` | Name on the card and the public badge wall (defaults to your GitHub username) |
-| `--theme dark\|light` | Card colors |
+| `--name <name>` | Name on the profile image and the public badge wall (defaults to your GitHub username) |
 
 | Environment variable | Default |
 | --- | --- |
@@ -116,7 +114,7 @@ New since last time: Bash Maniac.
 Claude Code: 27 / 32 unlocked.
 Almost there: MCP Connector 2 / 3 · Subagent Commander 3 / 5 · 10B Tokens 4.8B / 10B.
 
-Want me to open the 3D badge wall, or make a card for your GitHub profile?
+Want me to open the 3D badge wall, or put your badges on your GitHub profile?
 ```
 
 <sub>An example reply, made from sample data.</sub>
@@ -195,12 +193,12 @@ Ask your agent to "put my badges on my GitHub profile", or run:
 npx agent-badges publish
 ```
 
-Your profile shows a badge image, and clicking it opens your 3D badge wall on GitHub Pages. See it live: [github.com/Aryous](https://github.com/Aryous) → [aryous.github.io/Aryous](https://aryous.github.io/Aryous/).
+Your profile shows this year's heatmap and the badges you've unlocked with each tool, and clicking the image opens your 3D badge wall on GitHub Pages. See it live: [github.com/Aryous](https://github.com/Aryous) → [aryous.github.io/Aryous](https://aryous.github.io/Aryous/).
 
 It checks everything and prints a plan first. Once you confirm, it:
 
 1. creates your profile repository (`<you>/<you>`, public) if you don't have one;
-2. renders your unlocked badges in a browser tab;
+2. renders the profile image in a browser tab (dark and light versions);
 3. writes the public badge wall and the image, and adds the image to your README between `<!-- agent-badges:start -->` and `<!-- agent-badges:end -->`. If you already have a profile README, the badges go at the end and nothing else in it changes;
 4. commits, pushes, turns on GitHub Pages and waits until the page is live.
 
@@ -208,19 +206,21 @@ Run it again whenever you want to refresh your badges. It keeps its own copy of 
 
 **Requires** the [GitHub CLI](https://cli.github.com), signed in with `gh auth login`. Pushes borrow gh's login; your git config is left alone.
 
-**What becomes public:** your unlocked badges and tiers, badge progress and unlock dates, and your daily token counts and turns (the heatmap). If you agreed to show your avatar (`npx agent-badges avatar`) and it belongs to the same GitHub account, your username and avatar too, for the share poster. The page embeds only what it shows: locked hidden badges are left out, the update time is just a date, and the detailed ledger (hours of the day, tool calls, model names) never leaves your machine. Old versions stay in the repository's git history.
+**What becomes public:** your unlocked badges and tiers, badge progress and unlock dates, your daily token counts and turns (the heatmap) and each tool's totals. If you agreed to show your avatar (`npx agent-badges avatar`) and it belongs to the same GitHub account, your avatar too, on the profile image and the share poster. The page embeds only what it shows: locked hidden badges are left out, the update time is just a date, and the detailed ledger (hours of the day, tool calls, model names) never leaves your machine. Old versions stay in the repository's git history.
 
-It stops and tells you, without changing anything, if your profile repository is private, GitHub Pages already publishes from somewhere else, the repository root has an `index.html` it didn't write, or a tool's stats couldn't be collected this run (it says why; `card`, `shelf` and `profile` stop the same way, so a badge image missing a tool never replaces a complete one).
+It stops and tells you, without changing anything, if your profile repository is private, GitHub Pages already publishes from somewhere else, the repository root has an `index.html` it didn't write, or a tool's stats couldn't be collected this run (it says why; `shelf` and `profile` stop the same way, so an image missing a tool never replaces a complete one).
 
 To manage the repository yourself, `npx agent-badges profile path/to/<you>` only writes the image and the page into that folder and prints the README line. Nothing is committed for you.
 
-### Badge image only
+### Profile image only
 
 ```bash
 npx agent-badges shelf --out path/to/<you>/agent-badges-shelf.png
 ```
 
-The 3D badges need WebGL, so this opens a browser tab, draws every badge you've unlocked and saves the result as PNGs. You get two: one for GitHub's dark theme and one for the light theme (`agent-badges-shelf-light.png`). Both have transparent backgrounds; only the text color differs. The image shows unlocked badges with their names and tiers, and no dates or usage numbers. The **GitHub image** button on your badge wall makes the same thing.
+The 3D badges need WebGL, so this opens a browser tab, draws the image and saves it as two PNGs: midnight-blue enamel for GitHub's dark theme and ivory enamel for the light theme (`agent-badges-shelf-light.png`). On top is an overview: this year's heatmap (a gold ring marks the days you unlocked a badge) and each tool's total tokens, active days and longest streak next to its completionist coin. Below it, one plate per tool shows how many badges you've unlocked out of the total and every unlocked badge with its name and tier. It shows your GitHub username and avatar only if you agreed to (`npx agent-badges avatar`); `--name` sets the name instead. The **GitHub image** button on your badge wall makes the dark version.
+
+The image needs a desktop browser. On a remote machine without one, run it with `--no-open` and open the printed address in your own browser through SSH port forwarding (`ssh -L <port>:127.0.0.1:<port>`).
 
 Reference it like this so visitors see the version that matches their theme:
 
@@ -232,25 +232,9 @@ Reference it like this so visitors see the version that matches their theme:
 ```
 
 <p align="center">
-  <img src="assets/shelf-example.png" alt="Example badge shelf (sample data)" width="600" />
-</p>
-
-### Achievement card
-
-```bash
-npx agent-badges card --name "Your Name"
-```
-
-This writes `agent-badges-card.svg`. Each tool's coin fills in as you unlock badges. Alongside it are your unlock count, total tokens, active days, and longest streak. The midnight-blue enamel grid shows the last 34 weeks of activity. Days when you used both tools have a dot split between their colors. The card supports light and dark themes and needs no browser to generate.
-
-```markdown
-![Agent Badges](./agent-badges-card.svg)
-```
-
-<p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/card-light.svg" />
-    <img src="assets/card-dark.svg" alt="Example achievement card (sample data)" width="540" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/shelf-example-light.png" />
+    <img src="assets/shelf-example.png" alt="Example profile image (sample data)" width="600" />
   </picture>
 </p>
 
@@ -265,7 +249,7 @@ Agent Badges reads the logs Claude Code and Codex keep on your machine, so the r
 - **What is saved.** `~/.agent-badges` holds a per-day ledger of numbers, dates and hashes, so badges you earned stay earned even after the tools clean up old logs. Files are written to a temporary file first and then swapped in, so an interrupted run never leaves a half-written ledger, and the previous ledger is kept as `<tool>.ledger.json.bak`. If a ledger is ever damaged, the tool says which file it is and how to restore it from that copy, and never overwrites it.
 - **Tested.** The test suite plants fake secrets, prompts, paths and thread titles in fake `~/.claude` and `~/.codex` folders, runs the real collector and export, and checks none of them appear in any output.
 
-The public demo and the npm package contain no personal data. Only `export`, `card`, `shelf` and `profile` write files about your usage, and only where you tell them to. `publish` and `profile` make a page that is meant to be public; [Show it on your GitHub profile](#show-it-on-your-github-profile) lists exactly what it contains.
+The public demo and the npm package contain no personal data. Only `export`, `shelf` and `profile` write files about your usage, and only where you tell them to. `publish` and `profile` make a page that is meant to be public; [Show it on your GitHub profile](#show-it-on-your-github-profile) lists exactly what it contains.
 
 ## How badges are counted
 

@@ -4,7 +4,8 @@ import { launchChrome } from './browser.mjs';
 // 软件渲染（CI）下页面的 load 事件可能超过 Playwright 默认的 30 秒，和后面的就绪等待一样放宽到 3 分钟
 const NAV_TIMEOUT = 180000;
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { SHELF } from '../src/data/shelf.js';
+import { SHELF, shelfLayout } from '../src/viewer/shelf-layout.js';
+import { PLATE } from '../src/brands/shared/enamel.js';
 
 // 固定使用示例数据，检查结果不随本机真实数据变化
 const withMock = (u) => u + (u.includes('?') ? '&' : '?') + 'source=mock&lang=zh';
@@ -769,7 +770,7 @@ async function proofCycle(page) {
   await page.keyboard.press('Escape');
   check('Esc 关闭海报', !(await page.locator('#poster').isVisible()));
 
-  // GitHub 主页徽章图：只有已解锁的徽章，透明背景，1680 像素宽
+  // GitHub 主页图：总览板 + 每个工具一块陈列板，板外透明，1440 像素宽
   await page.locator('[data-shelf]').click();
   // 逐枚渲染几十枚徽章：真实显卡约 5 秒，软件渲染（CI）要几分钟
   await page.waitForFunction(() => window.__badgeApp.shelfURL, null, { timeout: 600000 });
@@ -778,10 +779,11 @@ async function proofCycle(page) {
   const shelfURL = await page.evaluate(() => window.__badgeApp.shelfURL);
   const shelf = Buffer.from(shelfURL.split(',')[1], 'base64');
   writeFileSync(`${out}/shelf.png`, shelf);
-  // 右下角应该透明；第一枚徽章的中心应该不透明（徽章确实画上去了）
-  const cell = (SHELF.width - SHELF.pad * 2) / SHELF.cols;
-  const firstBadge = [(SHELF.pad + cell / 2) * SHELF.scale, (SHELF.pad + SHELF.head + SHELF.badge / 2) * SHELF.scale];
-  const [shelfCorner, badgeAlpha] = await page.evaluate(async ([src, first]) => {
+  // 右下角（板外）应该透明；第一块陈列板的第一枚徽章中心不是板面的颜色（徽章确实画上去了）。
+  // 总览板的高度随一年的周数差 1 像素多，取 53 周算位置，落在徽章中间不受影响
+  const first = shelfLayout({ weeks: 53, counts: [1] }).plates[0];
+  const firstBadge = [(first.items[0].x + first.badge / 2) * SHELF.scale, (first.y + first.items[0].y + first.badge / 2) * SHELF.scale].map(Math.round);
+  const [shelfCorner, badgePixel] = await page.evaluate(async ([src, first]) => {
     const img = new Image();
     img.src = src;
     await img.decode();
@@ -790,10 +792,12 @@ async function proofCycle(page) {
     c.height = img.height;
     const g = c.getContext('2d');
     g.drawImage(img, 0, 0);
-    return [g.getImageData(c.width - 2, c.height - 2, 1, 1).data[3], g.getImageData(first[0], first[1], 1, 1).data[3]];
+    return [g.getImageData(c.width - 2, c.height - 2, 1, 1).data[3], [...g.getImageData(first[0], first[1], 1, 1).data]];
   }, [shelfURL, firstBadge]);
-  check('主页徽章图是 1680 像素宽、背景透明的 PNG', shelf.readUInt32BE(16) === 1680 && shelfCorner === 0, `${shelf.readUInt32BE(16)}×${shelf.readUInt32BE(20)}，右下角透明度 ${shelfCorner}`);
-  check('主页徽章图里画出了徽章', badgeAlpha > 200, `第一枚中心透明度 ${badgeAlpha}`);
+  const plateRGB = [1, 3, 5].map((i) => parseInt(PLATE.plate.slice(i, i + 2), 16));
+  const fromPlate = Math.hypot(...plateRGB.map((v, i) => v - badgePixel[i]));
+  check('主页图是 1440 像素宽、板外透明的 PNG', shelf.readUInt32BE(16) === SHELF.width * SHELF.scale && shelfCorner === 0, `${shelf.readUInt32BE(16)}×${shelf.readUInt32BE(20)}，右下角透明度 ${shelfCorner}`);
+  check('主页图里画出了徽章', badgePixel[3] > 200 && fromPlate > 40, `第一枚中心 rgba(${badgePixel.join(', ')})，和板面相差 ${fromPlate.toFixed(0)}`);
   check('主页徽章图面板有提示文字，可以下载', (await page.locator('[data-shelf-status]').textContent()).length > 0 && (await page.locator('[data-shelf-download]').isEnabled()));
   await page.keyboard.press('Escape');
   check('Esc 关闭主页徽章图', !(await page.locator('#shelf').isVisible()));

@@ -1,10 +1,11 @@
-// GitHub 主页徽章陈列图：挑哪些徽章、文字、排版，以及命令行接收图片的规则。
+// GitHub 主页图：挑哪些工具和徽章、文字、排版，以及命令行接收图片的规则。
 import { afterEach, describe, expect, it } from 'vitest';
 import { createServer } from 'node:http';
 import { parseArgs } from '../src/cli/args.js';
 import { BRAND_INFO } from '../src/cli/summary.js';
 import { normalizeProgress } from '../src/data/normalize.js';
-import { SHELF, pickShelf, shelfCount, shelfLabel, shelfLayout } from '../src/data/shelf.js';
+import { pickShelf, shelfLabel } from '../src/data/shelf.js';
+import { SHELF, overviewLayout, plateLayout, shelfInner, shelfLayout } from '../src/viewer/shelf-layout.js';
 import { SHELF_PATH, createReceiver } from '../src/share/receive.js';
 
 const { brand: cc, badges: ccBadges } = BRAND_INFO['claude-code'];
@@ -20,12 +21,22 @@ const ccProgress = progressOf(ccBadges, {
   [hidden.id]: { unlocked: true, earnedAt: '2026-07-01', progress: { current: 1, target: 1 } },
 });
 
-describe('陈列图：挑选徽章', () => {
+describe('主页图：挑选徽章', () => {
   it('只放已解锁的，按目录顺序', () => {
     const [group] = pickShelf([{ brand: cc, badges: ccBadges, progress: ccProgress, local: true }]);
     const ids = group.items.map((it) => it.config.id);
     expect(ids).toEqual(ccBadges.filter((b) => [plain.id, tiered.id, hidden.id].includes(b.id)).map((b) => b.id));
     expect(group.items.every((it) => it.state.unlocked)).toBe(true);
+  });
+
+  it('同时带上这个工具的全部徽章和按天用量（总览板的铸币、总数和点阵要用）', () => {
+    const daily = { '2026-05-02': { tokens: 10, turns: 1 } };
+    const [group] = pickShelf([{ brand: cc, badges: ccBadges, progress: ccProgress, daily, local: true }]);
+    expect(group.all).toHaveLength(ccBadges.length);
+    expect(group.all.map((it) => it.config.id)).toEqual(ccBadges.map((b) => b.id));
+    expect(group.daily).toBe(daily);
+    // 没有按天用量时是空对象，不是 undefined
+    expect(pickShelf([{ brand: cc, badges: ccBadges, progress: ccProgress, local: true }])[0].daily).toEqual({});
   });
 
   it('有本机数据时不混入示例数据；一枚没解锁的工具不放', () => {
@@ -38,44 +49,54 @@ describe('陈列图：挑选徽章', () => {
   });
 });
 
-describe('陈列图：文字', () => {
+describe('主页图：文字', () => {
   it('分级徽章写等级，普通徽章只写名字（不写日期）', () => {
     expect(shelfLabel(tiered, ccProgress[tiered.id], 'en').meta).toMatch(/^(Bronze|Silver|Gold|Platinum)$/);
     expect(shelfLabel(tiered, ccProgress[tiered.id], 'zh').meta).toContain(tiered.tiers[2].label);
     expect(shelfLabel(plain, ccProgress[plain.id], 'en')).toEqual({ title: expect.any(String), meta: '' });
     expect(JSON.stringify(shelfLabel(plain, ccProgress[plain.id], 'zh'))).not.toContain('2026');
   });
-
-  it('组标题只写已解锁数量，不写总数', () => {
-    expect(shelfCount(15, 'zh')).toBe('已解锁 15 枚');
-    expect(shelfCount(15, 'en')).toBe('15 unlocked');
-  });
 });
 
-describe('陈列图：排版', () => {
-  const group = (n) => ({ brand: cc, items: Array.from({ length: n }, (_, i) => ({ config: { id: `b${i}` }, state: {} })) });
+describe('主页图：排版', () => {
+  it('总览板：各行从上到下排列，铸币那一行在板内', () => {
+    const L = overviewLayout(53);
+    const order = [L.head, L.summary, L.heat, L.legend, L.rule, L.caption, L.tools];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(L.tools + SHELF.coin).toBeLessThan(L.height);
+  });
 
-  it('每行 6 枚，不超出画面', () => {
-    const L = shelfLayout([group(7), group(2)]);
-    const [a, b] = L.groups;
-    expect(a.items[6].y).toBeGreaterThan(a.items[5].y);
-    expect(a.items[6].x).toBe(a.items[0].x);
-    expect(b.y).toBeGreaterThan(a.items[6].y + SHELF.badge);
-    for (const g of L.groups) {
-      for (const it of g.items) {
-        expect(it.x).toBeGreaterThanOrEqual(0);
-        expect(it.x + SHELF.badge).toBeLessThanOrEqual(L.width);
-        expect(it.y + SHELF.cellH).toBeLessThanOrEqual(L.height);
-      }
+  it('陈列板：每行 7 枚，最后一行不满时居中，不超出板面', () => {
+    const L = plateLayout({ count: 9 });
+    expect(L.items[7].y).toBeGreaterThan(L.items[6].y);
+    expect(L.items[0].x).toBeCloseTo(SHELF.pad + (L.cell - L.badge) / 2);
+    // 第二行两枚：左右留白一样
+    const left = L.items[7].x - SHELF.pad;
+    const right = SHELF.width - SHELF.pad - (L.items[8].x + L.badge);
+    expect(left).toBeCloseTo(right);
+    for (const it of L.items) {
+      expect(it.x).toBeGreaterThanOrEqual(SHELF.pad);
+      expect(it.x + L.badge).toBeLessThanOrEqual(SHELF.pad + shelfInner());
+      expect(it.y + L.badge + SHELF.label).toBeLessThanOrEqual(L.height);
     }
   });
 
-  it('高度随行数增长', () => {
-    expect(shelfLayout([group(6)]).height).toBeLessThan(shelfLayout([group(7)]).height);
+  it('高度随行数增长；落款只在最后一块板', () => {
+    expect(plateLayout({ count: 7 }).height).toBeLessThan(plateLayout({ count: 8 }).height);
+    const L = shelfLayout({ weeks: 53, counts: [25, 24] });
+    expect(L.plates.map((p) => p.foot != null)).toEqual([false, true]);
+  });
+
+  it('整张图：总览板在上，板与板之间留缝，总高度刚好收住最后一块', () => {
+    const L = shelfLayout({ weeks: 53, counts: [3, 10] });
+    expect(L.width).toBe(SHELF.width);
+    expect(L.plates[0].y).toBe(L.overview.height + SHELF.gap);
+    expect(L.plates[1].y).toBe(L.plates[0].y + L.plates[0].height + SHELF.gap);
+    expect(L.height).toBe(Math.ceil(L.plates[1].y + L.plates[1].height));
   });
 });
 
-describe('陈列图：命令行接收图片', () => {
+describe('主页图：命令行接收图片', () => {
   const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32, 1)]);
   let server;
   afterEach(() => server?.close());
@@ -91,7 +112,7 @@ describe('陈列图：命令行接收图片', () => {
   }
 
   it('参数解析', () => {
-    expect(parseArgs(['shelf', '--out', 'x.png', '--lang', 'zh'])).toMatchObject({ command: 'shelf', out: 'x.png', cardLang: 'zh' });
+    expect(parseArgs(['shelf', '--out', 'x.png', '--lang', 'zh'])).toMatchObject({ command: 'shelf', out: 'x.png', imageLang: 'zh' });
   });
 
   it('拒绝：GET、nonce 不对、不是 PNG、太大', async () => {

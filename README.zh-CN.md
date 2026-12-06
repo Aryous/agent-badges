@@ -44,7 +44,7 @@ npx agent-badges
 - **成就档案。** 全解锁铸币用马赛克记录收藏进度。每解锁一枚徽章，正面图案就更完整。解锁比例达到 25%、50% 和 75% 时，锡质外圈依次升级为铜、银和金。档案同时展示累计 Token 用量、活跃天数、最长连续活跃天数，以及最近解锁和即将解锁的徽章。
 - **年度热力图。** 午夜蓝珐琅底板上的每个凹点代表一天，颜色亮度表示当天的使用量。同一天使用两种工具时，凹点按左右两半分别着色。金色描边标记解锁徽章的日期。通过图例可筛选工具，通过年份选择器可查看往年记录。
 - **年度铸币套装。** 拉开热力图下方的抽屉，即可查看按月陈列的 3D 月章。每颗珐琅珠代表一天，外圈金属表示该月的 Token 用量。以当年用量最高的月份为基准，低于 25% 时外圈为锡，达到 25%、50%、75% 时依次升级为铜、银、金。选中月章可将其移出托盘，旋转查看背面的月桂纹样和月份。
-- **导出与分享。** 单枚徽章和月章可导出为 2048 像素的 PNG，支持透明或深色背景。分享海报可展示单个工具的收藏，也可并列展示两个工具的收藏。完整的徽章墙可发布到 GitHub 个人主页。
+- **导出与分享。** 单枚徽章和月章可导出为 2048 像素的 PNG，支持透明或深色背景。分享海报可展示单个工具的收藏，也可并列展示两个工具的收藏。今年的热力图和徽章可以放到 GitHub 个人主页，完整的徽章墙可发布到 GitHub Pages。
 - **中英双语。** 界面默认跟随浏览器语言，也可通过顶栏切换。
 
 ![徽章墙：全解锁铸币、成就档案和年度热力图](assets/screenshot-wall.png)
@@ -79,8 +79,7 @@ npx agent-badges collect            # 在终端显示采集结果
 npx agent-badges collect --json     # 以 JSON 格式输出采集结果
 npx agent-badges export ./my-wall   # 导出可离线查看的徽章墙，包含个人统计及已启用的头像
 npx agent-badges publish            # 查看发布计划，确认后更新 GitHub 个人主页
-npx agent-badges shelf              # 生成已解锁徽章的 PNG 陈列图
-npx agent-badges card               # 生成 SVG 成就卡片
+npx agent-badges shelf              # 生成 GitHub 主页图：今年的热力图和已解锁的徽章
 npx agent-badges avatar             # 确认后获取 GitHub 头像，用于分享海报
 ```
 
@@ -90,12 +89,11 @@ npx agent-badges avatar             # 确认后获取 GitHub 头像，用于分�
 | `--port <端口>` | 指定本地页面端口，默认 `4747`。端口被占用时自动尝试后续端口 |
 | `--no-open` | 启动本地页面时不自动打开浏览器 |
 | `--json` | 以 JSON 格式输出 `collect` 汇总结果 |
-| `--lang en\|zh` | 设置输出语言。终端汇总默认跟随系统语言，徽章图和成就卡片默认使用英文 |
-| `--out <文件>` | 指定 `shelf` 或 `card` 的输出路径 |
+| `--lang en\|zh` | 设置输出语言。终端汇总默认跟随系统语言，主页图默认使用英文 |
+| `--out <文件>` | 指定 `shelf` 的输出路径（浅色版在旁边，文件名加 `-light`） |
 | `--yes` | 跳过 `publish` 的发布确认或 `avatar` 的头像获取确认 |
 | `--remove` | 与 `avatar` 配合使用，删除已保存的头像 |
-| `--name <名字>` | 设置成就卡片或公开徽章墙的显示名称 |
-| `--theme dark\|light` | 设置成就卡片的深色或浅色主题 |
+| `--name <名字>` | 设置主页图和公开徽章墙的显示名称（默认是 GitHub 用户名） |
 
 | 环境变量 | 默认值 |
 | --- | --- |
@@ -116,7 +114,7 @@ npx agent-badges avatar             # 确认后获取 GitHub 头像，用于分�
 Claude Code 已解锁 27 / 32 枚徽章。
 即将解锁：连接者 2 / 3 · 子代理指挥官 3 / 5 · Token 里程碑 4.8B / 10B。
 
-要打开 3D 徽章墙，还是生成用于 GitHub 个人主页的成就卡片？
+要打开 3D 徽章墙，还是把徽章放到 GitHub 个人主页？
 ```
 
 <sub>示例回复，使用演示数据。</sub>
@@ -195,32 +193,34 @@ npx agent-badges collect --json --lang zh
 npx agent-badges publish --lang zh
 ```
 
-发布后，个人主页 README 会显示一张徽章陈列图。点击图片即可打开托管在 GitHub Pages 上的 3D 徽章墙。[个人主页示例](https://github.com/Aryous) · [公开徽章墙示例](https://aryous.github.io/Aryous/)
+发布后，个人主页 README 会显示一张主页图：上面是今年的热力图，下面是每个工具已解锁的徽章。点击图片即可打开托管在 GitHub Pages 上的 3D 徽章墙。[个人主页示例](https://github.com/Aryous) · [公开徽章墙示例](https://aryous.github.io/Aryous/)
 
 发布前需要安装 [GitHub CLI（gh）](https://cli.github.com)，并运行 `gh auth login` 登录。工具使用当前登录凭据推送，无需修改 Git 配置。`publish` 会先检查仓库并显示发布计划，默认在确认后执行以下操作。
 
 1. 检查个人主页仓库（`<用户名>/<用户名>`），如尚未创建，则新建公开仓库。
-2. 在浏览器中渲染已解锁的徽章，生成陈列图。
-3. 写入公开徽章墙和陈列图，并更新主页 README 中 `<!-- agent-badges:start -->` 与 `<!-- agent-badges:end -->` 之间的内容。首次添加时，将该区段追加到 README 末尾。
+2. 在浏览器中渲染主页图（深色和浅色两版）。
+3. 写入公开徽章墙和主页图，并更新主页 README 中 `<!-- agent-badges:start -->` 与 `<!-- agent-badges:end -->` 之间的内容。首次添加时，将该区段追加到 README 末尾。
 4. 提交并推送变更，按需启用 GitHub Pages，然后检查页面是否可访问。
 
 再次运行 `publish` 即可更新主页。工具在 `~/.agent-badges/profile/` 维护仓库副本。
 
-**公开数据。** 徽章墙包含已解锁的徽章、等级、进度和解锁日期，以及绘制热力图所需的每日 Token 用量和对话轮数。更新时间仅精确到日期。详细账本保存在本机，具体使用时段、工具调用记录和模型名称均不随页面发布。
+**公开数据。** 徽章墙和主页图包含已解锁的徽章、等级、进度和解锁日期，绘制热力图所需的每日 Token 用量和对话轮数，以及每个工具的累计用量。更新时间仅精确到日期。详细账本保存在本机，具体使用时段、工具调用记录和模型名称均不随页面发布。
 
-如果已通过 `npx agent-badges avatar` 启用头像，且头像属于当前发布所用的 GitHub 账号，公开页面还会包含分享海报所需的用户名和头像。历史版本会保留在主页仓库的 Git 历史中。
+如果已通过 `npx agent-badges avatar` 启用头像，且头像属于当前发布所用的 GitHub 账号，主页图和分享海报还会显示这个头像。历史版本会保留在主页仓库的 Git 历史中。
 
-**发布条件。** 主页仓库为私有仓库、GitHub Pages 已配置其他发布来源，或仓库根目录已有用户或其他工具维护的 `index.html` 时，`publish` 会停止并说明原因。如果任一工具采集失败，`publish`、`card`、`shelf` 和 `profile` 都会停止，以免用不完整的结果覆盖已有文件。
+**发布条件。** 主页仓库为私有仓库、GitHub Pages 已配置其他发布来源，或仓库根目录已有用户或其他工具维护的 `index.html` 时，`publish` 会停止并说明原因。如果任一工具采集失败，`publish`、`shelf` 和 `profile` 都会停止，以免用不完整的结果覆盖已有文件。
 
-如需自行管理主页仓库，可在该仓库的根目录运行 `npx agent-badges profile .`。命令会在当前目录生成徽章图和网页，并输出可加入 README 的引用代码。提交和推送由你自行完成。
+如需自行管理主页仓库，可在该仓库的根目录运行 `npx agent-badges profile .`。命令会在当前目录生成主页图和网页，并输出可加入 README 的引用代码。提交和推送由你自行完成。
 
-### 导出徽章陈列图
+### 只生成主页图
 
 ```bash
 npx agent-badges shelf --out ./agent-badges-shelf.png --lang zh
 ```
 
-`shelf` 会打开浏览器标签页，使用 WebGL 渲染已解锁的徽章，并保存适配 GitHub 深色和浅色主题的两张透明 PNG。浅色主题文件名为 `agent-badges-shelf-light.png`。两张图仅文字颜色不同，展示徽章名称和等级，不包含解锁日期或用量。徽章墙上的「GitHub 主页图」按钮也可生成这些图片。
+`shelf` 会打开浏览器标签页，用 WebGL 渲染 3D 徽章，保存两张 PNG：午夜蓝珐琅版适配 GitHub 深色主题，象牙珐琅版适配浅色主题（`agent-badges-shelf-light.png`）。图的上半部分是总览：今年的热力图（解锁徽章的日子带金圈），以及每个工具的累计 Token、活跃天数和最长连续天数，旁边是它的全解锁铸币。下半部分每个工具一块陈列板，写着已解锁数和总数，并列出每枚已解锁的徽章、名称和等级。只有在你同意过（`npx agent-badges avatar`）时，图上才会显示 GitHub 用户名和头像；也可以用 `--name` 指定名字。徽章墙上的「GitHub 主页图」按钮可以生成深色版。
+
+生成主页图需要桌面浏览器。在没有浏览器的远程机器上，可以加 `--no-open` 运行，再通过 SSH 端口转发（`ssh -L <端口>:127.0.0.1:<端口>`）在自己电脑的浏览器里打开命令输出的地址。
 
 将以下代码加入主页 README，GitHub 会根据访客的主题显示相应图片。
 
@@ -232,25 +232,9 @@ npx agent-badges shelf --out ./agent-badges-shelf.png --lang zh
 ```
 
 <p align="center">
-  <img src="assets/shelf-example.png" alt="徽章陈列图示例（示例数据）" width="600" />
-</p>
-
-### 成就卡片
-
-```bash
-npx agent-badges card --name "你的名字" --lang zh
-```
-
-`card` 在本地生成 `agent-badges-card.svg`。每个工具的铸币按徽章解锁比例点亮，旁边列出解锁数、累计 Token 用量、活跃天数和最长连续活跃天数。下方的午夜蓝珐琅圆点记录最近 34 周的活动，同一天使用两个工具时左右分色。卡片支持深色和浅色主题，无需浏览器即可生成。
-
-```markdown
-![Agent Badges](./agent-badges-card.svg)
-```
-
-<p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/card-light.svg" />
-    <img src="assets/card-dark.svg" alt="成就卡片示例（示例数据）" width="540" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/shelf-example-light.png" />
+    <img src="assets/shelf-example.png" alt="主页图示例（示例数据）" width="600" />
   </picture>
 </p>
 
@@ -265,7 +249,7 @@ Agent Badges 在本机解析会话记录并计算徽章进度。采集器按字�
 - **账本与恢复。** 本地账本保存汇总统计、日期和哈希值。即使原工具清理了旧会话，账本仍保留已获得的徽章。每次更新先写临时文件，再替换账本，并将上一版保留为 `<工具>.ledger.json.bak`。检测到账本损坏时，命令会保留原文件，并给出备份恢复方法。
 - **隐私测试。** 测试在模拟的 Claude Code 和 Codex 目录中写入测试密钥、对话文本、路径和会话标题，再执行采集和导出，检查这些内容是否出现在输出中。
 
-在线演示使用示例数据，npm 包不包含个人使用记录。`export`、`card`、`shelf` 和 `profile` 会生成包含个人统计的本地文件。`profile` 与 `publish` 生成的网页采用相同的公开数据范围。[查看公开数据说明](#放到-github-个人主页)
+在线演示使用示例数据，npm 包不包含个人使用记录。`export`、`shelf` 和 `profile` 会生成包含个人统计的本地文件。`profile` 与 `publish` 生成的网页采用相同的公开数据范围。[查看公开数据说明](#放到-github-个人主页)
 
 ## 统计口径
 

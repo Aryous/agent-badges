@@ -1,6 +1,6 @@
 // 生成 README 和落地页用的图片素材（需要先启动开发服务器：npx vite --port 5199）。
 // 全部用示例数据，不含任何个人数据。
-// 用法：node scripts/assets.mjs [logo|banner|gallery|gif|shots|card|shelf|all] [url]
+// 用法：node scripts/assets.mjs [logo|banner|gallery|gif|shots|shelf|all] [url]
 import { launchChrome } from './browser.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,27 +12,6 @@ const base = process.argv[3] ?? 'http://localhost:5199/';
 const OUT = 'assets';
 mkdirSync(OUT, { recursive: true });
 const want = (k) => what === 'all' || what === k;
-
-// ---------- 成就卡片示例（示例数据） ----------
-if (want('card')) {
-  const { renderCard } = await import('../src/share/card.js');
-  const { summarize, BRAND_INFO } = await import('../src/cli/summary.js');
-  const { loadDaily, DATA_SOURCES } = await import('../src/data/progress.js');
-  const { BRAND_IDS } = await import('../src/brands/index.js');
-  const brands = [];
-  for (const id of BRAND_IDS) {
-    const { unlocked, total } = summarize(id, await DATA_SOURCES[id].mock());
-    const { brand } = BRAND_INFO[id];
-    brands.push({ id, name: brand.name, accent: brand.ui.accent, unlocked, total, daily: await loadDaily(id, { forceMock: true }) });
-  }
-  for (const theme of ['dark', 'light']) {
-    writeFileSync(`${OUT}/card-${theme}.svg`, renderCard({ brands, theme, today: '2026-10-15' }));
-    console.log(`${OUT}/card-${theme}.svg`);
-  }
-}
-
-// 纯 SVG 卡片不需要打开素材工作台。
-if (what === 'card') process.exit(0);
 
 const browser = await launchChrome();
 const studio = await browser.newPage({ viewport: { width: 640, height: 640 } });
@@ -168,22 +147,28 @@ if (want('shots')) {
   }
 }
 
-// ---------- GitHub 主页徽章图示例（示例数据） ----------
+// ---------- GitHub 主页图示例（示例数据，深浅两张） ----------
 if (want('shelf')) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   await page.goto(new URL('?source=mock&lang=en', base).href);
   await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 90000 });
-  await page.evaluate(() => window.__badgeApp.openShelf());
-  await page.waitForFunction(() => window.__badgeApp.shelfURL, null, { timeout: 90000 });
-  toFile(`${OUT}/shelf-example.png`, await page.evaluate(() => window.__badgeApp.shelfURL));
-  // README 里显示 600 宽，2 倍清晰度够用，缩小一些省体积
-  execFileSync('sips', ['--resampleWidth', '1200', `${OUT}/shelf-example.png`], { stdio: 'ignore' });
+  const urls = await page.evaluate(async () => {
+    const { renderShelves, shelfGroups } = await import('/src/viewer/shelf.js');
+    const canvases = await renderShelves(await shelfGroups({ forceMock: true }), { lang: 'en', themes: ['dark', 'light'] });
+    return { dark: canvases.dark.toDataURL('image/png'), light: canvases.light.toDataURL('image/png') };
+  });
+  for (const [theme, url] of Object.entries(urls)) {
+    const file = `${OUT}/shelf-example${theme === 'light' ? '-light' : ''}.png`;
+    toFile(file, url);
+    // README 里显示 600 宽，2 倍清晰度够用，缩小一些省体积
+    execFileSync('sips', ['--resampleWidth', '1200', file], { stdio: 'ignore' });
+  }
   await page.close();
 }
 
 await browser.close();
 // 素材体积提醒：README 图片太大会拖慢仓库
-for (const f of ['banner.png', 'spin.gif', 'shelf-example.png']) {
+for (const f of ['banner.png', 'spin.gif', 'shelf-example.png', 'shelf-example-light.png']) {
   try {
     console.log(`${f}: ${(readFileSync(`${OUT}/${f}`).length / 1024).toFixed(0)} KB`);
   } catch {}

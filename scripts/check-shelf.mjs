@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 if (!existsSync('dist/index.html')) throw new Error('先运行 npm run build');
+// 截图存在 screenshots/（git 忽略，新克隆或新工作区里可能还没有）
+mkdirSync('screenshots', { recursive: true });
 
 const root = mkdtempSync(join(tmpdir(), 'agent-badges-shelf-'));
 const claude = join(root, 'claude');
