@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><title>铸章缩略图</title>
+  <body>
+    <script type="module">
+      import { BRANDS } from '@badges/brands/index.js';
+      import { createBadgeRenderer } from '@badges/viewer/badge-renderer.js';
+      import { peakState } from '@badges/brands/shared/display-states.js';
+      const items = new Map(
+        BRANDS.flatMap(({ brand, badges }) => badges.map((config) => [brand.id + '-' + config.id, { config, brand }]))
+      );
+      const renderer = createBadgeRenderer();
+      const canvas = document.createElement('canvas');
+      const size = 300;
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      window.plates = [...items.keys()];
+      window.bake = async (key) => {
+        const { config, brand } = items.get(key);
+        const img = new Image();
+        img.src = renderer.image(config, brand, peakState(config), {
+          size,
+          fill: 1,
+          angle: 0,
+          tilt: 0,
+          engraving: 0,
+        });
+        await img.decode();
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(img, 0, 0);
+        const rgba = ctx.getImageData(0, 0, size, size).data;
+        let inset = size;
+        for (let i = 0; i < size * size; i++) {
+          if (rgba[i * 4 + 3] < 2) continue;
+          const x = i % size,
+            y = Math.floor(i / size);
+          inset = Math.min(inset, x, y, size - 1 - x, size - 1 - y);
+        }
+        if (inset > size / 5) throw Error(key + ' 渲染不完整');
+        if (inset === 0) {
+          // 个别外齿恰好触边的款式补两像素透明边距。
+          ctx.clearRect(0, 0, size, size);
+          ctx.drawImage(img, 2, 2, size - 4, size - 4);
+          inset = 2;
+        }
+        let image;
+        for (const quality of [0.96, 0.93, 0.9, 0.87, 0.84]) {
+          image = canvas.toDataURL('image/webp', quality);
+          if (image.length * 0.75 < 25000) break;
+        }
+        return { image, inset };
+      };
+    </script>
+  </body>
+</html>

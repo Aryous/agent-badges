@@ -1,0 +1,298 @@
+#vault {
+  --band: clamp(64px, 10.6svh, 124px);
+  --low: clamp(54px, 10.3svh, 110px);
+  background:
+    radial-gradient(ellipse 61% 64svh at 50% 48svh, #20345c80, transparent),
+    radial-gradient(ellipse 48% 58svh at 82% 80svh, #1644623b, transparent),
+    linear-gradient(154deg, #060c19, #0d1b32 48%, #060d1c);
+  position: relative;
+  isolation: isolate;
+  margin-top: -100svh;
+  min-height: 100svh;
+  color: var(--paper);
+  overflow-anchor: none;
+}
+#vault::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(ellipse 46% 46% at center, transparent 94%, #cfaf751a 94.22%, transparent 94.44%),
+    radial-gradient(ellipse 46% 46% at center, transparent 98%, #cfaf751f 98.2%, transparent 98.39%),
+    radial-gradient(ellipse 66% 47% at center, transparent 100%, #d8b3781c 100.18%, transparent 100.42%);
+  background-size: 100vw 100svh;
+  mask-image: linear-gradient(90deg, #000, #0005 35%, transparent 45%, transparent 55%, #0005 65%, #000);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.wallHead,
+.fold {
+  height: 0;
+  position: sticky;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.wallHead {
+  top: 0;
+}
+.fold {
+  bottom: 0;
+}
+.wallHead::before,
+.fold::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: calc(1.14 * var(--band));
+  pointer-events: none;
+  background: linear-gradient(to bottom, #060e1dfa 9%, #071328e6 61%, transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.fold::before {
+  bottom: 0;
+  transform: rotate(180deg);
+  height: var(--low);
+}
+.spread .wallHead::before,
+.spread .fold::before {
+  opacity: 1;
+}
+.switcher {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--band);
+  justify-content: center;
+  gap: clamp(10px, 2vw, 34px);
+  pointer-events: auto;
+}
+.switcher button,
+#expand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  width: clamp(42px, 5.9svh, 66px);
+  height: clamp(42px, 5.9svh, 66px);
+  color: #f8e8c9;
+  border-radius: 50%;
+  outline-offset: 1px;
+  transition:
+    transform 0.48s cubic-bezier(0.2, 0.7, 0.22, 1.5),
+    color 0.35s,
+    background 0.35s;
+  touch-action: manipulation;
+}
+.switcher button {
+  scroll-margin-block: 3svh 80svh;
+  color: #c3cde0;
+}
+.switcher svg {
+  fill: currentColor;
+  stroke: none;
+  width: 47%;
+  height: 47%;
+  transition: transform 0.43s;
+}
+.switcher [data-tool='0'] svg {
+  width: 54%;
+  height: 54%;
+  shape-rendering: crispEdges;
+}
+.switcher [data-tool='all'] svg {
+  width: 38%;
+  height: 38%;
+}
+.switcher button::before,
+.switcher button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #fff6c727, transparent 70%);
+  border-radius: 50%;
+  border: 1px solid #d7bb7999;
+  opacity: 0;
+  transition:
+    opacity 0.44s,
+    transform 0.52s;
+  transform: scale(0.54);
+}
+.switcher button::after {
+  background: none;
+  inset: -4px;
+  border: 1px dashed #d5be804a;
+}
+.switcher [aria-pressed='true']::before,
+.switcher [aria-pressed='true']::after {
+  opacity: 1;
+  transform: scale(1);
+}
+.switcher [aria-pressed='true'] {
+  color: #f9ce83;
+}
+.switcher [data-tool='0'][aria-pressed='true'] {
+  color: #ff935e;
+}
+.switcher [data-tool='1'][aria-pressed='true'] {
+  color: #91c3ff;
+}
+#grid {
+  width: 100%;
+  position: relative;
+  pointer-events: none;
+}
+.piece {
+  position: absolute;
+  border-radius: 50%;
+  display: block;
+  outline-offset: 2px;
+  outline-color: var(--gold);
+  pointer-events: auto;
+  transition: none;
+  perspective: 590px;
+  -webkit-tap-highlight-color: transparent;
+  scroll-margin-block-start: var(--band);
+  scroll-margin-block-end: var(--low);
+}
+.piece[inert] {
+  pointer-events: none;
+}
+.socket,
+.socket img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+.socket {
+  position: relative;
+  transition: transform 0.58s cubic-bezier(0.23, 0.84, 0.27, 1.2);
+}
+.socket img {
+  filter: drop-shadow(0 5px 4px #0308169c);
+}
+.socket::after {
+  content: '';
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(ellipse at var(--lx, 40%) var(--ly, 24%), #fffbe772, transparent 56%);
+  mix-blend-mode: screen;
+  transition: opacity 0.22s;
+}
+.piece::before {
+  content: '';
+  position: absolute;
+  inset: -4%;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 5px 10px #0008,
+    0 1px 1px #c5daf632;
+  background: radial-gradient(ellipse, #07142a, #040812cd);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.spread .piece::before {
+  opacity: 0.83;
+}
+.piece:active .socket {
+  transform: scale(0.96);
+}
+#expand {
+  position: absolute;
+  bottom: calc((var(--low) - clamp(42px, 5.9svh, 66px)) / 2);
+  pointer-events: auto;
+  color: #e7cc94;
+}
+#expand svg {
+  width: 57%;
+  height: 57%;
+  stroke-width: 1.65;
+}
+#expand path {
+  transition: transform 0.53s cubic-bezier(0.23, 0.76, 0.25, 1.4);
+}
+#expand[aria-expanded='true'] path:first-child {
+  transform: translateY(15px);
+}
+#expand[aria-expanded='true'] path + path {
+  transform: translateY(-15px);
+}
+#expand::before,
+#expand::after,
+.switcher::before,
+.switcher::after {
+  content: '';
+  position: absolute;
+  width: clamp(27px, 6vw, 120px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d6b77477);
+  pointer-events: none;
+  right: 100%;
+}
+#expand::after,
+.switcher::after {
+  left: 100%;
+  right: auto;
+  transform: rotate(180deg);
+}
+.switcher::before {
+  right: 108%;
+}
+.switcher::after {
+  left: 108%;
+}
+@media (hover: hover) {
+  .piece:hover {
+    z-index: 1;
+  }
+  .piece:hover .socket {
+    transform: translateY(-6%) rotateX(var(--tip, 0deg)) rotateY(var(--pan, 0deg)) scale(1.18);
+    transition-duration: 0.29s;
+  }
+  .piece:hover .socket::after {
+    opacity: 0.9;
+  }
+  .piece:hover::before {
+    opacity: 0.93;
+  }
+  .switcher button:hover {
+    transform: scale(1.14);
+    color: #ffda91;
+  }
+  #expand:hover {
+    background: #e4bb7715;
+    transform: scale(1.19);
+  }
+}
+@media (max-height: 535px) and (orientation: landscape) {
+  #vault {
+    --band: 49px;
+    --low: 40px;
+  }
+  #expand,
+  .switcher button {
+    width: 34px;
+    height: 34px;
+  }
+  #expand {
+    bottom: 3px;
+  }
+}
+@media (max-width: 560px) {
+  .switcher::before,
+  .switcher::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece:hover .socket {
+    transform: none;
+  }
+}
