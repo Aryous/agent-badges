@@ -24,10 +24,8 @@ function clearPeak(row) {
 
 const distance=(a,b)=>Math.min(Math.abs(a-b),24-Math.abs(a-b));
 
-function rhythm(hours,months) {
-  // 时段由本地小时汇总，旧缓存里的用量无法补出钟点。一次很长的对话也不能代表整月。
-  const valid=hours.map((row,i)=>({month:i+1,hour:clearPeak(row),enough:months[i].activeDays>=4&&sum(row)>=24}))
-    .filter(m=>m.enough);
+function rhythm(hours) {
+  const valid=hours.map((row,i)=>row&&{month:i+1,hour:clearPeak(row)}).filter(Boolean);
   if(valid.length<2)return null;
   const start=valid.slice(0,2),end=valid.slice(-2);
   const stable=pair=>pair.every(m=>m.hour!==null)&&distance(pair[0].hour,pair[1].hour)<=2;
@@ -35,7 +33,7 @@ function rhythm(hours,months) {
   if(valid.length>=4&&stable(start)&&stable(end)&&start.every(a=>end.every(b=>distance(a.hour,b.hour)>=5))){
     return {from:start[0],to:end[1]};
   }
-  const total=hours[0].map((_,i)=>sum(hours.map(row=>row[i])));
+  const total=Array.from({length:24},(_,i)=>sum(valid.map(m=>hours[m.month-1][i])));
   const hour=clearPeak(total);
   if(hour!==null&&valid.filter(m=>m.hour!==null&&distance(m.hour,hour)<=2).length>=2)return {hour};
   // 没有单一高峰时，寻找连续几个月都很清晰的六小时时段。缺一个月就从头算。
@@ -112,7 +110,12 @@ export function compose(book,en=false) {
     text:t('收进这本手记','in your collection')});
 
   const works=[];
-  const time=rhythm(hours,months);
+  // 两边都用同一批有完整钟点的月份，避免把部分缓存的高峰写成整月的作息。
+  const clock=hours.map((row,i)=>{
+    const m=months[i];
+    return m.activeDays>=4&&m.turns>=24&&sum(row)===m.turns?row:null;
+  });
+  const time=rhythm(clock);
   if(time){
     const hour=h=>pad(h)+':00';
     const part=t(['凌晨','上午','午后','晚上'],['midnight to six','morning','afternoon','evening'])[time.band];
@@ -123,12 +126,17 @@ export function compose(book,en=false) {
       t([month(time.from.month)+'，'+hour(time.from.hour)+' 最热闹。',month(time.to.month)+'，换成了 '+hour(time.to.hour)+'。'],
         [month(time.from.month)+' peaked at '+hour(time.from.hour)+'. ',month(time.to.month)+' at '+hour(time.to.hour)+'.']):
       t([hour(time.hour)+' 这一小时，','对话最密。'],['Conversations peaked at '+hour(time.hour)+'.']);
-    works.push({kind:'light',title:t('晨昏','Daybreak'),caption,hours});
+    works.push({kind:'light',title:t('晨昏','Daybreak'),caption,hours:clock,time});
   }
   if(totals.both>=2) {
+    const peak=Math.max(...months.map(m=>m.both));
+    const high=months.filter(m=>m.both===peak);
+    const busy=high.length===1&&high[0].month!==meeting.month?high[0].month:null;
+    const date=meeting.month+' 月 '+meeting.day+' 日';
     works.push({kind:'rivers',title:t('合流','Confluence'),
-      caption:t([meeting.month+' 月 '+meeting.day+' 日，','两种笔迹开始交叠。'],
-        ['Two inks met on '+month(meeting.month)+' '+meeting.day+'.'])});
+      caption:t(busy?['两边都有对话的日子，',busy+' 月最多。']:[date+'，','第一次在同一天用到两款工具。'],
+        busy?['You used both tools on more days in '+month(busy),' than in any other month.']:
+          ['First shared day · '+month(meeting.month)+' '+meeting.day])});
   }
   const fork=dispatches.filter(Boolean).length>=2;
   const series=fork?dispatches:plans;
@@ -137,15 +145,17 @@ export function compose(book,en=false) {
     const tied=series.filter(v=>v===n).length>1;
     const span=series.filter(Boolean).length;
     const calls=tied?t([span+' 个月里，','都有子代理的身影。'],['Subagents appeared in '+span+' months.']):
-      t([when+'，','子代理调用最频繁。'],['Subagent calls peaked in '+when+'.']);
-    works.push({kind:'branch',series,title:fork?t('分枝','Branching'):t('草图','First lines'),
+      t([when+'，','你调用了 '+n+' 次子代理。'],['Subagent calls peaked in '+when,' at '+n+'.']);
+    works.push({kind:'branch',series,metric:fork?'dispatches':'plans',title:fork?t('分枝','Branching'):t('草图','First lines'),
       caption:fork?calls:t([when+'，','有 '+n+' 天用到了计划功能。'],
         ['Planning in '+when+' · '+n+(n===1?' day':' days')])});
   }
   if(works.length<2&&totals.observedDays>=4){
     const m=months.filter(x=>x.observedDays);
     const range=m.length===1?month(first.month):month(first.month)+t(' 至 ',' — ')+month(book.last.month);
-    works.push({kind:'tide',title:t('潮汐','Tides'),caption:[range]});
+    const subject=book.usageOnly&&totals.tokens?t('每日用量','Daily tokens'):
+      totals.activeDays?t('每日对话','Daily conversations'):t('留下记录的日子','Days on record');
+    works.push({kind:'tide',title:t('潮汐','Tides'),caption:[range+' · '+subject]});
   }
   // 只有一段记录时保留小开本身的节奏，不强行补足篇数。
   return {memoryDay,memoryCaption,moments,works};

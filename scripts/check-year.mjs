@@ -33,7 +33,7 @@ function fixtures() {
     for (let day = 10; day <= 13; day++) {
       const date = `2025-0${month}-${day}`;
       days[date] = { humanTurns: 8, tokens: 500, hours, dispatches: month, prompt: secret };
-      paired[date] = { turns: 3, tokens: 500 };
+      paired[date] = { turns: 3, tokens: 500, hours: hours.map(n => n ? 3 : 0) };
     }
   }
   writeFileSync(join(root, 'claude-code.ledger.json'), JSON.stringify({ days }));
@@ -115,6 +115,11 @@ async function desktop() {
   await page.click('#next');
   await page.click('#lid');
   await page.waitForSelector('#reader[data-lid="1"] #piece0');
+  await page.click('#piece0');
+  await page.waitForSelector('#inspect[open][data-case]');
+  assert.equal(await page.locator('#model').evaluate(el => getComputedStyle(el).clipPath), 'none', '收藏章被圆形遮罩切边');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#inspect', { state: 'hidden' });
   await page.click('#next');
   await page.waitForSelector('#reader[data-page="7"] #money');
   await page.close();

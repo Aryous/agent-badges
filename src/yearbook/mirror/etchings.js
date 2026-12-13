@@ -1,10 +1,23 @@
-// 三版星图共用夜空、金箔和纸纹。把重的印刷步骤留在换版时，平时只点亮近处的金粉。
-import { bitmap, seeded, glow, disc, line, gleam, stops, fbm } from '../voyage/dawn.js';
-import { clamp, mix, tau } from '../voyage/calendar.js';
+// 三版星图共用夜空、金箔和纸纹。画版缓存不随时间变形，动效只点亮对应的墨迹。
+import { bitmap, seeded, glow, disc, line, gleam, stops } from '../voyage/dawn.js';
+import { clamp, mix, tau, monthTag } from '../voyage/calendar.js';
+import { BRANDS } from '../../brands/index.js';
+import { currents, ridges, branches } from './scales.js';
 
-const {sin,cos,exp,sqrt,abs,PI}=Math;
+const {sin,cos,sqrt}=Math;
 const gradient=(c,x,y,u,v,...colors)=>stops(c.createLinearGradient(x,y,u,v),...colors);
-const sum=a=>a.reduce((s,n)=>s+n,0);
+const gold='#ffdf98',ivory='#fff3cd';
+const month=(m,en,short=false)=>short?String(m):en?monthTag(m):m+'月';
+
+function lettering(c,text,x,y,size,color,align='center',serif=false){
+  c.save();
+  c.font=serif?'italic '+size+'px Baskerville, Georgia, serif':
+    '500 '+size+'px "Avenir Next","PingFang SC",sans-serif';
+  c.textAlign=align;c.textBaseline='middle';
+  c.shadowColor='#031325';c.shadowBlur=6;
+  c.fillStyle=color;c.fillText(text,x,y);
+  c.restore();
+}
 
 function heavens(c,w,h,rng,warm){
   c.fillStyle=gradient(c,0,0,0,h,'#020919','#081a34',warm?'#4b455e':'#083247','#041426','#020c1e');
@@ -22,200 +35,305 @@ function heavens(c,w,h,rng,warm){
   c.globalAlpha=1;
 }
 
-// 每层都是一个月的 24 个小时。周期高斯核让跨午夜的两端保持连续。
-function ridges({c,w,h,rng,nodes},{hours}){
-  const rows=hours.filter(a=>sum(a));
-  const x=w*.5, y=h*.53, r=Math.min(h*.121,w*.15);
-  glow(c,x,y,r*3.3,r*3.0,'#fff4b5','#ffad5977','#ff915800');
-  for(let j=0;j<144;j++){
-    const a=tau*j/144,k=1.15+rng()*1.5;
-    const g=stops(c.createRadialGradient(x,y,r,x,y,r*k),'#ffdf9094','#e9bb6b00');
-    line(c,x+r*cos(a),y+r*sin(a),x+r*k*cos(a),y+r*k*sin(a),g,j%6?.64:1.5);
+// 相邻采样点之间的曲线单调，不产生高于实际峰顶的过冲。空段没有墨迹。
+function outline(values,x,base,dy,scale=1){
+  const path=new Path2D();
+  path.moveTo(x(-.5),base);
+  for(let j=0;j<=values.length;j++){
+    const a=x(j?j-1:-.5),b=x(j===values.length?j-.5:j);
+    const y=base+dy*scale*(values[j-1]||0),v=base+dy*scale*(values[j]||0);
+    if(y===base&&v===base){path.moveTo(b,base);continue}
+    path.bezierCurveTo(mix(a,b,.43),y,mix(a,b,.57),v,b,v);
   }
-  for(const f of [1.08,1.14,1.57,1.85])disc(c,x,y,r*f,'#ffe1a970',.82);
+  return path;
+}
+
+function sunshine(c,x,y,r,rng){
+  glow(c,x,y,r*3.3,r*3,'#fff4b5','#ffad5977','#ff915800');
+  for(let j=0;j<144;j++){
+    const a=tau*j/144,k=1.15+rng()*1.21;
+    const g=stops(c.createRadialGradient(x,y,r,x,y,r*k),'#ffdf9094','#e9bb6b00');
+    line(c,x+r*cos(a),y+r*sin(a),x+r*k*cos(a),y+r*k*sin(a),g,j%6?.54:1.2);
+  }
+  for(const f of [1.08,1.14,1.57])disc(c,x,y,r*f,'#ffe1a960',.82);
   disc(c,x,y,r,gradient(c,0,y-r,0,y+r,'#fffbe0','#ffe195','#ffae54','#eb6050'));
   for(let j=0;j<25;j++){
     const v=(j-5)/20,d=r*sqrt(1-v*v);
     line(c,x-d,y+r*v,x+d,y+r*v,'#ffe8bbbf',.64+1.1*v);
   }
-  rows.forEach((row,i)=>{
-    const depth=i/Math.max(1,rows.length-1),base=h*(.62+depth*.33);
-    const peak=Math.max(...row);
-    const points=[];
-    for(let j=-1;j<=475;j++){
-      const u=j/474,hr=(24*u+1)%24;
-      let magnitude=0;
-      for(let k=0;k<24;k++){
-        const d=Math.min(abs(hr-k),24-abs(hr-k));
-        magnitude+=exp(-.58*d*d)*row[k]/peak;
-      }
-      const relief=(.28+.72*abs(cos(u*PI))) * (.34+.78*sqrt(magnitude/2.4));
-      const Y=base-h*(relief*.235+.051*fbm(u*8,i*4,5)+.022*sin(u*21+i));
-      points.push([u*w,Y]);
-    }
-    const p=new Path2D();
-    for(const [u,v] of points)p.lineTo(u,v);
-    p.lineTo(w+14,h+50);p.lineTo(-14,h+50);p.closePath();
-    const t=depth;
-    c.fillStyle=gradient(c,0,base-.19*h,0,base+.03*h,
-      'rgb('+[186-180*t,107-73*t,86-24*t].join(',')+')',
-      'rgb('+[103-99*t,82-55*t,89-46*t].join(',')+')','#061327');
-    c.fill(p);
-    c.save();c.clip(p);
-    for(let k=0;k<25;k++){
-      c.beginPath();
-      for(const [X,Y] of points)c.lineTo(X,Y+k*2.8+sin(X/56+k*.16+i)*k*.22);
-      c.strokeStyle=k===0?'#ffdfa0':k%6?'#ffd69322':'#ffdb914d';
-      c.lineWidth=k===0?2:.6;c.stroke();
-    }
-    c.restore();
-    for(let a=0;a<16;a++){
-      const [u,v]=points[Math.floor(rng()*points.length)];
-      nodes.push({x:u,y:v,r:.7+1.6*rng()});
-    }
-  });
 }
 
-// 铜线与青线各循一条轨迹，丝束的宽度由相邻几天的记录决定。双墨相遇的日子缀一颗星。
-function currents({c,w,h,rng,nodes},book,dual){
-  const {days}=book,n=days.length;
-  const tones=[['#ffaa60','#ffdf96','#d56043','#ffc677'],['#5bdfc5','#cdfff3','#1487b6','#45d9ec']];
-  const knots=dual?days.filter(d=>d.both):days.filter(d=>d.observed);
-  const phase=knots[0].month/12*tau;
-  const branches=dual?2:1;
-  const traces=[];
-  for(let side=0;side<branches;side++){
-    const values=days.map(d=>dual?(side?d.b:d.a):d.weight);
-    const max=Math.max(...values,1);
-    traces.push(values.map((v,i)=>{
-      let a=0;
-      for(let j=-8;j<=8;j++)a+=Math.sqrt((values[i+j]??0)/max)*exp(-j*j/22);
-      const u=i/(n-1),s=side?-1:1;
-      const x=w*(u*1.02-.01);
-      const y=h*(.609+s*.112*sin(u*9.4+phase)+.04*sin(6.28*u+1.8)+s*.023*cos(18*u));
-      return {x,y,width:h*(.014+.026*a+.014*sqrt(v/max)),v};
-    }));
+function dawn({c,w,h,rng,nodes,top,bottom,font,en,label},work){
+  const rows=ridges(work);
+  const left=Math.max(font*4.4,w*.102),right=w-Math.max(w*.069,font*2);
+  const at=hour=>mix(left,right,hour/24);
+  const step=(bottom-top)/(rows.length+1.86);
+  const rise=step*.94;
+  const Y=i=>bottom-(rows.length-1-i)*step;
+  const hour=work.time.band!=null?work.time.band*6+3:(work.time.hour??work.time.to.hour)+.5;
+  const radius=Math.min(.093*h,.12*w,(bottom-top)*.18);
+  const sun=at(hour);
+  // 日轮的明亮部分在地平线上方，晨昏交替的位置直接对准钟点。
+  const horizon=Y(0)-rise;
+  c.save();c.beginPath();c.rect(0,0,w,horizon);c.clip();
+  sunshine(c,sun,horizon+radius*.14,radius,rng);
+  c.restore();
+  glow(c,sun,horizon,radius*3.05,radius*.37,'#ffdc8d8c','#ff9c4500');
+  line(c,0,horizon,w,horizon,gradient(c,0,0,w,0,'#ffe2a000','#ffda9888','#ffe2a000'));
+  for(let i=0;i<=24;i++){
+    const x=at(i);
+    if(!(i%6)){
+      line(c,x,horizon,x,bottom+6,'#fff0ca40');
+      label(String(i).padStart(2,'0')+':00',x,bottom+font*1.72,font,ivory);
+    }else line(c,x,bottom,x,bottom+3,'#ffe1ad7a');
   }
-  const cx=w*.5,cy=h*.64,r=Math.min(w*.347,h*.245);
-  for(let k=0;k<6;k++)disc(c,cx,cy,r*[.76,.776,.91,1,1.23,1.24][k],'#eed9a941',k===4?1.2:.53);
-  for(let j=0;j<n;j++){
-    const a=tau*(j/n-.25),l=r*1.23,len=days[j].day===1?14:days[j].observed?6:2;
-    line(c,cx+l*cos(a),cy+l*sin(a),cx+(l+len)*cos(a),cy+(l+len)*sin(a),'#ffce80a1',.8);
-  }
-  traces.forEach((track,side)=>{
-    const [base,lit,cold,pale]=tones[dual?side:1];
-    for(let i=0;i<n;i+=5){
-      const {x,y,width}=track[i];
-      glow(c,x,y,Math.max(38,w*.079),width*2,base+'1d',cold+'00');
+  for(const [i,{month:m,values,band}] of rows.entries()){
+    const y=Y(i);
+    label(month(m,en),left-font*.98,y-font*.28,font,band?gold:values?'#c7d7e2':'#74889d','right');
+    line(c,left,y,right,y,'#b9d5ef60');
+    if(!values)continue;
+    const x=j=>at(j+.5);
+    if(band){
+      const x0=at(band[0]),x1=at(band[1]);
+      c.fillStyle='#ffbb5313';c.fillRect(x0,y-step,x1-x0,step);
+      line(c,x0,y,x1,y,'#ffc5698a',1);
     }
+    const ridge=outline(values,x,y,-rise);
+    c.fillStyle=gradient(c,0,y-rise,0,y,'#86b6d7','#244268','#061428');
+    c.fill(ridge);
+    for(let j=1;j<=12;j++){
+      c.strokeStyle=j===12?'#dceee8':j%4?'#b0e8ed30':'#fbe7b956';
+      c.lineWidth=j===12?1.35:.55;
+      c.stroke(outline(values,x,y,-rise,j/12));
+    }
+    if(band){
+      c.save();c.beginPath();c.rect(at(band[0]),y-step,at(band[1])-at(band[0]),step);c.clip();
+      c.fillStyle=gradient(c,0,y-step,0,y,'#ffbe50','#b0552299');c.fill(ridge);
+      for(let j=1;j<19;j++){
+        c.strokeStyle=j%5?'#ffcd664d':'#ffcd668a';c.lineWidth=.6;
+        c.stroke(outline(values,x,y,-rise,j/19));
+      }
+      c.lineWidth=2;c.strokeStyle='#fff2a9';c.stroke(ridge);
+      c.restore();
+    }
+    const peak=Math.max(...values),mean=values.reduce((a,b)=>a+b,0)/24;
+    for(const [j,v] of values.entries()){
+      if(!v)continue;
+      const lit=band&&j>=band[0]&&j<band[1];
+      const high=v===peak&&peak>mean;
+      const color=lit?'#fff5b7':'#b2e4ff';
+      const point={x:x(j),y:y-rise*v,r:high?2.6:lit?1.45:.65,c:color};
+      nodes.push(point);
+      if(high)gleam(c,point.x,point.y,4,color);
+    }
+  }
+}
+
+const blue=['#69f1f4','#159ed3','#bffbff'],amber=['#ffad64','#ea5032','#ffe1a2'];
+// 书脊保留每一天的原始刻线，丝线只在同一段连续对话内向相邻日晕开，不跨过空日。
+function silk(values){
+  let curve=values;
+  const layers=[curve];
+  for(let k=0;k<14;k++){
+    curve=curve.map((v,i)=>v ? (2*v+(curve[i-1]||v)+(curve[i+1]||v))/4 : 0);
+    if([1,4,8,13].includes(k))layers.push(curve);
+  }
+  return layers;
+}
+// 以中间的日期轴为对折线。上下两岸用相同尺度，只有双方当天都有对话才在中央相连。
+function river({c,w,h,nodes,top,bottom,font,en,label},book,dual){
+  const {marks,months,first}=currents(book,dual);
+  const narrow=w<645,span=bottom-top;
+  const left=narrow?w*.061:dual?Math.max(font*8.8,w*.125):w*.066;
+  const right=w*.95,width=right-left;
+  const at=u=>left+width*u,x=j=>at((j+.5)/marks.length);
+  const middle=top+span*.53;
+  const gap=dual?span*.063:0;
+  const dy=span*(dual?(narrow?.28:.379):.79);
+  const dayStep=width/marks.length;
+  const dateX=first?at(first.x):null;
+  const y0=dual?middle:bottom-.045*span;
+  const major=width/months.length<font*2.68;
+  for(const {month:m,edge,center} of months){
+    const xx=at(edge);
+    line(c,xx,top+.14*span,xx,bottom,'#bbe2ec20',.65);
+    line(c,xx,bottom-3,xx,bottom+5,'#ffeec494',.85);
+    label(month(m,en,major),at(center),bottom+font*1.45,font,'#e0e9e5');
+  }
+  line(c,right,bottom-3,right,bottom+5,'#ffeec494',.85);
+  line(c,left,bottom,right,bottom,'#ffeec447');
+  if(dual){
+    const r=Math.min(span*.406,width*.33),cx=at(first.x);
+    glow(c,cx,y0,r*1.48,r*1.33,'#d0974340','#243e4900');
+    for(const f of [.7,.97,1,1.04])disc(c,cx,y0,r*f,'#efd79933',f===1?1.05:.56);
+    for(let i=0;i<120;i++){
+      const a=i*tau/120,l=r+(i%10===0?6:1.6);
+      line(c,cx+r*cos(a),y0+r*sin(a),cx+l*cos(a),y0+l*sin(a),'#efd79967',.67);
+    }
+  }
+  for(const [side,inks] of (dual?[blue,amber]:[blue]).entries()){
+    const sign=side?1:-1,base=y0+sign*gap;
+    const values=marks.map(d=>d.values[side]);
+    const [hue,shadow,light]=inks;
+    const peak=base+sign*dy;
+    if(dual){
+      const name=BRANDS[side?0:1].brand.name;
+      const yy=narrow?base+sign*(dy+font*1.4):base+sign*dy*.42;
+      const xx=narrow?left:left-font*1.18;
+      label(name,xx,yy,font*1.35,hue,narrow?'left':'right',true);
+    }
+    line(c,left,base,right,base,light+'75');
+    for(const [i,v] of values.entries()){
+      if(!v)continue;
+      glow(c,x(i),base+sign*v*dy*.45,Math.max(dayStep*3,18),dy*(.12+v*.75),hue+'28',shadow+'00');
+    }
+    const layers=silk(values);
+    const field=outline(layers.at(-1),x,base,sign*dy);
+    c.fillStyle=gradient(c,0,base,0,peak,shadow+'38',shadow+'a8',hue+'a8');
+    c.fill(field);
     c.save();c.globalCompositeOperation='lighter';
-    for(let j=0;j<115;j++){
-      const f=(j-57)/57;
-      const ink=gradient(c,0,0,w,0,cold,lit,base,cold,pale,base,cold);
-      const twist=.3*sin(41*f);
-      c.beginPath();
-      for(const [i,{x,y,width}] of track.entries()){
-        const u=i/n;
-        const v=sin(u*10+side+twist*.15);
-        const Y=y+width*f*v+f*f*12*cos(u*21+.89*f)+8*sin(f*5+u*8);
-        c.lineTo(x,Y);
-        if(rng()<.012)discPoint(x,Y,rng(),f);
+    c.globalAlpha=clamp(dayStep/4,.55,1);
+    for(let j=1;j<=40;j++){
+      const f=j/40,p=(1-f)*(layers.length-1),i=Math.floor(p);
+      const trail=layers[i].map((v,k)=>mix(v,layers[i+1][k],p-i));
+      c.strokeStyle=j===40?light+'72':j%8===0?hue+'b2':hue+'3c';
+      c.lineWidth=j%8===0?1:.55;
+      c.stroke(outline(trail,x,base,sign*dy,f));
+    }
+    c.strokeStyle=light+'85';c.lineWidth=1;c.stroke(field);
+    c.restore();
+    for(const [i,v] of values.entries()){
+      if(!v){
+        if(marks[i].trace)disc(c,x(i),base,1.32,'#b3c7ce90');
+        continue;
       }
-      c.globalAlpha=j%11===0?.49:.08+.14*rng();
-      c.strokeStyle=ink;c.lineWidth=j%11===0?1:.56;c.stroke();
+      const xx=x(i),yy=base+sign*dy*v;
+      line(c,xx,base,xx,yy,light+'92',Math.min(dayStep*.42,.85));
+      disc(c,xx,base,clamp(dayStep*.25,.54,1.6),hue);
+      nodes.push({x:xx,y:yy,r:clamp(dayStep/3,.5,1.25)*(.76+v),c:light});
     }
-    function discPoint(x,y,l,f) {
-      // 金粉留给上层绘制，不能打断这一根线。
-      nodes.push({x,y:y+l*f*28,r:.29+l*.83,c:lit});
-    }
-    c.restore();
-  });
-  for(let i=0;i<n;i++){
-    if(!(dual?days[i].both:days[i].observed))continue;
-    const {x,y}=traces[0][i],Y=dual?mix(y,traces[1][i].y,.5):y;
-    if(dual)line(c,x,y,x,traces[1][i].y,'#f5df9a42',.62);
-    nodes.push({x,y:Y,r:days[i].day%4?1.65:3.8});
   }
+  if(!dual)return;
+  if(!narrow)label(en?'Same day':'同日对话',left-font*1.18,y0,font*.98,gold,'right');
+  for(const d of marks){
+    if(!d.both)continue;
+    const xx=at(d.x);
+    line(c,xx,y0-gap,xx,y0+gap,gradient(c,0,y0-gap,0,y0+gap,blue[0],ivory,amber[0]),clamp(dayStep*.33,.6,1.5));
+    const r=clamp(dayStep*.3,.66,2.26);
+    disc(c,xx,y0,r,ivory);
+    nodes.push({x:xx,y:y0,r:r*1.2,c:ivory});
+  }
+  const stamp=first.date.slice(5).replace('-','.');
+  const dateY=top+font*.44;
+  const inset=font*(en?7:4.75);
+  const labelX=clamp(dateX,left+inset,right-inset);
+  const size=Math.min(gap*.51,12);
+  line(c,labelX,dateY+font*.84,dateX,dateY+font*1.24,'#ffda8599',.9);
+  line(c,dateX,dateY+font*1.24,dateX,y0-size,gradient(c,0,dateY,0,y0,'#ffda8599','#ffdf8755','#ffe6a6'),1);
+  glow(c,dateX,y0,size*4,size*4,'#ffce6099','#ffaf1600');
+  disc(c,dateX,y0,size,'#ffde99',.9);
+  gleam(c,dateX,y0,size*.84,ivory);
+  label((en?'First shared day   ':narrow?'首次同日对话   ':'首次交汇   ')+stamp,labelX,dateY,font*1.06,gold);
 }
 
-// 月份沿主枝向上生长。每月的扇叶数随该月记录增加，叶脉用同一组曲线在扇骨间分叉。
-function bough({c,w,h,rng,nodes},series){
-  const count=series.filter(Boolean).length,peak=Math.max(...series);
-  const unit=Math.min(w/715,h/990),cx=w*.50,cy=h*.646;
-  glow(c,cx,cy,440*unit,401*unit,'#26735d83','#14302500');
-  for(const radius of [113,181,185,245,262])disc(c,cx,cy,radius*unit,'#efcd884c',.74);
-  const X=t=>cx+unit*(32*sin(t*7)-20);
-  const Y=t=>cy+unit*(303-t*512);
-  function fan(x,y,angle,len,gold){
-    const theta=.73+rng()*.27;
-    c.save();c.translate(x,y);c.rotate(angle);c.scale(len,len);
+// 细枝与母枝同色，留在所属月份的扇区内。
+function sprig(c,pos,side,size,stem,tip){
+  c.save();c.translate(0,-pos);c.scale(side*size,size);
+  c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(.22,.01,.46,-.31);
+  c.lineWidth=.044;c.strokeStyle=stem;c.stroke();
+  c.translate(.46,-.31);c.rotate(.8);
+  c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(.07,-.32,.46,-.74);
+  c.quadraticCurveTo(.19,-.95,0,-.8);c.quadraticCurveTo(-.21,-.96,-.46,-.74);
+  c.quadraticCurveTo(-.07,-.32,0,0);
+  c.fillStyle=gradient(c,0,0,0,-.9,'#083637',stem);c.fill();
+  c.strokeStyle=tip;c.lineWidth=.028;c.stroke();c.clip();
+  for(let j=-7;j<=7;j++)line(c,0,0,j*.074,-.9,tip+'c8',.014);
+  c.restore();
+}
+
+// 一月在正上方。十二枝各守一格，金叶仅长在峰值月份；叶脉有变化，外缘由实数限定。
+function tree({c,w,h,nodes,top,font,en,label},work){
+  const span=h*.959-top;
+  const r=Math.max(1,Math.min((span-font*4.4)/2.12,(w*.5-font*3.6)/1.06));
+  const x=w*.5,y=top+span*.5;
+  const ticks=branches(work.series);
+  glow(c,x,y,r*1.75,r*1.58,'#27816c98','#12302500');
+  for(const radius of [.185,.21,.46,.73,1,1.045])disc(c,x,y,radius*r,'#efcd885a',radius===1?1:.58);
+  for(let j=0;j<180;j++){
+    const a=j*tau/180,l=j%15===0?1.063:j%3?1.012:1.021;
+    line(c,x+r*sin(a),y-r*cos(a),x+r*l*sin(a),y-r*l*cos(a),'#ffe2a79e',.65);
+  }
+  for(const {month:m,value,power,gold:hot} of ticks){
+    const a=(m-1)*tau/12;
+    const u=sin(a),v=-cos(a),outer=r*1.06+font*1.24;
+    const labelInk=hot?gold:value?'#d2f1df':'#7e9aa6';
+    label(month(m,en),x+u*outer,y+v*outer,font*(hot?1.1:1),labelInk);
+    if(!value){
+      disc(c,x+u*r*.21,y+v*r*.21,1.5,'#ac9d7f');continue;
+    }
+    const length=r*(.21+.79*power),start=r*.19;
+    const tip=hot?'#fff0b7':'#a5fbe2',stem=hot?'#fcba64':'#60ccac';
+    const size=length-start,width=Math.min(.207*length,size*.51);
+    const px=x+u*length,py=y+v*length;
+    glow(c,px,py,width*2,width*2,hot?'#ffab474f':'#33e5b433','#418c8a00');
+    c.save();c.translate(x,y);c.rotate(a);
+    c.beginPath();c.moveTo(0,-start);
+    c.quadraticCurveTo(-size*.024,-start-size*.25,0,-start-size*.56);
+    c.lineWidth=1.55;c.strokeStyle=stem;c.stroke();
+    if(power>.24)sprig(c,start+size*.31,1,size*.124,stem,tip);
+    if(power>.48)sprig(c,start+size*.42,-1,size*.142,stem,tip);
+    if(power>.71)sprig(c,start+size*.21,-1,size*.087,stem,tip);
+    c.translate(0,-start-size*.47);
+    const L=size*.53;
     c.beginPath();c.moveTo(0,0);
-    c.quadraticCurveTo(-.23,-.61,-sin(theta),-cos(theta));
-    for(let j=0;j<=66;j++){
-      const a=theta*(j/33-1),r=1-.12*exp(-a*a*350)-.025*rng()-.026*cos(19*a);
-      c.lineTo(r*sin(a),-r*cos(a));
+    c.bezierCurveTo(width*.14,-L*.4,width*.88,-L*.55,width,-L*.89);
+    for(let j=0;j<=72;j++){
+      const f=1-j/36;
+      const shape=1-.115*f*f-.093*Math.exp(-f*f*400)-.028*(1+cos(31*f));
+      c.lineTo(width*f,-L*shape);
     }
-    c.quadraticCurveTo(.24,-.65,0,0);
-    const rim=gold?'#ffde90':'#a4efc8';
-    c.fillStyle=gradient(c,0,0,.1,-1,'#08192c',gold?'#946332':'#136954',gold?'#ffcc74':'#61c9a6');
-    c.fill();c.lineWidth=.016;c.strokeStyle=rim;c.stroke();c.clip();
-    for(let i=-20;i<=20;i++){
-      const a=theta*i/20;
-      c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(sin(a)*.24,-.52,1.04*sin(a),-1.04*cos(a));
-      c.lineWidth=i%5?.005:.012;c.strokeStyle=rim+'a8';c.stroke();
+    c.bezierCurveTo(-width*.88,-L*.55,-width*.14,-L*.4,0,0);
+    c.fillStyle=gradient(c,0,0,0,-L,'#0c2833',hot?'#a65423':'#146754',stem);
+    c.fill();c.lineWidth=1;c.strokeStyle=tip;c.stroke();c.clip();
+    for(let j=-26;j<=26;j++){
+      const f=j/26;
+      c.beginPath();c.moveTo(0,0);
+      c.quadraticCurveTo(width*f*.27,-L*.55,width*f,-L);
+      c.strokeStyle=tip+(j%4?'73':'db');c.lineWidth=j%4?.48:.95;c.stroke();
     }
     c.restore();
+    disc(c,px,py,hot?2.5:1.48,tip);
+    nodes.push({x:px,y:py,r:hot?3.2:1.3,c:tip});
+    if(hot)gleam(c,px,py,6.1,ivory);
   }
-  const gold=gradient(c,0,Y(0),0,Y(1),'#ae6830','#ffe5a0','#c79541','#ffe18e');
-  for(let j=0;j<100;j++)line(c,X(j/100),Y(j/100),X((j+1)/100),Y((j+1)/100),gold,unit*(5-.044*j));
-  let k=0;
-  for(const [m,v] of series.entries()){
-    const u=(m+.5)/12*tau;
-    const px=cx+sin(u)*246*unit,py=cy-cos(u)*246*unit;
-    disc(c,px,py,(v?4:1.6)*unit,v?'#f3ce72':'#917943');
-    if(!v)continue;
-    const t=.19+.71*(k/(count-1)),side=k%2?1:-1;
-    const power=sqrt(v/peak),reach=unit*side*(73+154*power)*(1-.26*t);
-    const x=X(t),y=Y(t);
-    const point=a=>[x+reach*(1.3*a-.3*a*a),y-unit*(18*a+61*a*a)];
-    c.beginPath();c.moveTo(x,y);
-    for(let i=1;i<=50;i++)c.lineTo(...point(i/50));
-    c.lineWidth=unit*1.54;c.strokeStyle=gold;c.stroke();
-    const leaves=Math.round(3+power*6);
-    for(let j=1;j<=leaves;j++){
-      const a=j/leaves,[bx,by]=point(a),up=j%2;
-      const l=unit*(22+33*power)*(1+.25*sin(j*4.8));
-      const angle=side*(up?.1+rng()*.53:1.57+rng()*.74);
-      const xx=bx+sin(angle)*l*.46,yy=by-cos(angle)*l*.46;
-      line(c,bx,by,xx,yy,'#d6b878',unit);
-      fan(xx,yy,angle,l*.87,v===peak||rng()>.59);
-      nodes.push({x:bx,y:by,r:1.3*unit});
-    }
-    k++;
-  }
-  for(let i=0;i<64;i++){
-    const a=i*tau/64;
-    nodes.push({x:cx+sin(a)*262*unit,y:cy-cos(a)*262*unit,r:i%8?.68:2.1});
+  disc(c,x,y,r*.175,'#052135');
+  disc(c,x,y,r*.17,'#f0be68',1);
+  gleam(c,x,y,r*.097,gold);
+  for(let i=0;i<12;i++){
+    const a=i*tau/12;
+    disc(c,x+r*.145*sin(a),y-r*.145*cos(a),r*.0055,gold);
   }
 }
 
-export function etch(work,book,seed,w,h,dpr){
+export function etch(work,book,seed,w,h,dpr,en,top){
   const plate=bitmap(w*dpr,h*dpr),c=plate.getContext('2d');
   const rng=seeded(seed),nodes=[];
   c.scale(dpr,dpr);
   heavens(c,w,h,rng,work.kind==='light');
-  const view={c,w,h,rng,nodes};
-  if(work.kind==='light')ridges(view,work);
-  else if(work.kind==='branch')bough(view,work.series);
-  else currents(view,book,work.kind==='rivers');
-  // 纸纤维的散点在画版上固定，不随时间闪烁。
+  const font=clamp(Math.min(h*.021,w*.031),h<470?10:12,21);
+  // 图形可叠化，刻字随标题单独淡入，切换章节时不会同时看见两套日期。
+  const labels=[];
+  const view={c,w,h,rng,nodes,top,bottom:h-Math.max(h*.103,font*3.35),font,en,label:(...args)=>labels.push(args)};
+  if(work.kind==='light')dawn(view,work);
+  else if(work.kind==='branch')tree(view,work);
+  else river(view,book,work.kind==='rivers');
   for(let i=0;i<18000;i++){
     const x=rng()*w,y=rng()*h;
     c.fillStyle=i%4?'#cbecff13':'#000a2440';c.fillRect(x,y,.42+rng(),.64);
   }
   for(const p of nodes){
-    if(p.r>1.4)glow(c,p.x,p.y,p.r*5,p.r*5,'#ffb75f70','#ffbe7600');
-    disc(c,p.x,p.y,p.r*.65,p.c||'#ffe3a1');
+    if(p.r>1.4)glow(c,p.x,p.y,p.r*5,p.r*5,p.c+'70','#ffbe7600');
+    disc(c,p.x,p.y,p.r*.7,p.c);
   }
-  return {plate,nodes};
+  return {plate,nodes,top,inscribe(ctx){for(const args of labels)lettering(ctx,...args)}};
 }

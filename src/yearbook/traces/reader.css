@@ -74,11 +74,12 @@ h2{font:600 32px var(--serif)}
   #inspect[data-coin] #stage{width:min(74vw,42vh);margin-right:0;margin-top:min(87vw,48vh)}
 }
 #stage{border-radius:50%;width:min(78vmin,740px);aspect-ratio:1;filter:drop-shadow(6px 16px 14px #0006)}
-#stage>*{clip-path:circle(50%);display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage>*{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage>#coin{clip-path:circle(50%)}
 #stage>*:active{cursor:grabbing}
 #stage[role=img] img{cursor:default}
 #inspect[data-stamp] #stage{width:min(80vw,98vh,750px);border-radius:0;aspect-ratio:7/5}
-#stage .enlarged{clip-path:none;cursor:zoom-out}
+#stage .enlarged{cursor:zoom-out}
 #stage:focus,#turn:focus{outline:none}
 #inspect[data-flight] #stage{will-change:transform}
 #inspect[data-flight=back] #stage{pointer-events:none}

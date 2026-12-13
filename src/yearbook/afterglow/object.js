@@ -39,6 +39,13 @@ export function createObject(canvas, still) {
     const { config, brand, progress } = next;
     const lang = document.documentElement.lang.startsWith('en') ? 'en' : 'zh';
     const incoming = mountBadge(config, brand, progress, { stage, lang });
+    // 圆角方章的对角线长于圆章的直径。按实际金属外缘计算绕原点旋转的包围球。
+    const rim = incoming.badge.getObjectByName('rim').geometry.attributes.position;
+    let radiusSq = 0;
+    for (let i = 0; i < rim.count; i++) {
+      radiusSq = Math.max(radiusSq, rim.getX(i) ** 2 + rim.getY(i) ** 2 + rim.getZ(i) ** 2);
+    }
+    incoming.radius = Math.sqrt(radiusSq);
     unset();
     model = incoming;
     active = next;
@@ -66,7 +73,10 @@ export function createObject(canvas, still) {
       else move = null;
     }
     if (!view.width || !view.height) return;
-    const size = view.halfH * Math.min(1, view.aspect) * 0.86;
+    // 以视锥边界到原点的垂距限制球半径，各角度共用同一比例，翻转时不会忽大忽小。
+    const half = Math.min(view.halfW, view.halfH);
+    const margin = half * 0.96;
+    const size = Math.min(half * 0.86, margin / Math.hypot(1, margin / camera.position.z) / model.radius);
     model.holder.scale.setScalar(size);
     model.pivot.rotation.set(x, y, 0, 'YXZ');
     sweep.position.set(3 * Math.sin(y + 0.3), 2, 4.5);

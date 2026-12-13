@@ -54,6 +54,25 @@ describe('年度画册的取材', () => {
     expect(work(compose(clock([22, 13, 8, 17])), 'light')).toBeUndefined();
   });
 
+  it('部分对话缺少时刻时，不把剩下的一小段记录当作整月高峰', () => {
+    const days = {};
+    for (const month of ['01', '02']) {
+      const hours = Array(24).fill(0);
+      hours[22] = 24;
+      days['2026-' + month + '-01'] = {turns: 24, hours};
+      for (const day of ['02', '03', '04']) days['2026-' + month + '-' + day] = {turns: 48};
+    }
+    expect(work(compose(bind({codex: {days}})), 'light')).toBeUndefined();
+  });
+
+  it('合流按同日记录选出峰月，平局时不指定最密的月份', () => {
+    const days = { '2026-05-24': { turns: 1, humanTurns: 3 }, '2026-09-11': {turns: 1, humanTurns: 1} };
+    const read = () => compose(bind({codex: {days}, 'claude-code': {days}}));
+    expect(caption(read(), 'rivers')).not.toContain('最多');
+    days['2026-09-12'] = { turns: 1, humanTurns: 2 };
+    expect(caption(read(), 'rivers')).toContain('9 月最多');
+  });
+
   it('时刻分散时只写连续三个月都有明确高峰的时段，不把缺档说成持续', () => {
     const afternoon = Array.from({ length: 24 }, (_, i) => i >= 12 && i < 18 ? 4 : 1);
     expect(caption(compose(clock([afternoon, afternoon, afternoon])), 'light')).toContain('午后');

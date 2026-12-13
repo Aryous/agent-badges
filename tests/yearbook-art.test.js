@@ -5,6 +5,71 @@ import { bindYear, sampleYear } from '../src/yearbook/afterglow/data.js';
 import { monthSlot, inkForBook, ringPoint } from '../src/yearbook/traces/heat.js';
 import { CAPACITY, readingOrder, locate, trayRange } from '../src/yearbook/traces/leaves.js';
 import { arc } from '../src/yearbook/voyage/flight.js';
+import { currents, ridges, branches } from '../src/yearbook/mirror/scales.js';
+import { BRANDS } from '../src/brands/index.js';
+
+describe('镜映画面的数据刻度', () => {
+  function year(left, right) {
+    const [a, b] = BRANDS.map(({brand}) => brand.id);
+    return bindYear({ year: 2024, tools: { [a]: { daily: left, progress: {} }, [b]: { daily: right, progress: {} } } });
+  }
+
+  it('合流在同一时间轴上按日对齐，单边记录和只有用量的日期不连金线，等量等高', () => {
+    const book = year({
+      '2024-01-01': [1, 0], '2024-02-29': [1, 4], '2024-12-31': [1, 16],
+    }, {
+      '2024-01-01': [1, 16], '2024-02-29': [1, 4], '2024-12-31': [1, 1],
+    });
+    const { months, marks, first } = currents(book, true);
+    expect(marks).toHaveLength(366);
+    expect(months.map(m => m.month)).toHaveLength(12);
+    expect(months[2].edge).toBeCloseTo(60/366);
+    expect(first).toBe(marks[59]);
+    expect(marks.filter(m => m.both).map(m => m.date)).toEqual(['2024-02-29', '2024-12-31']);
+    expect(marks[0].x).toBeGreaterThan(0);
+    expect(marks[0].values).toEqual([1, 0]);
+    expect(first.values).toEqual([.5, .5]);
+    expect(marks[61].values).toEqual([0, 0]);
+    expect(marks.at(-1).x).toBeLessThan(1);
+    expect(marks.at(-1).values).toEqual([.25, 1]);
+  });
+
+  it('潮汐仅有缓存时画用量，混合账本里只给无轮次的记录留点', () => {
+    const cache = { '2024-02-12': [36, 0], '2024-02-13': [0, 0] };
+    const tide = currents(year(cache, {}), false);
+    expect(tide.marks).toHaveLength(29);
+    expect(tide.marks[11].values).toEqual([1]);
+    expect(tide.marks[12].trace).toBe(true);
+    expect(tide.marks[13].trace).toBe(false);
+    const mixed = currents(year(cache, { '2024-02-14': [4, 2] }), false);
+    expect(mixed.marks[11]).toMatchObject({ values: [0], trace: true });
+  });
+
+  it('晨昏按各月对话份额共用高度，保留零点、午后和缺月的原位', () => {
+    const a = Array(24).fill(0), b = Array(24).fill(0);
+    a[0] = 20;
+    b[12] = b[23] = 20;
+    const hours = [null, a, null, b];
+    const rows = ridges({hours, time: {from: {month: 2, hour: 0}, to: {month: 4, hour: 23}}});
+    expect(rows[0].values[0]).toBe(1);
+    expect(rows[0].band).toEqual([0, 1]);
+    expect(rows[1]).toEqual({month: 3});
+    expect(rows[2].values[12]).toBe(.5);
+    expect(rows[2].band).toEqual([23, 24]);
+    expect(ridges({hours, time: {hour: 0}})[2].band).toEqual([0, 1]);
+    const afternoon = ridges({hours, time: {start: 4, end: 4, band: 2}});
+    expect(afternoon[0].band).toBeNull();
+    expect(afternoon[2].band).toEqual([12, 18]);
+  });
+
+  it('分枝保留每月的位置，相同数量长成等长的枝，并列最盛的月份全部着金', () => {
+    const row = branches([9, 0, 1, 0, 0, 0, 4, 0, 0, 0, 0, 9]);
+    expect(row.filter(m => m.gold).map(m => m.month)).toEqual([1, 12]);
+    expect(row[0].power).toBe(row.at(-1).power);
+    expect(row[1].power).toBe(0);
+    expect(row[2].power).toBeLessThan(row[6].power);
+  });
+});
 
 describe('镜映的构图和装订', () => {
   it('同一份年度记录可复刻，切换时段只改变天光；额外的章节不改变地形', async () => {
