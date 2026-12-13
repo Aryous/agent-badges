@@ -1,5 +1,5 @@
 // 检查构建好的 GitHub Pages 站点（先运行 npm run build:site）：
-// 落地页、画廊、热力图、演示页都能正常显示，手机上不横向溢出，演示页只有示例数据。
+// 首页、指南和演示页都能正常显示，手机上不横向溢出，演示页只有示例数据。
 import { launchChrome } from './browser.mjs';
 // 软件渲染（CI）下页面的 load 事件可能超过 Playwright 默认的 30 秒，和后面的就绪等待一样放宽到 3 分钟
 const NAV_TIMEOUT = 180000;
@@ -14,7 +14,11 @@ const CODEX_COUNT = brandById('codex').badges.length;
 
 const ROOT = 'dist-site';
 if (!existsSync(`${ROOT}/index.html`)) throw new Error('先运行 npm run build:site');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TYPES = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp',
+  '.woff': 'font/woff', '.woff2': 'font/woff2',
+};
 const server = createServer((req, res) => {
   let p = normalize(join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
   if (!p.startsWith(ROOT)) return res.writeHead(403).end();
@@ -33,8 +37,8 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
 };
 
-async function visit(path, viewport, ready) {
-  const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+async function visit(path, viewport, ready, options = {}) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 2, ...options });
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
@@ -45,14 +49,70 @@ async function visit(path, viewport, ready) {
   return { page, errors };
 }
 
-for (const [tag, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
-  const { page, errors } = await visit('?lang=en', viewport, () => window.__site?.ready);
+const viewports = [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]];
+
+for (const [tag, viewport] of viewports) {
+  // 软件渲染时直接跳到每幕的关键帧，连续动画与手势由独立页的交互测试覆盖。
+  const locale = tag === 'desktop' ? 'en-US' : 'zh-CN';
+  const { page, errors } = await visit('', viewport, () => window.mintReady, { locale, reducedMotion: 'reduce', deviceScaleFactor: 1 });
+  const live = await page.evaluate(() => {
+    const gl = document.querySelector('#story:not(.static) #metal:not([hidden])')?.getContext('webgl2');
+    return !!gl && !gl.isContextLost();
+  });
+  check(`[${tag}] 首页启用 WebGL，徽章可交互`, live && (await page.locator('#watch:not([inert])').isVisible()));
+  check(`[${tag}] 首屏无横向溢出`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const checkLanguage = async (lang) => {
+    const state = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      tag: document.querySelector('#hero [data-t="tag"]').textContent,
+      demo: document.querySelector('#cta [data-demo-link]')?.getAttribute('href'),
+      guide: document.querySelector('#cta [data-guide-link]')?.getAttribute('href'),
+    }));
+    check(
+      `[${tag}] 首页文案、演示和安装入口同步为 ${lang}`,
+      state.lang === (lang === 'zh' ? 'zh-CN' : 'en') && (lang === 'zh' ? /\p{Script=Han}/u : /^[A-Za-z]/).test(state.tag) &&
+        state.demo === `./demo/?lang=${lang}` && state.guide === `./guide.html?lang=${lang}#agent`,
+      JSON.stringify(state),
+    );
+  };
+  await checkLanguage(locale.slice(0, 2));
+  await page.screenshot({ path: `screenshots/site-home-${tag}.png` });
+  await page.locator('#lang').click({ timeout: NAV_TIMEOUT });
+  await checkLanguage(locale === 'en-US' ? 'zh' : 'en');
+  const jump = (t) => page.evaluate((t) => {
+    scrollTo(0, t * (document.querySelector('#story').offsetHeight - document.querySelector('.pin').offsetHeight));
+  }, t);
+  await jump(0.68);
+  await page.locator('#fleet').waitFor({ timeout: NAV_TIMEOUT });
+  check(`[${tag}] 多枚徽章穿行时收藏墙不可操作`, await page.locator('#vault').evaluate((el) => el.inert));
+  await jump(1);
+  await page.locator('#vault:not([inert])').waitFor({ timeout: NAV_TIMEOUT });
+  const images = page.locator('#grid .piece:visible img');
+  await page.waitForFunction(() => [...document.querySelectorAll('#grid img')].every((img) => img.complete), null, { timeout: NAV_TIMEOUT });
+  const loaded = await images.evaluateAll((imgs) => imgs.filter((img) => img.naturalWidth > 0).length);
+  const total = CLAUDE_COUNT + CODEX_COUNT;
+  check(`[${tag}] 全景收藏墙显示全部 ${total} 枚徽章`, loaded === total && (await images.count()) === total, String(loaded));
+  check(`[${tag}] 全景无横向溢出`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: `screenshots/site-vault-${tag}.png` });
+  await page.locator('#cta').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `screenshots/site-cta-${tag}.png` });
+  await page.goto(base + '?lang=zh', { timeout: NAV_TIMEOUT });
+  await page.waitForFunction(() => window.mintReady, null, { timeout: NAV_TIMEOUT });
+  await checkLanguage('zh');
+  check(`[${tag}] 首页控制台无报错`, errors.length === 0, errors.join(' | '));
+  await page.close();
+}
+
+for (const [tag, viewport] of viewports) {
+  const path = tag === 'desktop' ? '?lang=en#agent' : 'guide.html?lang=en';
+  const { page, errors } = await visit(path, viewport, () => window.__site?.ready);
+  if (tag === 'desktop') check('旧首页安装链接仍能直达英文插件安装区', page.url() === base + 'guide.html?lang=en#agent');
   await page.waitForTimeout(800);
   const heroPixels = await page.evaluate(() => {
     const c = document.querySelector('#hero-stage');
     return c.width > 0 && c.height > 0;
   });
-  check(`[${tag}] 落地页首屏 3D 画布已渲染`, heroPixels);
+  check(`[${tag}] 指南首屏 3D 画布已渲染`, heroPixels);
   await page.locator('[data-gallery]').scrollIntoViewIfNeeded();
   // 画廊逐帧画徽章：真实显卡几秒，软件渲染（CI）每枚要一两秒
   await page.waitForFunction((n) => document.querySelectorAll('.gallery-item.is-ready').length >= n, CLAUDE_COUNT, { timeout: 600000 });
@@ -63,7 +123,7 @@ for (const [tag, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobi
   check(`[${tag}] 热力图有 365 格`, (await page.locator('.heat-cell[data-date]').count()) >= 365);
   const demoHref = await page.locator('.hero-actions [data-demo-link]').getAttribute('href');
   check(`[${tag}] 演示链接指向 ./demo/`, demoHref.startsWith('./demo/'), demoHref);
-  check(`[${tag}] 落地页无横向溢出`, !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
+  check(`[${tag}] 指南无横向溢出`, !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
   const agent = await page.evaluate(() => ({
     empty: [...document.querySelectorAll('#agent [data-i18n], #agent [data-i18n-html]')].filter((el) => !el.textContent.trim()).length,
     copies: [...document.querySelectorAll('#agent [data-copy]')].map((b) => b.dataset.copy),
@@ -74,9 +134,9 @@ for (const [tag, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobi
     agent.empty === 0 && agent.copies.length === 2 && agent.copies[0].startsWith('/plugin install') && agent.copies[1].startsWith('codex plugin') && agent.jump === '#agent',
     JSON.stringify(agent),
   );
-  await page.locator('#agent').screenshot({ path: `screenshots/site-agent-${tag}.png` });
-  await page.screenshot({ path: `screenshots/site-${tag}.png`, fullPage: true });
-  check(`[${tag}] 落地页控制台无报错`, errors.length === 0, errors.join(' | '));
+  await page.locator('#agent').screenshot({ path: `screenshots/site-guide-agent-${tag}.png` });
+  await page.screenshot({ path: `screenshots/site-guide-${tag}.png`, fullPage: true });
+  check(`[${tag}] 指南控制台无报错`, errors.length === 0, errors.join(' | '));
   await page.close();
 }
 

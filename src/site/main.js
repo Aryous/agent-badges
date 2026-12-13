@@ -1,4 +1,4 @@
-// 落地页：首屏一枚实时旋转的 3D 徽章，下面是徽章画廊、年度热力图（示例数据）、隐私说明。
+// 安装指南：首屏一枚实时旋转的 3D 徽章，下面是徽章画廊、年度热力图（示例数据）、隐私说明。
 // showcase: 手工挑选的展示徽章，id 由 tests/contracts.test.js 核对
 import '../style.css';
 import './site.css';
@@ -34,9 +34,10 @@ function setupText() {
   document.title = t('site.title');
   document.querySelector('meta[name="description"]').content = t('site.desc');
   document.querySelectorAll('[data-demo-link]').forEach((a) => (a.href = demoURL()));
+  $('.site-logo').href = `./?lang=${lang}`;
   const sw = $('[data-lang-switch]');
   const other = lang === 'zh' ? 'en' : 'zh';
-  sw.href = `?lang=${other}`;
+  sw.href = `?lang=${other}${location.hash === '#agent' ? '#agent' : ''}`;
   sw.textContent = other === 'zh' ? '中文' : 'EN';
   // 复制按钮：data-copy 有值就复制它，没有就复制首屏命令
   document.querySelectorAll('[data-copy]').forEach((btn) => {

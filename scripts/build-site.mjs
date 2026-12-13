@@ -8,8 +8,10 @@ if (!existsSync('dist/index.html')) throw new Error('先运行 vite build 生成
 renameSync(`${SITE}/landing.html`, `${SITE}/index.html`);
 mkdirSync(`${SITE}/demo`, { recursive: true });
 copyFileSync('dist/index.html', `${SITE}/demo/index.html`);
-// 演示页里不能有任何本机数据
-const leak = personalDataIn(readFileSync(`${SITE}/demo/index.html`, 'utf8'));
-if (leak) throw new Error(leak);
+// 公开站点的三个入口都不能含本机数据。
+for (const entry of ['index.html', 'guide.html', 'demo/index.html']) {
+  const leak = personalDataIn(readFileSync(`${SITE}/${entry}`, 'utf8'));
+  if (leak) throw new Error(`${entry}: ${leak}`);
+}
 writeFileSync(`${SITE}/.nojekyll`, '');
-console.log(`${SITE}/ ready: index.html (landing) + demo/index.html`);
+console.log(`${SITE}/ ready: index.html (mint) + guide.html + demo/index.html`);

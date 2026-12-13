@@ -166,7 +166,7 @@ describe('README', () => {
   }
 
   it('落地页、技能和插件清单里链到 README 某一节的链接都有效', () => {
-    const files = [...filesUnder('src'), ...filesUnder('skills'), 'landing.html', 'plugin.json', '.claude-plugin/plugin.json'];
+    const files = [...filesUnder('src'), ...filesUnder('skills'), ...filesUnder('lab-assets/mint'), 'landing.html', 'guide.html', 'plugin.json', '.claude-plugin/plugin.json'];
     const bad = [];
     for (const f of files) {
       for (const [, zh, anchor] of read(f).matchAll(/github\.com\/Aryous\/agent-badges(?:\/blob\/main\/README(\.zh-CN)?\.md)?#([^"'\s)<>]+)/g)) {

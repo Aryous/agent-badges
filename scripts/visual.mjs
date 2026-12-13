@@ -74,7 +74,7 @@ async function capture() {
   }
 
   // 落地页画廊：两个标签各拍一遍
-  const site = await open('/landing.html?lang=zh', () => window.__site?.ready);
+  const site = await open('/guide.html?lang=zh', () => window.__site?.ready);
   await site.locator('[data-gallery]').scrollIntoViewIfNeeded();
   for (const [i, { brand, badges }] of BRANDS.entries()) {
     if (i > 0) await site.locator('[data-gallery-tabs] button').nth(i).click();

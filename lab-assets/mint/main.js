@@ -1,4 +1,5 @@
 import './mint.css';
+import { lang as initialLang } from '../../src/viewer/i18n.js';
 import { flight } from './flight.js';
 import { BRANDS } from '../../src/brands/index.js';
 import sampleClaude from '../../src/data/mock-claude-code.js';
@@ -16,6 +17,8 @@ const text = {
     less: '收起',
     ctaTitle: '你的第一枚，会是哪天？',
     ctaText: '用本机的 Claude Code 与 Codex 记录，生成你的徽章。',
+    demo: '示例收藏',
+    guide: '插件安装',
     replay: '重新铸造',
     copied: '已复制 npx agent-badges',
     unavailable: '请手动复制命令',
@@ -30,6 +33,8 @@ const text = {
     less: 'Show fewer',
     ctaTitle: 'When did you earn your first?',
     ctaText: 'Turn your local Claude Code and Codex history into badges.',
+    demo: 'Sample collection',
+    guide: 'Plugin setup',
     replay: 'Mint again',
     copied: 'Copied npx agent-badges',
     unavailable: 'Select the command to copy',
@@ -39,7 +44,8 @@ const text = {
 
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)];
-let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'zh';
+let lang = initialLang;
+const siteBase = location.protocol === 'file:' ? 'https://aryous.github.io/agent-badges/' : './';
 const state = (await sampleClaude())[subject.id];
 const pin = $('.pin'),
   stage = $('#stage'),
@@ -103,7 +109,10 @@ function say(s) {
 }
 function translate() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = lang === 'zh' ? 'Agent Badges · AI 编程工具的 3D 成就徽章' : 'Agent Badges · 3D achievement badges for AI coding agents';
   $('#lang').textContent = lang === 'zh' ? 'EN' : '中文';
+  $('[data-demo-link]').href = import.meta.env.DEV ? `./?source=mock&lang=${lang}` : `${siteBase}demo/?lang=${lang}`;
+  $('[data-guide-link]').href = `${siteBase}guide.html?lang=${lang}#agent`;
   $$('[data-t]').forEach((el) => (el.innerHTML = words()[el.dataset.t]));
   describeBadge();
   mint?.translate(lang);
@@ -417,6 +426,11 @@ watch.onlostpointercapture = (e) => {
 for (const b of $$('[data-go]')) b.onclick = () => go(+b.dataset.go);
 $('#lang').onclick = () => {
   lang = lang === 'zh' ? 'en' : 'zh';
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.set('lang', lang);
+    history.replaceState(history.state, '', url);
+  }
   translate();
   layout();
 };

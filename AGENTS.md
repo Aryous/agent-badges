@@ -13,7 +13,7 @@ Docs and code are one thing: every contract below is enforced by a test. If you 
 | `npm run check:pack` | `npm pack`, install into a temp dir, run the CLI (catches files missing from `files`) |
 | `npm run check:shelf` | `shelf` / `profile` end to end with fake logs and a real browser (run `build` first) |
 | `npm run check:browser` | Real-browser run on sample data (`source=mock`): every badge on both walls gets a thumbnail, open/close, drag snapping and PNG export on a few badges, profile heatmap, the proof set's 3D month medals (hover, pop-out and fly-back), filters, share poster, phone overflow, no console errors; saves screenshots of the walls. Does not screenshot every badge front and back (use `peek.mjs`). Needs `npx vite --port 5199` running and Google Chrome (found automatically; `CHROME_PATH` overrides, `CHROME_GL=software` reproduces CI) |
-| `npm run build:site` then `npm run check:site` | GitHub Pages site (landing + demo): renders, no horizontal overflow on phones, demo has sample data only |
+| `npm run build:site` then `npm run check:site` | GitHub Pages site (homepage + guide + demo): minting, full gallery, localized links, no horizontal overflow on phones, sample data only |
 | `node scripts/peek.mjs <url> <out.png> [badge-id] [angle\|hold:angle]` | One-off screenshot of a badge while designing |
 | `node scripts/bench-inspector.mjs [url] [badge-id...]` | What the inspector costs once a badge has settled: frames, renders and draw calls per second, main-thread and GPU-process time. Defaults to the 5199 dev server, `first-session` (renders stop once supersampling converges) and `bash-maniac` (breathing glow, keeps rendering) |
 
@@ -33,7 +33,8 @@ CI runs `check:browser` and `check:site` on Linux with software rendering; `scri
 | `src/cli/` | Argument parsing and help (`args.js`, every flag literal), terminal summary (`summary.js`: `BRAND_INFO`), page HTML (`page.js`), terminal output and i18n, local HTTP server, commands (`commands/*.js`) | cli, share, collect, data, brands (Node built-ins only) |
 | `src/viewer/` | Browser UI parts: stage, grid/wall, inspector, heatmap, poster, shelf (the GitHub profile image: overview plate plus one plate per tool, dark and ivory), profile, i18n, describe, mount-badge, badge-renderer, snapshot, export | viewer, engine, data, brands, three |
 | `src/app/` | The wall page split into panels (context, load, topbar, overview, wall, inspect, export, poster, shelf, loop, `window.__badgeApp` automation). Panels talk via `ctx.emit`, not imports | anything (entry layer) |
-| `src/site/` | Landing page (`main.js`, `strings.js`, `site.css`) | anything (entry layer) |
+| `landing.html`, `lab-assets/mint/` | Public homepage: scroll-driven minting and the collection, built as `dist-site/index.html` | anything (entry layer) |
+| `src/site/` | `guide.html` installation guide, gallery, heatmap, and legacy `#agent` destination | anything (entry layer) |
 | `src/project/` | The Agent Badges logo (`logo.js`) | anything (entry layer) |
 | `src/styles/` | Wall CSS by component; `src/style.css` `@import`s them in order | CSS only |
 | `src/main.js`, `src/style.css` | Wall page composer and the CSS entry | anything (entry layer) |
@@ -80,7 +81,7 @@ Which checks to run:
 | Wall UI (`src/app/`, `src/viewer/`, `src/styles/`) | + `npm run build`, `npm run check:browser` |
 | CLI, collectors, sharing (`src/share/`), `package.json` `files` | + `npm run build`, `npm run check:pack` |
 | `shelf`, `profile`, `publish` | + `npm run build`, `npm run check:shelf` |
-| Landing page (`src/site/`, `landing.html`) | + `npm run build:site`, `npm run check:site` |
+| Public website (`landing.html`, `lab-assets/mint/`, `guide.html`, `src/site/`) | + `npm run build:site`, `npm run check:site` |
 | Refactors that must not change how anything looks (engine, `src/viewer/`, rendering) | + `node scripts/visual.mjs capture <dir>` before and after (dev server on 5199, same day), then `node scripts/visual.mjs compare <before> <after>`: any differing pixel fails |
 
 ## Data boundary

@@ -11,6 +11,6 @@ export default defineConfig({
     assetsInlineLimit: 8_000_000,
     outDir: 'dist/mint',
     emptyOutDir: false,
-    rolldownOptions: { input: fileURLToPath(new URL('../../mint-lab.html', import.meta.url)) },
+    rolldownOptions: { input: fileURLToPath(new URL('../../landing.html', import.meta.url)) },
   },
 });

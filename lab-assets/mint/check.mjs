@@ -1,7 +1,7 @@
 // 在项目根目录运行。只读独立构建的示例页面，浏览器离线，禁止依赖本机账本。
 import assert from 'node:assert/strict';
 import { chromeArgs, launchChrome } from '../../scripts/browser.mjs';
-const html = new URL('../../dist/mint/mint-lab.html', import.meta.url).href;
+const html = new URL('../../dist/mint/landing.html', import.meta.url).href;
 const browser = await launchChrome({
   args: [...chromeArgs(), '--disable-background-networking', '--disable-sync', '--disable-component-update'],
 });

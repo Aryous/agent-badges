@@ -463,6 +463,27 @@ code {
 #cta .command {
   margin-top: 32px;
 }
+.resources {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #404957;
+}
+.resources::before {
+  content: '';
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ac8754;
+}
+.resources a:first-child {
+  order: -1;
+}
+.resources a {
+  min-height: 44px;
+}
 .foot {
   position: absolute;
   bottom: 28px;
@@ -489,6 +510,7 @@ output:empty {
 }
 @media (hover: hover) {
   .tools a:hover,
+  .resources a:hover,
   .foot button:hover {
     opacity: 0.55;
   }
