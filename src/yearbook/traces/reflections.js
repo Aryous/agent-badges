@@ -296,6 +296,5 @@ export function createReflections(main,view,book,binding,audio,still){
   }
   document.addEventListener('visibilitychange',wake);
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-still']});
-  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',wake);
   return {bind,visible,suspend,resume,reverse};
 }

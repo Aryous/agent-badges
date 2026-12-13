@@ -5,10 +5,8 @@ import { badgeTitle } from '../../brands/shared/text.js';
 const $=s=>document.querySelector(s);
 const {PI,cos,sin,round}=Math;
 
-export function makeViewer(book,t,en,collection,desk){
+export function makeViewer(book,t,en,collection,desk,still){
   const panel=$('#inspect'),stage=$('#stage'),model=$('#model'),canvas=$('#coin'),flat=$('#fallback');
-  const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const still=()=>motion.matches||document.body.hasAttribute('data-still');
   const gl=supportsWebGL();
   let object,mint,isCoin,isStamp,entry,drag,angle=0,pitch=0,turn=0;
   let home,flight,leaving=false;
@@ -113,7 +111,8 @@ export function makeViewer(book,t,en,collection,desk){
     e.stopPropagation();e.preventDefault();
     if(!e.repeat)toggle();
   };
-  motion.addEventListener('change',()=>{if(still())flight?.finish()});
+  new MutationObserver(()=>{if(still())flight?.finish()})
+    .observe(document.body,{attributes:true,attributeFilter:['data-still']});
 
   function show(item){
     if(panel.open)return;
@@ -141,7 +140,7 @@ export function makeViewer(book,t,en,collection,desk){
       angle=pitch=0;
       mint.render(0,0,0);
     }else if(gl){
-      object??=createObject(model);
+      object??=createObject(model,still);
       object.show(item,{fresh:true});
     }else{
       flat.removeAttribute('src');

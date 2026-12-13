@@ -16,10 +16,14 @@ export function createOrbit(data) {
   let poses=[],w,h,short,portrait,held,time=0,coast=0,lastSpin,constellations;
   // 拿起一枚时只冻结其余章。仍用原来的舞台、相机、珐琅和灯光绘制手里的这一枚。
   const rest=document.createElement('canvas');
+  let atEdge=false;
   rest.id='orbitRest';rest.hidden=true;objects.before(rest);
   const position=entry=>poses.find(p=>p.entry===entry);
   function freeze(){
-    models.draw(poses.filter(p=>p.entry!==held),time);
+    const others=poses.filter(p=>p.entry!==held);
+    // 散开的徽章可能只露出半枚。此时保留全幅，用虚焦代替缩放，避免露出快照边缘。
+    atEdge=others.some(({x,y,size})=>Math.min(x,w-x,y,h-y)<size*.65+short*.065);
+    models.draw(others,time);
     rest.width=objects.width;rest.height=objects.height;
     rest.getContext('2d').drawImage(objects,0,0);
     rest.hidden=false;
@@ -35,7 +39,8 @@ export function createOrbit(data) {
   // 拿起后余下的星环沿刚才的方向缓停，纸上的刻度和章一起退入远景。
   function present(pose,shade){
     const travel=1-(1-shade)**2;
-    const motion=shade?'rotate('+coast*travel+'rad) scale('+(1-.061*travel)+')':'';
+    const motion=shade&&!atEdge?'rotate('+coast*travel+'rad) scale('+(1-.061*travel)+')':'';
+    rest.style.filter=shade&&atEdge?'blur('+(3.5*travel)+'px)':'';
     rest.style.transform=plate.style.transform=motion;
     objects.style.opacity=mix(Number(rest.style.opacity),1,shade);
     models.draw([pose],time);

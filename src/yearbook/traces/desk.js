@@ -119,7 +119,6 @@ export function createDesk(wood, light) {
   }
   light.style.pointerEvents='none';light.append(shade);
   const observer=new ResizeObserver(fit);observer.observe(shade);fit();
-  const mq=matchMedia('(prefers-reduced-motion: reduce)');
   const breeze=layers.map((layer,i)=>layer.animate([
     {transform:'translate(-1.8%,.6%) rotate(-1.5deg)'},
     {transform:'translate(0,1.3%) rotate(.3deg)'},
@@ -128,12 +127,7 @@ export function createDesk(wood, light) {
     {transform:'translate(1.2%,-1%) rotate(.8deg)'},
   ].map(frame=>({...frame,easing:'ease-in-out'})),
     {iterations:Infinity,duration:19200-3950*i,direction:'alternate',delay:-8132*i}));
-  function wind(){
-    for(const a of breeze)if(mq.matches)a.pause();else a.play();
-  }
-  mq.addEventListener('change',wind);wind();
   return {dispose(){
-    mq.removeEventListener('change',wind);
     for (const a of breeze)a.cancel();
     observer.disconnect();shade.remove();edge.remove();grain.remove();light.style.pointerEvents=prev;
   }};

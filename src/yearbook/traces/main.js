@@ -13,7 +13,6 @@ import { readingOrder, locate, trayRange, folioNumber } from './leaves.js';
 const $=s=>document.querySelector(s);
 const host=$('#reader');
 const main=$('main'),view=$('#volume'),hits=$('#hits'),menu=$('#menu');
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
 function chaptersOf(b){
   return [
     t('留痕','Traces'),
@@ -147,7 +146,7 @@ function anchor(item){
   const size=stamp?width:width*(item==='coin' ? .92 : slot ? .98 : 1.08);
   return {x:r.left+r.width/2,y:r.top+r.height/2,size,angle:layout.angle+(stamp?.angle||slot?.angle||0)};
 }
-const still=()=>motion.matches||document.body.hasAttribute('data-still');
+const still=()=>document.body.hasAttribute('data-still');
 function rest(){
   cancelAnimationFrame(hoverFrame);
   look.hover=null;look.amount=0;
@@ -350,7 +349,7 @@ export async function mountReader(yearBook,notify){
   binding=createBinding(view,book,t,en,collection,refresh);
   audio=mountSound(t);
   reflections=createReflections(main,view,book,binding,audio,still);
-  viewer=makeViewer(book,t,en,collection,{anchor,hold,stamp:binding.postage.image});
+  viewer=makeViewer(book,t,en,collection,{anchor,hold,stamp:binding.postage.image},still);
   phone=binding.resize();
   order=readingOrder(phone,book.badges.length);
   state=order[index];

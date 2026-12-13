@@ -6,10 +6,9 @@ import { createStage } from '../../viewer/scene.js';
 const PI = Math.PI;
 const front = { x: -0.095, y: -0.19 };
 
-export function createObject(canvas) {
+export function createObject(canvas, still) {
   const stage = createStage(canvas);
   const { scene, renderer, view, camera, sweep } = stage;
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const events = new AbortController();
   const { signal } = events;
   const saved = { touchAction: canvas.style.touchAction, cursor: canvas.style.cursor };
@@ -54,7 +53,7 @@ export function createObject(canvas) {
     let glint = 0;
     if (move) {
       move.start ??= now;
-      const t = motion.matches ? 1 : clamp((now - move.start) / move.ms, 0, 1);
+      const t = still() ? 1 : clamp((now - move.start) / move.ms, 0, 1);
       const f = ease.inOutSine(t);
       // 换款只在转到侧边时交接。新款从另一侧转入，不穿过旧款。
       if (next && f >= 0.5) install();
@@ -95,12 +94,12 @@ export function createObject(canvas) {
       draw(performance.now());
       return;
     }
-    if (!model || motion.matches || entry === active) {
+    if (!model || still() || entry === active) {
       install();
       move = null;
       x = front.x;
       y = front.y;
-      if (!motion.matches) move = { x: -0.26, y: -0.85, to: y, tilt: x, ms: 690 };
+      if (!still()) move = { x: -0.26, y: -0.85, to: y, tilt: x, ms: 690 };
     } else {
       const edge = (Math.floor(y / PI + 0.5) + 0.5) * PI;
       move = { x, y, edge, tilt: front.x, ms: 640 };

@@ -73,6 +73,13 @@ async function advance(page) {
 async function desktop() {
   const page = await openBook(generate('双工具', '2025', '--from-ledger', '--lang', 'zh'));
   assert.equal(await page.textContent('h1'), '2025');
+  const lightStates = () => page.locator('#light').evaluate(el =>
+    [...new Set(el.getAnimations({ subtree: true }).map(a => a.playState))]);
+  assert.deepEqual(await lightStates(), ['paused']);
+  await page.click('#soundless');
+  assert.deepEqual(await lightStates(), ['running']);
+  await page.click('#soundless');
+  assert.deepEqual(await lightStates(), ['paused']);
   await page.click('#down');
   await page.waitForSelector('#objects.live');
   assert.equal(await page.textContent('#number'), '16天');
