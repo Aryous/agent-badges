@@ -1,6 +1,7 @@
 // 检查构建好的 GitHub Pages 站点（先运行 npm run build:site）：
-// 落地页、画廊、热力图、演示页都能正常显示，手机上不横向溢出，演示页只有示例数据。
+// 落地页、画廊、热力图、徽章墙和年册都能正常显示，手机上不横向溢出，全站只用示例数据。
 import { launchChrome } from './browser.mjs';
+import { injectedGlobals, personalDataIn } from './demo-guard.mjs';
 // 软件渲染（CI）下页面的 load 事件可能超过 Playwright 默认的 30 秒，和后面的就绪等待一样放宽到 3 分钟
 const NAV_TIMEOUT = 180000;
 import { createServer } from 'node:http';
@@ -13,7 +14,12 @@ const CLAUDE_COUNT = brandById('claude-code').badges.length;
 const CODEX_COUNT = brandById('codex').badges.length;
 
 const ROOT = 'dist-site';
-if (!existsSync(`${ROOT}/index.html`)) throw new Error('先运行 npm run build:site');
+for (const file of ['index.html', 'demo/index.html', 'year.html']) {
+  const path = join(ROOT, file);
+  if (!existsSync(path)) throw new Error(`缺少 ${path}，先运行 npm run build:site`);
+  const leak = personalDataIn(readFileSync(path, 'utf8'));
+  if (leak) throw new Error(`${path}：${leak}`);
+}
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer((req, res) => {
   let p = normalize(join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
@@ -36,23 +42,31 @@ const check = (name, ok, detail = '') => {
 async function visit(path, viewport, ready) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
   const errors = [];
+  await page.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('requestfailed', (r) => errors.push(`请求失败 ${r.url()}`));
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
   await page.goto(base + path, { timeout: NAV_TIMEOUT });
   await page.waitForFunction(ready, null, { timeout: 180000 });
+  const injected = await page.evaluate(keys => keys.filter(key => key in window), injectedGlobals);
+  check(`[${path}] 未注入个人数据或身份`, injected.length === 0, injected.join(', '));
   return { page, errors };
 }
 
 for (const [tag, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
-  const { page, errors } = await visit('?lang=en', viewport, () => window.__site?.ready);
+  const lang = tag === 'desktop' ? 'en' : 'zh';
+  const { page, errors } = await visit('?lang=' + lang, viewport, () => window.__site?.ready);
   await page.waitForTimeout(800);
   const heroPixels = await page.evaluate(() => {
     const c = document.querySelector('#hero-stage');
     return c.width > 0 && c.height > 0;
   });
   check(`[${tag}] 落地页首屏 3D 画布已渲染`, heroPixels);
+  const invitation = page.locator('[data-year-link]');
+  await invitation.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector('[data-year-link] canvas').width > 300, null, { timeout: NAV_TIMEOUT });
+  await invitation.screenshot({ path: `screenshots/site-year-${tag}.png` });
   await page.locator('[data-gallery]').scrollIntoViewIfNeeded();
   // 画廊逐帧画徽章：真实显卡几秒，软件渲染（CI）每枚要一两秒
   await page.waitForFunction((n) => document.querySelectorAll('.gallery-item.is-ready').length >= n, CLAUDE_COUNT, { timeout: 600000 });
@@ -63,6 +77,9 @@ for (const [tag, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobi
   check(`[${tag}] 热力图有 365 格`, (await page.locator('.heat-cell[data-date]').count()) >= 365);
   const demoHref = await page.locator('.hero-actions [data-demo-link]').getAttribute('href');
   check(`[${tag}] 演示链接指向 ./demo/`, demoHref.startsWith('./demo/'), demoHref);
+  const yearPath = 'year.html?lang=' + lang;
+  const yearHref = await page.locator('[data-year-link]').getAttribute('href');
+  check(`[${tag}] 年册链接保留当前语言`, yearHref === './' + yearPath, yearHref);
   check(`[${tag}] 落地页无横向溢出`, !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
   const agent = await page.evaluate(() => ({
     empty: [...document.querySelectorAll('#agent [data-i18n], #agent [data-i18n-html]')].filter((el) => !el.textContent.trim()).length,
@@ -78,13 +95,22 @@ for (const [tag, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobi
   await page.screenshot({ path: `screenshots/site-${tag}.png`, fullPage: true });
   check(`[${tag}] 落地页控制台无报错`, errors.length === 0, errors.join(' | '));
   await page.close();
+
+  const year = await visit(yearPath, viewport, () => document.body.dataset.ready === 'true');
+  const edition = await year.page.locator('#edition').textContent();
+  check(`[${tag}] 年册只显示示例`, edition === (lang === 'en' ? 'Sample yearbook' : '示例年册')
+    && await year.page.locator('#edition:not([data-private])').isVisible(), edition);
+  check(`[${tag}] 年册首屏已绘制 2026 年山景`, await year.page.evaluate(() =>
+    document.querySelector('#prologue h1').textContent === '2026' && document.querySelector('#dawn').width > 0));
+  check(`[${tag}] 年册无横向溢出`, await year.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  check(`[${tag}] 年册控制台无报错`, year.errors.length === 0, year.errors.join(' | '));
+  await year.page.close();
 }
 
 {
   const { page, errors } = await visit('demo/?lang=en', { width: 1440, height: 900 }, () => window.__badgeApp?.ready);
   const source = await page.locator('[data-source]').textContent();
   check('演示页显示示例数据，并有回到首页的链接', source.startsWith('Sample data') && (await page.locator('.source-link').getAttribute('href')).startsWith('../'), source);
-  check('演示页没有注入本机数据', !(await page.evaluate(() => 'window.__AGENT_BADGES_DATA__' in window && window.__AGENT_BADGES_DATA__)));
   check(`演示页 ${CLAUDE_COUNT} 枚徽章都有缩略图`, (await page.locator('.tile:not(.is-loading)').count()) === CLAUDE_COUNT);
   check('演示页控制台无报错', errors.length === 0, errors.join(' | '));
   await page.close();

@@ -1,6 +1,9 @@
 // 落地页文字（中 / 英）。
 export default {
   zh: {
+    'year.edition': '2026　/　年度画册',
+    'year.title': '留痕',
+    'year.open': '翻开示例年册',
     'site.title': 'Agent Badges · AI 编程工具的 3D 成就徽章',
     'site.desc': '把你的 Claude Code 和 Codex 使用记录变成可收藏的 3D 成就徽章。本地运行，只读元数据，不上传任何内容。',
     'nav.demo': '在线演示',
@@ -45,6 +48,9 @@ export default {
     'foot.license': 'MIT 许可',
   },
   en: {
+    'year.edition': '2026   /   YEARBOOK',
+    'year.title': 'Traces',
+    'year.open': 'Open the sample',
     'site.title': 'Agent Badges · 3D achievement badges for AI coding agents',
     'site.desc': 'Turn your Claude Code and Codex history into collectible 3D achievement badges. Runs locally, reads only metadata, uploads nothing.',
     'nav.demo': 'Live demo',

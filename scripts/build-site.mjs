@@ -1,15 +1,21 @@
-// 组装 GitHub Pages 站点：落地页改名为 index.html，徽章墙复制到 demo/。
-// 演示页不注入任何数据，自动显示示例数据。
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+// 先核对所有入口，全部通过后才写入已检查的字节。不能把任意本地导出的年册作为演示。
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { personalDataIn } from './demo-guard.mjs';
 
 const SITE = 'dist-site';
-if (!existsSync('dist/index.html')) throw new Error('先运行 vite build 生成 dist/index.html');
+function checked(path) {
+  if (!existsSync(path)) throw new Error(`缺少 ${path}，先运行 npm run build:site`);
+  const html = readFileSync(path, 'utf8');
+  const leak = personalDataIn(html);
+  if (leak) throw new Error(`${path}：${leak}`);
+  return html;
+}
+const wall = checked('dist/index.html');
+const year = checked('dist/year.html');
+checked(`${SITE}/landing.html`);
 renameSync(`${SITE}/landing.html`, `${SITE}/index.html`);
 mkdirSync(`${SITE}/demo`, { recursive: true });
-copyFileSync('dist/index.html', `${SITE}/demo/index.html`);
-// 演示页里不能有任何本机数据
-const leak = personalDataIn(readFileSync(`${SITE}/demo/index.html`, 'utf8'));
-if (leak) throw new Error(leak);
+writeFileSync(`${SITE}/demo/index.html`, wall);
+writeFileSync(`${SITE}/year.html`, year);
 writeFileSync(`${SITE}/.nojekyll`, '');
-console.log(`${SITE}/ ready: index.html (landing) + demo/index.html`);
+console.log(`${SITE}/ ready: index.html (landing) + demo/index.html + year.html`);
