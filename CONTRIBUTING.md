@@ -14,7 +14,7 @@ npm run collect          # collect local data into ~/.agent-badges (the dev serv
 npm run dev              # http://localhost:5173 (the badge wall)
 npm test                 # unit, CLI end-to-end, contract and docs tests
 npm run build            # dist/index.html, a single file with no personal data
-npm run build:site       # dist-site/: the landing page plus the demo (sample data)
+npm run build:site       # dist-site/: the landing page, demo wall and sample yearbook
 npm run check:pack       # pack, install into a temp folder, and run the CLI
 npm run check:shelf      # shelf / profile end to end with fake logs (run build first)
 ```
@@ -24,6 +24,7 @@ Contract tests only look at files tracked by git, so `git add` new files before 
 Browser checks:
 
 - `npm run check:browser` drives the app in a real browser on sample data: every badge on both walls gets a thumbnail, plus drag snapping, PNG export, the profile view and phone layout, with no console errors. It saves screenshots of the walls, not of every badge (use `peek.mjs` for those). Start the dev server on port 5199 first: `npx vite --port 5199`.
+- `npm run check:year` opens the yearbook offline in Chrome. Run `npm run build` first. Use `/year.html` on the dev server for the sample only.
 - `npm run check:site` checks the built site (run `npm run build:site` first; it serves `dist-site/` itself).
 - `node scripts/assets.mjs` regenerates the README and landing-page images from sample data (dev server on 5199).
 - `node scripts/visual.mjs capture <dir>` saves every badge image the app renders (studio, wall thumbnails, shelf, landing gallery, badge backs from the inspector). Capture before and after a refactor, then `node scripts/visual.mjs compare <before> <after>`: any differing pixel fails. Needs the dev server on 5199; sample data follows today's date, so capture both on the same day. It needs a real GPU, so it runs only locally; CI runs `check:browser` and `check:site` with software rendering (`CHROME_GL=software` reproduces that locally).
@@ -44,6 +45,7 @@ src/
 ├─ viewer/    stage, wall, inspector, heatmap, poster, shelf, i18n, badge renderer, snapshot and export
 ├─ app/       the wall page, one module per panel; src/main.js composes them
 ├─ styles/    wall CSS by component; src/style.css imports them in order
+├─ yearbook/  Traces, the offline annual book and landscape print
 ├─ site/      landing page
 └─ project/   the Agent Badges logo
 bin/          the CLI entry (thin wrapper around src/cli/main.js)

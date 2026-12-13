@@ -46,5 +46,6 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://localhost:5199/ > /dev/null && break; sleep 1; done
           curl -sf http://localhost:5199/ > /dev/null || { echo "vite did not start"; exit 1; }
           npm run check:browser
+      - run: npm run check:year
       - run: npm run build:site
       - run: npm run check:site

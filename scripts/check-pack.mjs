@@ -1,7 +1,7 @@
 // 打包自检：npm pack → 装进临时目录 → 真跑一次 CLI。
 // 防止 package.json 的 files 漏掉某个被 CLI 用到的文件（本机开发时不会发现）。
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -21,10 +21,18 @@ try {
   // 再放一条最小的 Claude Code 会话记录：采集要真的读到数据（主页图要浏览器，在 check:shelf 里检查）
   const proj = join(empty, 'claude', 'projects', 'p');
   mkdirSync(proj, { recursive: true });
-  writeFileSync(join(proj, 's.jsonl'), JSON.stringify({ type: 'user', sessionId: 's', timestamp: new Date().toISOString(), message: { content: 'hi' } }) + '\n');
+  writeFileSync(join(proj, 's.jsonl'), JSON.stringify({ type: 'user', sessionId: 's', timestamp: new Date().toISOString(), message: { content: 'DO_NOT_INCLUDE_THIS_PROMPT' } }) + '\n');
   const withData = JSON.parse(execFileSync(bin, ['collect', '--json'], { env, encoding: 'utf8' }));
   if (!withData.brands.some((b) => b.id === 'claude-code')) throw new Error('采集没有读到 Claude Code 的会话记录');
-  console.log(`pack OK: collect → ${out.brands.length} brand(s), export → out/index.html, collect with a session → ${withData.brands.length} brand(s)`);
+  // 从真正安装的包生成两种画册，捕获漏发模板、缺依赖和误入原文。
+  for (const flag of ['--sample', '--from-ledger']) {
+    const file = join(dir, flag.slice(2) + '.html');
+    execFileSync(bin, ['year', flag, '--no-open', '--out', file], { env });
+    const html = readFileSync(file, 'utf8');
+    if (!html.includes('window.__TRACES__ = ') || html.includes('DO_NOT_INCLUDE_THIS_PROMPT'))
+      throw new Error('年度画册缺少数据或含有对话原文');
+  }
+  console.log(`pack OK: collect → ${out.brands.length} brand(s), year → sample + ledger, export → out/index.html, collect with a session → ${withData.brands.length} brand(s)`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

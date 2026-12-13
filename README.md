@@ -43,9 +43,10 @@ Once the skill is available, ask “What did I unlock recently?” or “How clo
 - **Real 3D.** Every badge is generated with three.js from a small config: enamel, polished and brushed metal, ceramic, holographic foil, crystal. Drag to spin it, flip it over to read the engraving on the back.
 - **A profile.** At the top left sits a completionist coin: the mosaic on its face fills in as you unlock more badges, and the rim turns from pewter to bronze, silver and gold as you pass a quarter, half and three quarters. Next to it: total tokens, active days, longest streak, recently earned, and what you are closest to unlocking next.
 - **Your year as a heatmap.** A midnight-enamel plate with one sunken dot per day, brighter the more you used. A day you used both tools is split down the middle, and days you unlocked a badge get a gold ring. Toggle each tool in the legend and step between years.
+- **[Traces, your yearbook](#traces).** Your rhythm through the year shapes a mountain landscape. Follow your badges through the night sky and open a keepsake journal on your desk.
 - **A yearly proof set.** Pull a drawer out from under the heatmap to find twelve 3D month medals. The rim metal compares the month with your busiest month of the year: bronze from a quarter, silver from half, gold from three quarters, pewter below that. Every day is a fired-enamel bead set in a metal ring. Click a medal and it flies out of the tray; drag it, flip it over for the laurel and the month, and it flies back when you close it.
 - **Things to share.** Export any badge or month medal as a 2048 px PNG (transparent or ink background), generate a poster of your whole wall, or put this year's heatmap and your badges on your GitHub profile.
-- **English and Chinese.** The page follows your browser, with a switch in the top bar.
+- **English and Chinese.** The badge wall follows your browser, with a switch in the top bar.
 
 ![The badge wall: completionist coin, profile and annual heatmap](assets/screenshot-wall.png)
 
@@ -89,8 +90,8 @@ npx agent-badges avatar             # show your GitHub avatar on the share poste
 | `--port <n>` | Local page port (default 4747; the next free one if taken) |
 | `--no-open` | Don't open the browser |
 | `--json` | Print the summary as JSON (`collect`) |
-| `--lang en\|zh` | Language of the summary and the profile image (the summary follows your system by default, the image defaults to English) |
-| `--out <file>` | Where `shelf` saves the image (the light version goes next to it with `-light`) |
+| `--lang en\|zh` | Language of the summary, yearbook and profile image. The summary and yearbook follow your system by default. The image defaults to English. |
+| `--out <file>` | A new `.html` file for `year`, or the image path for `shelf` (the light version gets `-light`) |
 | `--yes` | `publish`: go ahead without asking (only after you've seen the plan). `avatar`: fetch without asking |
 | `--remove` | `avatar`: delete the saved avatar and stop showing it |
 | `--name <name>` | Name on the profile image and the public badge wall (defaults to your GitHub username) |
@@ -101,7 +102,23 @@ npx agent-badges avatar             # show your GitHub avatar on the share poste
 | `CLAUDE_CONFIG_DIR` | `~/.claude` |
 | `CODEX_HOME` | `~/.codex` |
 
-The first run reads every session log you have, which can take a while if you have gigabytes of Codex history. Later runs only read new or changed files.
+The first collection scans available session logs, which can take a while if you have gigabytes of Codex history. Later collections reuse cached counts for unchanged Codex files.
+
+## Traces
+
+Ask your agent to “make my yearbook” or run the following from a local checkout after `npm run build`. With a CLI that includes `year` installed, use `agent-badges year` directly.
+
+```bash
+node bin/agent-badges.mjs year                                    # refresh records and open the latest year with activity
+node bin/agent-badges.mjs year 2025 --from-ledger --out 2025.html  # use the saved ledger without scanning logs
+node bin/agent-badges.mjs year --sample                            # preview 2026 without reading personal records
+```
+
+Traces uses the records still available on your machine. Older entries may show usage without enough detail to count conversations. A blank day can mean the record is missing.
+
+To share the landscape, select **Traces** on the opening page and save the print as a PNG. It contains only the artwork, title, and year.
+
+Keep the HTML file private. It opens offline and contains daily usage, badge dates and monthly summaries of activity by hour, planning and sub-agent calls. Nothing is uploaded. The default folder is `~/.agent-badges/yearbooks/`. New copies get a number if the name is taken. With `--out`, choose an unused filename. Add `--no-open` to save without opening a browser.
 
 ## Use it in Claude Code and Codex
 
@@ -249,7 +266,7 @@ Agent Badges reads the logs Claude Code and Codex keep on your machine, so the r
 - **What is saved.** `~/.agent-badges` holds a per-day ledger of numbers, dates and hashes, so badges you earned stay earned even after the tools clean up old logs. Files are written to a temporary file first and then swapped in, so an interrupted run never leaves a half-written ledger, and the previous ledger is kept as `<tool>.ledger.json.bak`. If a ledger is ever damaged, the tool says which file it is and how to restore it from that copy, and never overwrites it.
 - **Tested.** The test suite plants fake secrets, prompts, paths and thread titles in fake `~/.claude` and `~/.codex` folders, runs the real collector and export, and checks none of them appear in any output.
 
-The public demo and the npm package contain no personal data. Only `export`, `shelf` and `profile` write files about your usage, and only where you tell them to. `publish` and `profile` make a page that is meant to be public; [Show it on your GitHub profile](#show-it-on-your-github-profile) lists exactly what it contains.
+The public demo and the npm package contain no personal data. `year`, `export`, `shelf` and `profile` can write files about your usage. `publish` and `profile` make a page that is meant to be public. [Show it on your GitHub profile](#show-it-on-your-github-profile) lists exactly what it contains.
 
 ## How badges are counted
 

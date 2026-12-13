@@ -1,6 +1,6 @@
 ---
 name: badges
-description: Check the user's Claude Code and Codex achievement badges with the agent-badges CLI — badges just unlocked, badges almost unlocked, and totals. Use when the user asks about their badges, achievements, streaks or usage milestones ("check my badges", "what did I unlock", "how close am I to 100M tokens", "我的徽章", "解锁了什么"). Can also open the 3D badge wall, or put the user's badges on their GitHub profile with a public badge wall ("update my GitHub profile badges", "更新主页徽章"). Not for designing badges or editing this project's code.
+description: Check the user's Claude Code and Codex achievement badges with the agent-badges CLI — badges just unlocked, badges almost unlocked, and totals. Use when the user asks about their badges, achievements, streaks or usage milestones ("check my badges", "what did I unlock", "how close am I to 100M tokens", "我的徽章", "解锁了什么"). Create a private offline Traces yearbook for their AI activity ("make my yearbook", "my AI year in review", "生成年度画册", "我的 AI 年报"). Can also open the 3D badge wall, or put the user's badges on their GitHub profile with a public badge wall ("update my GitHub profile badges", "更新主页徽章"). Not for designing badges or editing this project's code.
 license: MIT
 compatibility: Requires Node.js 22.15+ and network access the first time (npx downloads the agent-badges package from npm). Works in Claude Code, Codex and other agents that can run shell commands.
 allowed-tools: Bash(npx -y agent-badges@latest collect *) Bash(npx -y agent-badges@latest publish)
@@ -9,6 +9,14 @@ allowed-tools: Bash(npx -y agent-badges@latest collect *) Bash(npx -y agent-badg
 # Agent Badges
 
 [agent-badges](https://github.com/Aryous/agent-badges) turns local Claude Code and Codex logs into achievement badges. It runs entirely on this machine and reads metadata only (timestamps, token counts, tool names). It never reads prompts, code, command output or credentials, and it uploads nothing.
+
+## Create a private yearbook
+
+For a yearbook request, skip the badge check and profile workflow. Run `agent-badges year` with a local installation that supports it, or `node bin/agent-badges.mjs year` in a built Agent Badges checkout. Use normal command permissions. Keep this workflow offline. If the command is unavailable, tell the user which local prerequisite is missing.
+
+- Use `--lang zh` for Chinese or `--lang en` for English. Add a four-digit year if requested. By default the command collects locally and picks the latest year with records. Missing dates may reflect incomplete history.
+- Use `--from-ledger` for saved records only. For a demo use `--sample` alone, which skips both collection and personal ledgers and shows the 2026 sample. Never silently substitute a sample for a missing year.
+- The command saves a standalone HTML file under the data folder's `yearbooks/` directory and opens it. Use `--out` for a requested new local `.html` path or `--no-open` to save only. Return the path it prints. The personal file contains daily counts, badge dates and monthly activity patterns. Keep it private. Never publish or upload it.
 
 ## Check badges
 

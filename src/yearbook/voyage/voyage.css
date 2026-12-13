@@ -1,0 +1,140 @@
+:root{--gold:#f3d494;--paper:#fff2cb;--roman:Baskerville,Georgia,'Times New Roman',serif;--page-x:clamp(26px,4.2vw,92px);background:#07132a}
+html,body[data-voyage]{inset:auto;position:relative;overscroll-behavior-y:none;overflow:visible;height:auto;width:100%;scrollbar-width:none;touch-action:pan-y}
+html::-webkit-scrollbar{width:0}
+body[data-voyage]{height:950vh;height:950svh}
+#journey,#reader,#universe,#stars,#navigation,#objects,#orbitRest,#dawn,#dust,#dial,#paths{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+#journey{isolation:isolate}
+#reader{opacity:0;isolation:isolate}
+#reader main,#reader #hits{touch-action:pan-y}
+#reader #brand{display:none}
+#reader header{justify-content:flex-end}
+#reader .spot{touch-action:pan-y}
+#reader #return{position:absolute;left:var(--gap);top:max(14px,2.3dvh,env(safe-area-inset-top));font:600 16px var(--sans);gap:9px;text-shadow:0 1px 3px #1d0f04}
+#universe{isolation:isolate;pointer-events:none}
+#navigation{pointer-events:none;user-select:none}
+#navigation button{pointer-events:auto;min-height:44px}
+#dawn{background:linear-gradient(#082437,#114b5c 50%,#f4c682 70%,#193545)}
+#stars{opacity:0;background:#050b20;pointer-events:none}
+#dust{width:103%;height:103%;left:-1.5%;top:-1.5%}
+#prologue{position:absolute;max-width:48vw;left:7.9%;top:27%;transform:translateY(-50%);text-align:center;color:var(--paper);text-shadow:0 2px 23px #13212e55;opacity:0}
+#prologue h1{margin:0;font:400 min(14.7vw,22.5vh)/.925 var(--roman);letter-spacing:-.04em;font-variant-numeric:lining-nums;display:flex;align-items:center;justify-content:center}
+#prologue .inscription{margin:clamp(6px,1.1vh,12px) auto clamp(15px,2.25vh,29px);display:flex;gap:12px;align-items:center;justify-content:center;color:var(--gold)}
+.inscription i{width:29%;height:1px;background:linear-gradient(90deg,transparent,#f6d592cc)}
+.inscription i:last-child{transform:scaleX(-1)}
+.inscription svg{width:19px;height:19px}
+#prologue p{max-width:min(100%,48vw);margin:auto;overflow-wrap:anywhere;text-wrap:balance}
+#prologue p span{display:inline-block;max-width:100%}
+#prologue p{font:500 clamp(18px,1.63vw,32px)/1.6 var(--serif);text-shadow:0 1px 9px #0a2637b3;letter-spacing:.09em}
+html[lang=en] #prologue p{font:italic clamp(20px,2vw,36px)/1.48 var(--roman);letter-spacing:.01em}
+.mast,#landNav{position:absolute;left:var(--page-x);right:var(--page-x);display:flex;align-items:center;justify-content:space-between;color:#fff4d8;text-shadow:0 2px 8px #071d2c}
+.mast{top:max(2.7dvh,env(safe-area-inset-top),13px)}
+.mast button,#landNav button{font:500 15px var(--sans);text-shadow:inherit}
+.mast button:hover,#navigation button:hover{color:var(--gold)}
+.signature,.navigationButtons{display:flex;align-items:center}
+.signature{font-weight:600;font-size:18px;gap:12px}
+.signature svg{width:33px;height:33px}
+.navigationButtons{gap:clamp(9px,1.55vw,29px)}
+#soundless,#language{min-width:32px}
+#soundless svg{width:18px;stroke-width:2.5}
+#landNav{bottom:max(3dvh,env(safe-area-inset-bottom),18px);min-height:48px}
+#edition{font:13px var(--sans);letter-spacing:.06em}
+#edition[data-private]{visibility:hidden}
+#landNav #mark{font:italic 33px var(--roman);letter-spacing:.02em}
+#down{min-width:48px;position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:12px}
+#down span{font:600 16px var(--serif);letter-spacing:.13em}
+#down svg{width:29px;height:34px;animation:follow 3.2s cubic-bezier(.42,0,.35,1) infinite}
+@keyframes follow{50%{transform:translateY(6px)}}
+#memory{position:absolute;top:49%;left:50%;width:min(39vw,61vh);text-wrap:balance;text-align:center;color:var(--paper);transform:translate(-50%,-50%);text-shadow:0 2px 28px #020712;opacity:0}
+#number{width:max-content;margin-inline:auto;white-space:nowrap;display:flex;align-items:baseline;justify-content:center;gap:.085em;font:400 min(10vw,15.3vh)/.96 var(--roman);font-variant-numeric:lining-nums;letter-spacing:-.04em}
+#number small{font:500 .33em/1 var(--serif);letter-spacing:.02em;flex:none}
+html[lang=en] #number small{font:italic .31em/1 var(--roman);letter-spacing:0}
+#sentence{font:500 clamp(17px,1.8vw,30px)/1.5 var(--serif);letter-spacing:.06em;margin-top:12px}
+#memory span{display:inline-block;max-width:100%;text-wrap:balance;overflow-wrap:anywhere}
+#objects{opacity:0;touch-action:pan-y}
+#objects.live{pointer-events:auto}
+#yearCoin{position:absolute;inset:0 auto auto 0;opacity:0;pointer-events:none;will-change:transform}
+#skip{min-width:42px}
+#archive #objects,#orbitRest{pointer-events:none}
+#archive #objects{position:absolute}
+#archive::backdrop{background:transparent}
+#penumbra{position:fixed;inset:0;pointer-events:none;background:rgba(2,7,22,.61);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0}
+#turn{position:relative;width:min(80vmin,740px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab}
+#turn:active{cursor:grabbing}
+#objects:focus-visible{outline:1px solid #f3d494;outline-offset:-8px}
+html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
+body[data-still] #down svg{animation:none}
+@media(max-aspect-ratio:.97){
+  #prologue{top:27%;left:0;width:100%;max-width:100%}
+  #prologue h1{font-size:min(31vw,17vh)}
+  #prologue p{max-width:90vw;font-size:clamp(16px,4.6vw,25px)}
+  #prologue .inscription{max-width:62vw;margin:6px auto 11px}
+  #memory{width:46%;top:50%}
+  #number{font-size:min(19vw,11vh)}
+  #sentence{font-size:clamp(14px,3.85vw,24px);letter-spacing:.02em;margin-top:10px}
+  #reader #return{top:max(9px,env(safe-area-inset-top))}
+}
+@media(max-width:700px){
+  :root{--page-x:5vw}
+  .signature{font-size:15px;gap:8px}
+  .signature svg{width:25px;height:25px}
+  .navigationButtons{gap:8px}
+  .mast button{font-size:13px}
+  #landNav #mark{font-size:23px}
+  #edition{font-size:11px}
+  #reader #return{font-size:14px}
+}
+@media(max-height:570px) and (orientation:landscape){
+  .mast{top:4px}
+  #landNav{bottom:4px}
+  #landNav #mark{font-size:23px}
+  #sentence{font-size:15px;margin-top:5px}
+  #reader #return{top:0}
+  .signature{font-size:14px}
+  #prologue p{font-size:16px}
+  #prologue h1{font-size:22vh}
+  #prologue .inscription{margin:3px auto 6px}
+  #down{gap:3px}
+  #down svg{height:24px}
+  #reader #tools{gap:15px}
+}
+@media(prefers-reduced-motion:reduce){#down svg{animation:none}}
+@media(max-width:370px){
+  .signature{font-size:13px}
+  .signature svg{width:22px}
+  .navigationButtons{gap:3px}
+  #language,#soundless,#skip,.navigationButtons .audio{min-width:26px}
+}
+#mirror,#mirror canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#mirror{z-index:1;background:#030e21;isolation:isolate}
+#mirror section{position:absolute;width:100%;top:12.8%;text-align:center;text-shadow:0 2px 18px #03142a;color:#fff2d1}
+#mirror h2{margin:0;font:500 clamp(32px,min(6.9vw,8.2vh),100px)/1.32 var(--serif);letter-spacing:.25em;text-indent:.25em}
+#mirror h2:before,#mirror h2:after{display:inline-block;content:"";width:clamp(39px,6vw,90px);vertical-align:middle;height:1px;margin:0 .52em;background:linear-gradient(to right,transparent,#dbb775)}
+#mirror h2:after{transform:rotate(180deg)}
+#mirror p{font:400 clamp(16px,min(1.7vw,2.55vh),31px)/1.7 var(--serif);letter-spacing:.055em;margin:1.7vh auto;width:91%;text-wrap:balance}
+#mirror p span{display:inline-block;white-space:pre}
+html[lang=en] #mirror h2{font:italic min(8.8vw,9.2vh) var(--roman);letter-spacing:0;text-indent:0}
+html[lang=en] #mirror p{font-family:var(--roman);letter-spacing:0}
+@media(max-aspect-ratio:.85){
+  #mirror section{top:16%}
+  #mirror h2{font-size:11vw}
+  #mirror p{font-size:clamp(15px,4.4vw,22px)}
+  #mirror p span{display:block}
+  html[lang=en] #mirror h2{font-size:10vw}
+}
+@media(max-height:510px) and (orientation:landscape){
+  #mirror section{top:15%}
+  #mirror p{margin-top:3px;font-size:14px}
+}
+
+#mark svg{width:18px;opacity:.78}
+#printDialog{background:none;color:var(--ivory);box-shadow:none;overflow:visible}
+#printDialog::backdrop{background:#020d1bd9;backdrop-filter:blur(10px)}
+#printDialog canvas{display:block;width:min(89vw,114dvh,1260px);box-shadow:0 25px 60px #0009}
+#printDialog[open] canvas{animation:reveal .54s cubic-bezier(.15,.7,.3,1) both}
+@keyframes reveal{from{opacity:.2;transform:translateY(2vh) rotate(-2deg) scale(.95)}}
+.printActions{display:flex;justify-content:center;gap:21px;padding-top:min(3dvh,18px)}
+.printActions button{width:48px;height:48px}
+.printActions button:hover{color:var(--gold)}
+.printActions button:disabled{opacity:.4}
+body[data-still] #printDialog canvas{animation:none}
+@media(max-height:450px){#printDialog canvas{width:min(89vw,102dvh)}}
