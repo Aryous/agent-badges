@@ -90,14 +90,14 @@ async function desktop() {
   await page.waitForSelector('#archive', { state: 'hidden' });
 
   const seen = [];
-  for (let i = 0; i < 8 && seen.length < 3; i++) {
+  for (let i = 0; i < 8 && seen.length < 4; i++) {
     await advance(page);
     if (await page.isVisible('#mirror')) {
       seen.push(await page.getAttribute('#mirror', 'data-kind'));
       assert((await page.textContent('#mirror p')).trim(), '镜映缺少年度内容');
     }
   }
-  assert.deepEqual(seen, ['light', 'rivers', 'branch']);
+  assert.deepEqual(seen, ['light', 'week', 'rivers', 'branch']);
   await advance(page);
   assert(await page.locator('#yearCoin').evaluate((c) => Number(c.style.opacity) > 0), '年度币未出现');
   await advance(page);
@@ -156,8 +156,31 @@ async function sample() {
   const png = readFileSync(await download.path());
   assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
   assert(png.readUInt32BE(16) >= 1000 && png.length > 10000, '风景图尺寸或内容异常');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#printDialog', {state: 'hidden'});
   await page.close();
   console.log('PASS 离线示例与风景图下载');
+}
+
+async function story() {
+  const page = await openBook(generate('镜映', '--sample', '--lang', 'zh'), true);
+  await page.click('#down');
+  await page.waitForSelector('#objects.live');
+  const expected = ['light', 'week', 'bridges', 'rivers', 'blueprint', 'branch', 'constellations'];
+  for (let i = 0; i < 3; i++) await advance(page);
+  const journey = [...expected, ...expected.slice(0, -1).reverse()];
+  for (const [i, kind] of journey.entries()) {
+    await page.keyboard.press(i < expected.length ? 'ArrowRight' : 'ArrowLeft');
+    await page.waitForSelector('#mirror[data-kind="' + kind + '"]:not([hidden])');
+    const chart = page.locator('#mirror');
+    assert(await chart.locator('canvas').getAttribute('aria-label'), '图版缺少读屏描述');
+    assert(await chart.locator('p span').evaluateAll(spans => spans.every(s => {
+      const box = s.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth;
+    })), kind + ' 窄屏文案溢出');
+  }
+  await page.close();
+  console.log('PASS 七幅镜映手机前进与回看');
 }
 
 try {
@@ -166,6 +189,7 @@ try {
   await desktop();
   await phone();
   await sample();
+  await story();
   assert.deepEqual(failures, []);
 } finally {
   if (failures.length) console.error(failures);

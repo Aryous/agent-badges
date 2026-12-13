@@ -116,6 +116,8 @@ node bin/agent-badges.mjs year --sample                            # preview 202
 
 Traces uses the records still available on your machine. Older entries may show usage without enough detail to count conversations. A blank day can mean the record is missing.
 
+The scenes depend on your records. A bridge spans consecutive days of conversation. Each star in the Star Atlas marks one badge. In Confluence, river width follows the conversation total for each day and its three neighbors on either side. The ticks below show individual days. Gold threads connect dates with conversations in both tools.
+
 To share the landscape, select **Traces** on the opening page and save the print as a PNG. It contains only the artwork, title, and year.
 
 Keep the HTML file private. It opens offline and contains daily usage, badge dates and monthly summaries of activity by hour, planning and sub-agent calls. Nothing is uploaded. The default folder is `~/.agent-badges/yearbooks/`. New copies get a number if the name is taken. With `--out`, choose an unused filename. Add `--no-open` to save without opening a browser.

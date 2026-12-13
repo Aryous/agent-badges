@@ -1,7 +1,11 @@
-// 三版星图共用夜空、金箔和纸纹。画版缓存不随时间变形，动效只点亮对应的墨迹。
+// 镜映各章共用夜空、金箔和纸纹。画版缓存不随时间变形，动效只点亮对应的墨迹。
 import { bitmap, seeded, glow, disc, line, gleam, stops } from '../voyage/dawn.js';
 import { clamp, mix, tau, monthTag } from '../voyage/calendar.js';
-import { BRANDS } from '../../brands/index.js';
+import { paintRivers } from './confluence.js';
+import { paintBridges } from './bridges.js';
+import { paintBlueprint } from './blueprint.js';
+import { paintWeek } from './week.js';
+import { paintConstellations } from './constellations.js';
 import { currents, ridges, branches } from './scales.js';
 
 const {sin,cos,sqrt}=Math;
@@ -129,7 +133,7 @@ function dawn({c,w,h,rng,nodes,top,bottom,font,en,label},work){
   }
 }
 
-const blue=['#69f1f4','#159ed3','#bffbff'],amber=['#ffad64','#ea5032','#ffe1a2'];
+const blue=['#69f1f4','#159ed3','#bffbff'];
 // 书脊保留每一天的原始刻线，丝线只在同一段连续对话内向相邻日晕开，不跨过空日。
 function silk(values){
   let curve=values;
@@ -140,19 +144,12 @@ function silk(values){
   }
   return layers;
 }
-// 以中间的日期轴为对折线。上下两岸用相同尺度，只有双方当天都有对话才在中央相连。
-function river({c,w,h,nodes,top,bottom,font,en,label},book,dual){
-  const {marks,months,first}=currents(book,dual);
-  const narrow=w<645,span=bottom-top;
-  const left=narrow?w*.061:dual?Math.max(font*8.8,w*.125):w*.066;
-  const right=w*.95,width=right-left;
+// 单条河流的日尺保留每一次孤立的用量或对话。
+function tide({c,w,nodes,top,bottom,font,en,label},book){
+  const {marks,months}=currents(book,false);
+  const span=bottom-top,left=w*.066,right=w*.95,width=right-left;
   const at=u=>left+width*u,x=j=>at((j+.5)/marks.length);
-  const middle=top+span*.53;
-  const gap=dual?span*.063:0;
-  const dy=span*(dual?(narrow?.28:.379):.79);
-  const dayStep=width/marks.length;
-  const dateX=first?at(first.x):null;
-  const y0=dual?middle:bottom-.045*span;
+  const dy=span*.79,dayStep=width/marks.length;
   const major=width/months.length<font*2.68;
   for(const {month:m,edge,center} of months){
     const xx=at(edge);
@@ -162,78 +159,39 @@ function river({c,w,h,nodes,top,bottom,font,en,label},book,dual){
   }
   line(c,right,bottom-3,right,bottom+5,'#ffeec494',.85);
   line(c,left,bottom,right,bottom,'#ffeec447');
-  if(dual){
-    const r=Math.min(span*.406,width*.33),cx=at(first.x);
-    glow(c,cx,y0,r*1.48,r*1.33,'#d0974340','#243e4900');
-    for(const f of [.7,.97,1,1.04])disc(c,cx,y0,r*f,'#efd79933',f===1?1.05:.56);
-    for(let i=0;i<120;i++){
-      const a=i*tau/120,l=r+(i%10===0?6:1.6);
-      line(c,cx+r*cos(a),y0+r*sin(a),cx+l*cos(a),y0+l*sin(a),'#efd79967',.67);
-    }
+  const sign=-1,base=bottom-.045*span,peak=base-dy;
+  const values=marks.map(d=>d.values[0]);
+  const [hue,shadow,light]=blue;
+  line(c,left,base,right,base,light+'75');
+  for(const [i,v] of values.entries()){
+    if(!v)continue;
+    glow(c,x(i),base+sign*v*dy*.45,Math.max(dayStep*3,18),dy*(.12+v*.75),hue+'28',shadow+'00');
   }
-  for(const [side,inks] of (dual?[blue,amber]:[blue]).entries()){
-    const sign=side?1:-1,base=y0+sign*gap;
-    const values=marks.map(d=>d.values[side]);
-    const [hue,shadow,light]=inks;
-    const peak=base+sign*dy;
-    if(dual){
-      const name=BRANDS[side?0:1].brand.name;
-      const yy=narrow?base+sign*(dy+font*1.4):base+sign*dy*.42;
-      const xx=narrow?left:left-font*1.18;
-      label(name,xx,yy,font*1.35,hue,narrow?'left':'right',true);
-    }
-    line(c,left,base,right,base,light+'75');
-    for(const [i,v] of values.entries()){
-      if(!v)continue;
-      glow(c,x(i),base+sign*v*dy*.45,Math.max(dayStep*3,18),dy*(.12+v*.75),hue+'28',shadow+'00');
-    }
-    const layers=silk(values);
-    const field=outline(layers.at(-1),x,base,sign*dy);
-    c.fillStyle=gradient(c,0,base,0,peak,shadow+'38',shadow+'a8',hue+'a8');
-    c.fill(field);
-    c.save();c.globalCompositeOperation='lighter';
-    c.globalAlpha=clamp(dayStep/4,.55,1);
-    for(let j=1;j<=40;j++){
-      const f=j/40,p=(1-f)*(layers.length-1),i=Math.floor(p);
-      const trail=layers[i].map((v,k)=>mix(v,layers[i+1][k],p-i));
-      c.strokeStyle=j===40?light+'72':j%8===0?hue+'b2':hue+'3c';
-      c.lineWidth=j%8===0?1:.55;
-      c.stroke(outline(trail,x,base,sign*dy,f));
-    }
-    c.strokeStyle=light+'85';c.lineWidth=1;c.stroke(field);
-    c.restore();
-    for(const [i,v] of values.entries()){
-      if(!v){
-        if(marks[i].trace)disc(c,x(i),base,1.32,'#b3c7ce90');
-        continue;
-      }
-      const xx=x(i),yy=base+sign*dy*v;
-      line(c,xx,base,xx,yy,light+'92',Math.min(dayStep*.42,.85));
-      disc(c,xx,base,clamp(dayStep*.25,.54,1.6),hue);
-      nodes.push({x:xx,y:yy,r:clamp(dayStep/3,.5,1.25)*(.76+v),c:light});
-    }
+  const layers=silk(values);
+  const field=outline(layers.at(-1),x,base,sign*dy);
+  c.fillStyle=gradient(c,0,base,0,peak,shadow+'38',shadow+'a8',hue+'a8');
+  c.fill(field);
+  c.save();c.globalCompositeOperation='lighter';
+  c.globalAlpha=clamp(dayStep/4,.55,1);
+  for(let j=1;j<=40;j++){
+    const f=j/40,p=(1-f)*(layers.length-1),i=Math.floor(p);
+    const trail=layers[i].map((v,k)=>mix(v,layers[i+1][k],p-i));
+    c.strokeStyle=j===40?light+'72':j%8===0?hue+'b2':hue+'3c';
+    c.lineWidth=j%8===0?1:.55;
+    c.stroke(outline(trail,x,base,sign*dy,f));
   }
-  if(!dual)return;
-  if(!narrow)label(en?'Same day':'同日对话',left-font*1.18,y0,font*.98,gold,'right');
-  for(const d of marks){
-    if(!d.both)continue;
-    const xx=at(d.x);
-    line(c,xx,y0-gap,xx,y0+gap,gradient(c,0,y0-gap,0,y0+gap,blue[0],ivory,amber[0]),clamp(dayStep*.33,.6,1.5));
-    const r=clamp(dayStep*.3,.66,2.26);
-    disc(c,xx,y0,r,ivory);
-    nodes.push({x:xx,y:y0,r:r*1.2,c:ivory});
+  c.strokeStyle=light+'85';c.lineWidth=1;c.stroke(field);
+  c.restore();
+  for(const [i,v] of values.entries()){
+    if(!v){
+      if(marks[i].trace)disc(c,x(i),base,1.32,'#b3c7ce90');
+      continue;
+    }
+    const xx=x(i),yy=base+sign*dy*v;
+    line(c,xx,base,xx,yy,light+'92',Math.min(dayStep*.42,.85));
+    disc(c,xx,base,clamp(dayStep*.25,.54,1.6),hue);
+    nodes.push({x:xx,y:yy,r:clamp(dayStep/3,.5,1.25)*(.76+v),c:light});
   }
-  const stamp=first.date.slice(5).replace('-','.');
-  const dateY=top+font*.44;
-  const inset=font*(en?7:4.75);
-  const labelX=clamp(dateX,left+inset,right-inset);
-  const size=Math.min(gap*.51,12);
-  line(c,labelX,dateY+font*.84,dateX,dateY+font*1.24,'#ffda8599',.9);
-  line(c,dateX,dateY+font*1.24,dateX,y0-size,gradient(c,0,dateY,0,y0,'#ffda8599','#ffdf8755','#ffe6a6'),1);
-  glow(c,dateX,y0,size*4,size*4,'#ffce6099','#ffaf1600');
-  disc(c,dateX,y0,size,'#ffde99',.9);
-  gleam(c,dateX,y0,size*.84,ivory);
-  label((en?'First shared day   ':narrow?'首次同日对话   ':'首次交汇   ')+stamp,labelX,dateY,font*1.06,gold);
 }
 
 // 细枝与母枝同色，留在所属月份的扇区内。
@@ -324,9 +282,15 @@ export function etch(work,book,seed,w,h,dpr,en,top){
   // 图形可叠化，刻字随标题单独淡入，切换章节时不会同时看见两套日期。
   const labels=[];
   const view={c,w,h,rng,nodes,top,bottom:h-Math.max(h*.103,font*3.35),font,en,label:(...args)=>labels.push(args)};
+  let animate;
   if(work.kind==='light')dawn(view,work);
   else if(work.kind==='branch')tree(view,work);
-  else river(view,book,work.kind==='rivers');
+  else if(work.kind==='rivers')animate=paintRivers(view,book);
+  else if(work.kind==='week')paintWeek(view,work);
+  else if(work.kind==='bridges')paintBridges(view,work);
+  else if(work.kind==='blueprint')animate=paintBlueprint(view,work);
+  else if(work.kind==='constellations')paintConstellations(view,work);
+  else tide(view,book);
   for(let i=0;i<18000;i++){
     const x=rng()*w,y=rng()*h;
     c.fillStyle=i%4?'#cbecff13':'#000a2440';c.fillRect(x,y,.42+rng(),.64);
@@ -335,5 +299,5 @@ export function etch(work,book,seed,w,h,dpr,en,top){
     if(p.r>1.4)glow(c,p.x,p.y,p.r*5,p.r*5,p.c+'70','#ffbe7600');
     disc(c,p.x,p.y,p.r*.7,p.c);
   }
-  return {plate,nodes,top,inscribe(ctx){for(const args of labels)lettering(ctx,...args)}};
+  return {plate,nodes,top,animate,inscribe(ctx){for(const args of labels)lettering(ctx,...args)}};
 }

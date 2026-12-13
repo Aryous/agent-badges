@@ -1,3 +1,7 @@
+import { weekWork } from './mirror/week.js';
+import { bridgeWork, spans } from './mirror/bridges.js';
+import { blueprintWork } from './mirror/blueprint.js';
+import { constellationWork } from './mirror/constellations.js';
 import { pad, monthTag } from './voyage/calendar.js';
 import { badgeTitle } from '../brands/shared/text.js';
 
@@ -7,12 +11,8 @@ const mmdd = day => pad(day.month)+'.'+pad(day.day);
 
 // 候选只陈述能在记录中重新找到的事实。没有明细的日期不参与连续对话和工具交汇的判断。
 function longest(days) {
-  let length=0,best=0,end;
-  for(const day of days){
-    length=day.active?length+1:0;
-    if(length>best){best=length;end=day}
-  }
-  return {length:best,end};
+  const best=spans(days).reduce((a,b)=>a.length>=b.length?a:b,{length:0});
+  return {length:best.length,end:best.last};
 }
 
 // 直接取实际小时。峰值至少占八分之一，并比次高时段多两成，避免把平峰写成午夜。
@@ -128,6 +128,10 @@ export function compose(book,en=false) {
       t([hour(time.hour)+' 这一小时，','对话最密。'],['Conversations peaked at '+hour(time.hour)+'.']);
     works.push({kind:'light',title:t('晨昏','Daybreak'),caption,hours:clock,time});
   }
+  const week=weekWork(book,en);
+  if(week)works.push(week);
+  const bridges=bridgeWork(book,en);
+  if(bridges)works.push(bridges);
   if(totals.both>=2) {
     const peak=Math.max(...months.map(m=>m.both));
     const high=months.filter(m=>m.both===peak);
@@ -139,7 +143,9 @@ export function compose(book,en=false) {
           ['First shared day · '+month(meeting.month)+' '+meeting.day])});
   }
   const fork=dispatches.filter(Boolean).length>=2;
-  const series=fork?dispatches:plans;
+  const plan=blueprintWork(plans,en);
+  if(plan)works.push(plan);
+  const series=fork?dispatches:plan?[]:plans;
   if(series.filter(Boolean).length>=2){
     const peak=maxIndex(series),when=month(peak+1),n=series[peak];
     const tied=series.filter(v=>v===n).length>1;
@@ -150,6 +156,8 @@ export function compose(book,en=false) {
       caption:fork?calls:t([when+'，','有 '+n+' 天用到了计划功能。'],
         ['Planning in '+when+' · '+n+(n===1?' day':' days')])});
   }
+  const stars=constellationWork(book,en);
+  if(stars)works.push(stars);
   if(works.length<2&&totals.observedDays>=4){
     const m=months.filter(x=>x.observedDays);
     const range=m.length===1?month(first.month):month(first.month)+t(' 至 ',' — ')+month(book.last.month);

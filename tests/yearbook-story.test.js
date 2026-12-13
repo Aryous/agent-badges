@@ -22,7 +22,7 @@ function clock(peaks, daysPerMonth = 4) {
 }
 
 describe('年度画册的取材', () => {
-  it('示例有四个停顿、一日特写和三幅镜映，末尾仍是完整收藏', async () => {
+  it('示例从时段、星期与连续段，走到双工具、计划、分工和星图', async () => {
     const book = bindYear(await sampleYear(), true);
     for (const en of [false, true]) {
       const story = compose(book, en);
@@ -30,7 +30,9 @@ describe('年度画册的取材', () => {
       expect(dateBeats(story)).toHaveLength(1);
       expect(dateBeats(story)[0].entry.date).toBe(story.memoryDay.date);
       expect(story.moments.at(-1)).toMatchObject({ value: String(book.badges.length), unit: en ? 'badges' : '枚徽章' });
-      expect(story.works.map(w => w.kind)).toEqual(['light', 'rivers', 'branch']);
+      expect(story.works.map(w => w.kind)).toEqual([
+        'light', 'week', 'bridges', 'rivers', 'blueprint', 'branch', 'constellations',
+      ]);
     }
   });
 

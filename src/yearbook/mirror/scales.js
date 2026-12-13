@@ -19,6 +19,7 @@ export function currents(book,dual){
     x:(i+.5)/n,date:d.date,both:dual&&d.both,
     // 只有活动记录的日子单独刻一点，不给它虚构一轮对话。
     trace:!dual&&d.observed&&!d[keys[0]],
+    counts:keys.map(k=>d[k]),
     values:keys.map(k=>Math.sqrt(d[k]/max)),
   }));
   return {marks,months,first:marks.find(d=>d.both)};

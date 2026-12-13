@@ -105,13 +105,14 @@ body[data-still] #down svg{animation:none}
   #language,#soundless,#skip,.navigationButtons .audio{min-width:26px}
 }
 #mirror,#mirror canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#mirror{z-index:1;background:#030e21;isolation:isolate}
+#mirror{z-index:1;isolation:isolate}
 #mirror section{position:absolute;width:100%;top:max(58px,10.7%);text-align:center;text-shadow:0 2px 18px #03142a;color:#fff2d1}
 #mirror h2{margin:0;font:500 clamp(32px,min(6.9vw,8.2vh),100px)/1.32 var(--serif);letter-spacing:.25em;text-indent:.25em}
 #mirror h2:before,#mirror h2:after{display:inline-block;content:"";width:clamp(39px,6vw,90px);vertical-align:middle;height:1px;margin:0 .52em;background:linear-gradient(to right,transparent,#dbb775)}
 #mirror h2:after{transform:rotate(180deg)}
 #mirror p{font:400 clamp(16px,min(1.7vw,2.55vh),31px)/1.7 var(--serif);letter-spacing:.055em;margin:1.7vh auto;width:91%;text-wrap:balance}
 #mirror p span{display:inline-block;white-space:pre}
+html[lang=en] #mirror p span{white-space:pre-wrap;max-width:100%;text-wrap:balance}
 html[lang=en] #mirror h2{font:italic min(8.8vw,9.2vh) var(--roman);letter-spacing:0;text-indent:0}
 html[lang=en] #mirror p{font-family:var(--roman);letter-spacing:0}
 @media(max-aspect-ratio:.85){
