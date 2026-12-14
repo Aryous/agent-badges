@@ -72,6 +72,7 @@ CI runs `check:browser` and `check:site` on Linux with software rendering; `scri
 21. `readSnapshot` may scan or use saved ledgers. Only `commitSnapshot` writes progress, ledgers and caches. Deduplicate Codex responses across files. Calendar fingerprints allow reassigning days on a time-zone change only for verifiable source files. Retain history when evidence is incomplete — `tests/snapshot.test.js`, `tests/storage.test.js`, `tests/yearbook-cli.test.js`.
 22. Rebuild immutable `AnnualFacts` v1 from the annual allowlist in `src/data/annual/`. Preserve unknown monthly dimensions, count plan days once, and use stable brand IDs for the two ink channels — `tests/annual-facts.test.js`, `tests/yearbook-data.test.js`.
 23. Story selection is independent of viewport and language. Each registered work selects evidence, describes its model and paints it with a stable seed. The star chart always closes the gallery when selected — `tests/yearbook-registry.test.js`, `tests/yearbook-story.test.js`.
+24. Paint the opening landscape before preparing the reader. Keep a single scene owner, share month medals, and retain a usable flat reader after WebGL loss. Pause motion on request — `tests/yearbook-runtime.test.js`, `scripts/check-year.mjs`.
 
 ## Workflows
 

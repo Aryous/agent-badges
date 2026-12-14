@@ -6,8 +6,8 @@ const $=s=>document.querySelector(s);
 const {PI,cos,sin,round}=Math;
 
 export function makeViewer(book,t,en,collection,desk,still){
-  const panel=$('#inspect'),stage=$('#stage'),model=$('#model'),canvas=$('#coin'),flat=$('#fallback');
-  const gl=supportsWebGL();
+  const panel=$('#inspect'),stage=$('#stage'),model=$('#model'),flat=$('#fallback');
+  let canvas=$('#coin'),gl=supportsWebGL();
   let object,mint,isCoin,isStamp,entry,drag,angle=0,pitch=0,turn=0;
   let home,flight,leaving=false;
 
@@ -111,8 +111,18 @@ export function makeViewer(book,t,en,collection,desk,still){
     e.stopPropagation();e.preventDefault();
     if(!e.repeat)toggle();
   };
-  new MutationObserver(()=>{if(still())flight?.finish()})
-    .observe(document.body,{attributes:true,attributeFilter:['data-still']});
+  const observer=new MutationObserver(()=>{if(still())flight?.finish()});
+  observer.observe(document.body,{attributes:true,attributeFilter:['data-still']});
+  function fallback(){
+    gl=false;object?.dispose();object=null;
+    if(!panel.open||isCoin||isStamp)return;
+    model.hidden=true;flat.hidden=false;
+    stage.setAttribute('role','img');
+    stage.setAttribute('aria-label',panel.getAttribute('aria-label'));
+    flat.removeAttribute('src');
+    collection.preview(entry,flat);
+  }
+  model.addEventListener('webglcontextlost',fallback,{once:true});
 
   function show(item){
     if(panel.open)return;
@@ -136,21 +146,27 @@ export function makeViewer(book,t,en,collection,desk,still){
     if(isStamp){
       const image=desk.stamp(item);image.className='enlarged';stage.append(image);
     }else if(isCoin){
-      mint??=medal(canvas,book);
+      mint??=medal(canvas,book,undefined,next=>{canvas=next;drag=null});
       angle=pitch=0;
       mint.render(0,0,0);
     }else if(gl){
-      object??=createObject(model,still);
-      object.show(item,{fresh:true});
-    }else{
-      flat.removeAttribute('src');
-      collection.preview(item,flat);
-    }
+      try{
+        object??=createObject(model,still);
+        object.show(item,{fresh:true});
+      }catch{fallback()}
+    }else fallback();
     if(home){
       desk.hold(item);
       if(!still())fly(home);
     }
   }
+  show.dispose=()=>{
+    observer.disconnect();
+    model.removeEventListener('webglcontextlost',fallback);
+    cancelAnimationFrame(turn);
+    flight?.cancel();flight=null;
+    object?.dispose();mint?.dispose();
+  };
   show.dismiss=dismiss;
   return show;
 }

@@ -1,5 +1,6 @@
 // 同一条阅读顺序驱动滚动、翻页和书签。窄屏只显示合印成品，分工具的整年图各占一页。
 export const CAPACITY=49;
+export const singlePage=(width,height)=>width/height<.92;
 
 // 最后的铸币固定使用印版 7，未收获徽章时跟在明信片后，书上不跳号。
 export function folioNumber(page,count){

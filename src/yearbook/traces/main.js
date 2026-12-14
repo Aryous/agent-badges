@@ -1,10 +1,8 @@
+import { channels } from '../runtime/months.js';
 import { createReflections } from './reflections.js';
-import { mountSound } from './foley.js';
 import { socket } from './vesper.js';
 import { dayUnit } from './measures.js';
 import { en, t } from '../language.js';
-import { createDesk } from './desk.js';
-import { createCollection } from './collection.js';
 import { createBinding } from './binding.js';
 import { makeViewer } from './viewer.js';
 import { badgeTitle } from '../../brands/shared/text.js';
@@ -19,13 +17,13 @@ function chaptersOf(b){
     t('月章',b.months.filter(m=>m.observedDays).length===1?'Month medal':'Month medals'),
     b.totals.observedDays!==b.totals.activeDays?t('留下记录的日子','Days on record'):t('有对话的日子','Days in conversation'),
     t('岁月叠印','The year in two inks'),
-    [b.hasA&&'Claude Code',b.hasB&&'Codex'].filter(Boolean).join(' / '),
+    [b.hasA&&channels.a.name,b.hasB&&channels.b.name].filter(Boolean).join(' / '),
     t('那一天','On that day'),
     t('胡桃木收藏盒','Walnut case'),
     t('年度铸币','Year medal'),
   ];
 }
-const stamps={mascot:'Claude Code',prompt:'Codex',sun:t('日出','Sunrise'),moon:t('月夜','Moonlight')};
+const stamps={mascot:channels.a.name,prompt:channels.b.name,sun:t('日出','Sunrise'),moon:t('月夜','Moonlight')};
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const label=(node,text)=>node.setAttribute('aria-label',text);
 let chapters;
@@ -207,7 +205,7 @@ function ease(to=1,ms=820){
   cancelAnimationFrame(frame);
   if(still()||Math.abs(to-from)<.001){finish(!!to);return}
   function run(now){
-    const u=clamp((now-start)/ms);
+    const u=still()?1:clamp((now-start)/ms);
     fx.p=from+(to-from)*(.5-.5*Math.cos(Math.PI*u));
     if(u>=1)finish(!!to);
     else{paint();frame=requestAnimationFrame(run)}
@@ -247,11 +245,11 @@ function goto(page,side=0){
 }
 function step(dir,manual=false){turn(index+dir,manual)}
 
-function gestures(){
+function gestures(signal){
   let block=false;
   main.addEventListener('click',e=>{
     if(block&&e.detail>0){e.preventDefault();e.stopImmediatePropagation();block=false}
-  },true);
+  },{capture:true,signal});
   main.onpointerdown=e=>{
     block=false;
     if(e.button!==0||!e.isPrimary||drag||fx||e.target.closest('header,footer,.arrow'))return;
@@ -295,7 +293,7 @@ function gestures(){
   $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
   $('#index').onclick=()=>{if(!fx)menu.showModal()};
 }
-function controls(){
+function controls(signal){
   const last=book.days.findLast(d=>d.observed)?.date.replaceAll('-','.');
   const text=(book.demo?t('示例年册','Sample'):t('本机年册','Local'))+(last?t('　截至 ','  ·  Through ')+last:'');
   $('#source').textContent=menu.querySelector('p').textContent=text;
@@ -312,18 +310,12 @@ function controls(){
   const btn=menu.querySelector('.close');
   btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg>';
   btn.onclick=()=>menu.close();label(btn,t('关闭','Close'));
-  menu.addEventListener('click',e=>{if(e.target===menu)menu.close()});
-  if(location.protocol==='file:'){
+  menu.addEventListener('click',e=>{if(e.target===menu)menu.close()},{signal});
+  if(location.protocol==='file:'||location.protocol==='blob:'){
     $('#brand').removeAttribute('href');
     $('#brand').style.cursor='default';
   }
   label($('#index'),t('目录','Contents'));
-  $('#lang').textContent=t('EN','中');
-  $('#lang').onclick=()=>{
-    const u=new URL(location.href);
-    u.searchParams.set('lang',t('en','zh'));
-    location.href=u.href;
-  };
   const full=$('#full');
   full.hidden=!document.fullscreenEnabled;
   label(full,t('切换全屏','Toggle fullscreen'));
@@ -339,30 +331,41 @@ function reset(){
   if(index||drag||fx)settle(0);
 }
 
-export async function mountReader(yearBook,notify){
+export function mountReader(yearBook,notify,shared){
+  const events=new AbortController(),{signal}=events;
   onNavigate=notify;
-  createDesk($('#wood'),$('#light'));
-  await document.fonts.load('900 300px Traces');
   book=yearBook;
   chapters=chaptersOf(book);
-  collection=createCollection(book);
+  collection=shared.collection;
+  audio=shared.audio;
   binding=createBinding(view,book,t,en,collection,refresh);
-  audio=mountSound(t);
   reflections=createReflections(main,view,book,binding,audio,still);
   viewer=makeViewer(book,t,en,collection,{anchor,hold,stamp:binding.postage.image},still);
   phone=binding.resize();
   order=readingOrder(phone,book.badges.length);
   state=order[index];
-  controls();gestures();update();
+  controls(signal);gestures(signal);update();
   host.dataset.ready='true';
-  window.addEventListener('resize',()=>{
+  function resize(){
     const here=order[queued]??fx?.to??state;
     phone=binding.resize();
     order=readingOrder(phone,book.badges.length);
     // 邮票、月章与年币都在右页。转为单页后仍让取出的物件落回原处。
     const right=phone&&look.lifted&&[1,5,7].includes(here.page);
     settle(locate(order,right?{...here,side:1}:here));
-  });
-  return {reset,seek,audio,visible:show=>reflections.visible(show,!fx&&!look.lifted),snapshot:()=>layout,collection,get state(){return state},
-    get index(){return index},get last(){return order.length-1}};
+  }
+  function dispose(){
+    events.abort();rest();
+    cancelAnimationFrame(frame);cancelAnimationFrame(thumbFrame);
+    viewer.dispose();reflections.dispose();binding.dispose();
+    binding=reflections=viewer=collection=null;
+  }
+  return {
+    reset,seek,resize,dispose,
+    enter:()=>reflections.visible(true,!fx&&!look.lifted),
+    leave:()=>{reflections.visible(false,false);rest();reset()},
+    snapshot:()=>layout,
+    get state(){return state},
+    get index(){return index},get last(){return order.length-1},
+  };
 }

@@ -42,16 +42,17 @@ export function mountPrint(picture,year) {
   page.setAttribute('aria-label',title+' · '+year);
   save.setAttribute('aria-label',t('保存版画 PNG','Save print as PNG'));
   close.setAttribute('aria-label',t('关闭','Close'));
-  let url;
+  let url,disposed=false;
   for(const opener of document.querySelectorAll('#mark,#printBook')){
     opener.setAttribute('aria-label',title);
     opener.setAttribute('aria-haspopup','dialog');
     opener.onclick=()=>{
       // 预览和下载共用同一幅印面，第一次打开才装裱。
       if(!url){
-        frame(page,picture,year);
+        frame(page,typeof picture==='function'?picture():picture,year);
         save.disabled=true;
         page.toBlob(blob=>{
+          if(disposed)return;
           if(blob)url=URL.createObjectURL(blob);
           else url=page.toDataURL();
           save.disabled=false;
@@ -68,4 +69,9 @@ export function mountPrint(picture,year) {
   };
   close.onclick=()=>dialog.close();
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+  return {dispose(){
+    disposed=true;
+    if(url)URL.revokeObjectURL(url);
+    page.width=page.height=0;
+  }};
 }

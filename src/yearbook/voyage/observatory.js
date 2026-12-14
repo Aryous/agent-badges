@@ -34,5 +34,5 @@ export function observatory(en,orbit){
       if(!e.repeat)flight.flip(e.key==='ArrowLeft'?-1:1);
     }
   };
-  return {name,open,resize:flight.resize};
+  return {name,open,resize:flight.resize,dispose:flight.dispose};
 }

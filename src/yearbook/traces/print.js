@@ -77,10 +77,10 @@ export function fibre(cloth=false){
   }
   return c.canvas;
 }
-const cloth=fibre(true), grain=fibre();
+let cloth, grain;
 export function texture(c,x,y,w,h,linen=false,strength=.18){
   c.save(); c.globalCompositeOperation='overlay';c.globalAlpha=strength;
-  const pat=c.createPattern(linen?cloth:grain,'repeat');
+  const pat=c.createPattern(linen?(cloth??=fibre(true)):(grain??=fibre()),'repeat');
   pat.setTransform(new DOMMatrix().scale(linen?.53:.7));
   rect(c,x,y,w,h,pat);c.restore();
 }

@@ -43,12 +43,12 @@ export function createEnamel(canvas) {
   rim.intensity = 2.3;
   const pool = new Map();
   const eye = new Vector3(), normal = new Vector3();
-  let disposed = false, clear = true, lang = language();
+  let disposed = false, clear = true, lang = language(), budget = 2;
 
   function resize() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if (disposed || !w || !h) return;
-    const ratio = density(w,h);
+    const ratio = Math.min(budget,density(w,h));
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     stage.resize();
   }
@@ -151,11 +151,11 @@ export function createEnamel(canvas) {
     stage.dispose({lost:renderer.getContext().isContextLost()});
   }
   resize();
-  return {resize,draw,dispose,three:true};
+  return {resize,draw,dispose,three:true,reduce(){budget=1;resize()}};
 }
 
 // 无 WebGL 时，以双色烫金圆签保留同一位置、名称和日期。
-function foil(canvas) {
+export function foil(canvas) {
   const c=canvas.getContext('2d');
   let disposed=false;
   function resize(){

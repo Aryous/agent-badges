@@ -1,14 +1,15 @@
 import { sky } from '../orbit/sky.js';
 import { orbitPose } from '../orbit/flight.js';
-import { createEnamel } from './enamel.js';
+import { createEnamel, foil } from './enamel.js';
+import { replaceCanvas } from '../runtime/resources.js';
 import { createConstellations } from './constellation.js';
 import { phase, mix, tau, pad } from './calendar.js';
 
 // 星环与书中年度币共用一圈日期。用实际天数分扇区，闰年的二月自然多一刻。
-export function createOrbit(data) {
-  const objects=document.querySelector('#objects');
+export function createOrbit(data,onReplace) {
+  let objects=document.querySelector('#objects'),models,heldPose;
   const plate=document.querySelector('#dial'),c=plate.getContext('2d');
-  const nebula=sky(),models=createEnamel(objects);
+  const nebula=sky();
   const first=Math.max(0,data.slots.findIndex(s=>s.earned.length||s.active));
   const origin=-2.84-first*tau/12;
   const seats=data.slots.filter(s=>s.active||s.earned.length);
@@ -43,11 +44,12 @@ export function createOrbit(data) {
     rest.style.filter=shade&&atEdge?'blur('+(3.5*travel)+'px)':'';
     rest.style.transform=plate.style.transform=motion;
     objects.style.opacity=mix(Number(rest.style.opacity),1,shade);
+    heldPose=pose;
     models.draw([pose],time);
   }
   function restore(){
     if(!held)return;
-    held=null;
+    held=heldPose=null;
     rest.after(objects);
     objects.inert=false;
     rest.hidden=true;
@@ -154,7 +156,23 @@ export function createOrbit(data) {
     if(held)freeze();
     else models.draw(poses,t);
   }
+  function flatten(){
+    models?.dispose();
+    objects=replaceCanvas(objects);
+    onReplace(objects);
+    models=foil(objects);
+    if(held&&heldPose){freeze();models.draw([heldPose],time)}
+    else models.draw(poses,time);
+  }
+  try{
+    models=createEnamel(objects);
+    if(models.three)objects.addEventListener('webglcontextlost',flatten,{once:true});
+  }catch{flatten()}
+  function dispose(){
+    objects.removeEventListener('webglcontextlost',flatten);
+    models.dispose();rest.remove();
+  }
   resize();
   return {resize,draw,pick,position,lift,restore,prewarm:()=>models.draw(warm),
-    present};
+    present,dispose,reduce:()=>models.reduce?.()};
 }

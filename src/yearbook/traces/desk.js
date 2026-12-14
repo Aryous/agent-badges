@@ -11,7 +11,7 @@ function sheet(w, h) {
   return el;
 }
 
-function walnut() {
+function* walnut() {
   const w=matchMedia('(max-width: 700px)').matches?1152:1920, h=w*2/3, wood=sheet(w,h);
   const knots=[1080,380,1460,815];
   const ctx = wood.getContext('2d',{alpha:false}), img = ctx.createImageData(w,h);
@@ -23,31 +23,34 @@ function walnut() {
     return (field[k&65535]*(1-u)+field[(k+1)&65535]*u)*(1-v)
       + (field[(k+521)&65535]*(1-u)+field[(k+522)&65535]*u)*v;
   }
-  for(let j=0,index=0;j<h;j++) for(let i=0;i<w;i++,index+=4){
-    const x=(i-.067*j)*(1920/w), y=(j+.067*i)*(1920/w);
-    // 四条板的锯切角度稍有不同。沿纤维方向拉伸噪声，径向着色年轮，填入细长的导管。
-    const board=Math.floor((y+39)/369);
-    const offset=board*127;
-    const knotX=(x-knots[board])*.0045, knotY=(y-board*369-170)*.023;
-    const buckle=54*knotY/(1+knotX*knotX+knotY*knotY);
-    const v=y+buckle+47*noise(.0014*x,.004*y)+8*noise(.0031*x,y*.016)
-      +2.6*noise(.011*x,.07*y)+.5*noise(.061*x,.4*y);
-    const depth=163+72*noise(x*.0016+offset,v*.0023);
-    const r=v-(board*369+152)+51*noise(x*.00086,offset+5);
-    const rings=Math.sqrt(r*r+depth*depth)*.099+.56*noise(x*.0029,v*.011);
-    const spring=rings-Math.floor(rings);
-    const stripe= Math.max(0,1-Math.abs(spring-.79)*4.9);
-    const dark=43*noise(.001*x,v*.021)+18*noise(.007*x,v*.11)+13*noise(.024*x,v*.31)
-      +15*noise(.071*x,v*.73)+10*noise(x*.29,v*.97);
-    const pore=Math.max(0,noise(.059*x,v*.84)-.2);
-    const gloss=noise(.004*x,.005*y)*6+(1-j/h)*17+33/(1+8*(i/w-.16)**2+12*(j/h-.07)**2);
-    const dash=(rand()+rand()-1)*15;
-    const seam=Math.max(0,1-1.1*Math.abs(y+39-board*369));
-    const tone=dark+dash-stripe*(26+40*noise(x*.001,rings*1.5))-152*pore-33*seam;
-    img.data[index]=156+tone+gloss;
-    img.data[index+1]=86+tone*.79+gloss;
-    img.data[index+2]=41+tone*.54+gloss*.85;
-    img.data[index+3]=255;
+  for(let j=0,index=0;j<h;j++){
+    if(j&&j%16===0)yield;
+    for(let i=0;i<w;i++,index+=4){
+      const x=(i-.067*j)*(1920/w), y=(j+.067*i)*(1920/w);
+      // 四条板的锯切角度稍有不同。沿纤维方向拉伸噪声，径向着色年轮，填入细长的导管。
+      const board=Math.floor((y+39)/369);
+      const offset=board*127;
+      const knotX=(x-knots[board])*.0045, knotY=(y-board*369-170)*.023;
+      const buckle=54*knotY/(1+knotX*knotX+knotY*knotY);
+      const v=y+buckle+47*noise(.0014*x,.004*y)+8*noise(.0031*x,y*.016)
+        +2.6*noise(.011*x,.07*y)+.5*noise(.061*x,.4*y);
+      const depth=163+72*noise(x*.0016+offset,v*.0023);
+      const r=v-(board*369+152)+51*noise(x*.00086,offset+5);
+      const rings=Math.sqrt(r*r+depth*depth)*.099+.56*noise(x*.0029,v*.011);
+      const spring=rings-Math.floor(rings);
+      const stripe= Math.max(0,1-Math.abs(spring-.79)*4.9);
+      const dark=43*noise(.001*x,v*.021)+18*noise(.007*x,v*.11)+13*noise(.024*x,v*.31)
+        +15*noise(.071*x,v*.73)+10*noise(x*.29,v*.97);
+      const pore=Math.max(0,noise(.059*x,v*.84)-.2);
+      const gloss=noise(.004*x,.005*y)*6+(1-j/h)*17+33/(1+8*(i/w-.16)**2+12*(j/h-.07)**2);
+      const dash=(rand()+rand()-1)*15;
+      const seam=Math.max(0,1-1.1*Math.abs(y+39-board*369));
+      const tone=dark+dash-stripe*(26+40*noise(x*.001,rings*1.5))-152*pore-33*seam;
+      img.data[index]=156+tone+gloss;
+      img.data[index+1]=86+tone*.79+gloss;
+      img.data[index+2]=41+tone*.54+gloss*.85;
+      img.data[index+3]=255;
+    }
   }
   ctx.putImageData(img,0,0);
   wood.style.objectFit='cover';
@@ -102,10 +105,22 @@ function shadows(n){
 }
 
 export function createDesk(wood, light) {
-  const grain=walnut();
+  // 树影与动效偏好一起就绪。昂贵的板材靠近手记才逐帧打磨，直达封面时补完剩余行。
+  const rows=walnut();
+  let grain,frame=0;
+  function prepare(immediate=false){
+    if(grain||frame&&!immediate)return;
+    if(frame){cancelAnimationFrame(frame);frame=0}
+    const until=performance.now()+5;
+    do{
+      const next=rows.next();
+      if(next.done){grain=next.value;wood.prepend(grain);return}
+    }while(immediate||performance.now()<until);
+    frame=requestAnimationFrame(()=>{frame=0;prepare()});
+  }
   const edge=document.createElement('div');
   edge.style.cssText='position:absolute;inset:0;pointer-events:none;background:radial-gradient(83% 85% at 39% 28%,#ffca742a 0,#42180008 57%,#190e1a94 92%),linear-gradient(117deg,#121422b0 8%,transparent 11%,transparent 22%,#17122b47 23.2%,#17122b47 25.2%,transparent 26.4%,transparent 75%,#21142368 77.5%)';
-  wood.append(grain,edge);
+  wood.append(edge);
   const shade=document.createElement('div');
   const prev=light.style.pointerEvents;
   shade.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;mask-image:radial-gradient(ellipse 62% 84%,#0004 0%,#0006 56%,#000e 85%)';
@@ -127,8 +142,9 @@ export function createDesk(wood, light) {
     {transform:'translate(1.2%,-1%) rotate(.8deg)'},
   ].map(frame=>({...frame,easing:'ease-in-out'})),
     {iterations:Infinity,duration:19200-3950*i,direction:'alternate',delay:-8132*i}));
-  return {dispose(){
+  return {prepare,dispose(){
+    cancelAnimationFrame(frame);rows.return();
     for (const a of breeze)a.cancel();
-    observer.disconnect();shade.remove();edge.remove();grain.remove();light.style.pointerEvents=prev;
+    observer.disconnect();shade.remove();edge.remove();grain?.remove();light.style.pointerEvents=prev;
   }};
 }

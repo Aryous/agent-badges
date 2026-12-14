@@ -59,8 +59,29 @@ async function openBook(url, phone = false) {
   });
   await page.goto(url);
   await page.waitForSelector('body[data-ready="true"]');
+  assert(await page.evaluate(() => performance.getEntriesByName('traces:landscape').length === 1), '首幅山川未就绪');
+  assert.equal(await page.locator('#reader[data-ready], #wood canvas, #reflections').count(), 0, '首屏提前装订了书页');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, '页面横向溢出');
   return page;
+}
+
+// 触发浏览器真实的上下文丢失。等待画布替换后再检查二维上下文，避免测试本身先占用它。
+async function loseContext(page, selector) {
+  const before = await page.locator(selector).elementHandle();
+  const lost = await before.evaluate(canvas => {
+    const ext = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+    if (!ext) return false;
+    ext.loseContext();
+    return true;
+  });
+  if (!lost) return false;
+  if (selector === '#model') {
+    await page.waitForSelector('#inspect #fallback.ready');
+    return true;
+  }
+  await page.waitForFunction(old => !old.isConnected, before);
+  assert(await page.locator(selector).evaluate(c => !!c.getContext('2d') && c.width > 0), '丢失上下文后未恢复平面版');
+  return true;
 }
 
 // 通过实际键盘导航，等待书页状态改变，不把动画时长或滚动距离写死在脚本中。
@@ -82,12 +103,20 @@ async function desktop() {
   assert.deepEqual(await lightStates(), ['paused']);
   await page.click('#down');
   await page.waitForSelector('#objects.live');
+  assert.equal(await page.locator('#reader[data-ready]').count(), 0, '星环依赖手记初始化');
   assert.equal(await page.textContent('#number'), '16天');
   await page.locator('#objects').press('Enter');
   await page.waitForSelector('#archive[open] #turn');
+  const lost = await loseContext(page, '#objects');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Escape');
   await page.waitForSelector('#archive', { state: 'hidden' });
+  if (lost) {
+    await page.locator('#objects').press('Enter');
+    await page.waitForSelector('#archive[open] #turn');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#archive', { state: 'hidden' });
+  }
 
   const seen = [];
   for (let i = 0; i < 8 && seen.length < 4; i++) {
@@ -100,6 +129,7 @@ async function desktop() {
   assert.deepEqual(seen, ['light', 'week', 'rivers', 'branch']);
   await advance(page);
   assert(await page.locator('#yearCoin').evaluate((c) => Number(c.style.opacity) > 0), '年度币未出现');
+  await loseContext(page, '#yearCoin');
   await advance(page);
   await page.click('#open');
   await page.waitForSelector('#reader[data-page="1"]');
@@ -118,10 +148,18 @@ async function desktop() {
   await page.click('#piece0');
   await page.waitForSelector('#inspect[open][data-case]');
   assert.equal(await page.locator('#model').evaluate(el => getComputedStyle(el).clipPath), 'none', '收藏章被圆形遮罩切边');
+  if (await page.isVisible('#model')) await loseContext(page, '#model');
   await page.keyboard.press('Escape');
   await page.waitForSelector('#inspect', { state: 'hidden' });
   await page.click('#next');
   await page.waitForSelector('#reader[data-page="7"] #money');
+  await page.click('#return');
+  await page.waitForSelector('#objects.live');
+  await page.click('#skip');
+  await page.waitForSelector('#reader:not([inert])[data-page="0"] #open');
+  assert.equal(await page.locator('#reflections').count(), 1, '回看时重复挂载手记');
+  assert.equal(await page.locator('#wood canvas').count(), 1, '回看时重复绘制木纹');
+  assert.equal(await page.locator('#menu nav button[value="6"]').count(), 1, '回看时重复添加目录');
   await page.close();
   console.log('PASS 双工具星环、镜映、铸币、翻页与收藏盒');
 }
@@ -141,6 +179,17 @@ async function phone() {
   await page.tap('#postmark');
   await page.waitForSelector('#reader[data-page="5"]');
   assert.match(await page.getAttribute('#volume', 'aria-label'), /2024-02-29/);
+  await page.setViewportSize({ width: 812, height: 375 });
+  await page.waitForSelector('#reader[data-page="5"][data-side="0"]');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForSelector('#postmark', { state: 'detached' });
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.waitForSelector('#reader[data-page="7"][data-side="1"] #money');
+  await page.tap('#money');
+  await page.waitForSelector('#inspect[open][data-coin]');
+  assert(await page.locator('#coin').evaluate(c => !!c.getContext('2d')), '无 WebGL 时无法阅读铸币');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#inspect', { state: 'hidden' });
   assert.equal(await page.locator('#menu nav button[value="6"]').count(), 0, '无徽章时出现了空收藏盒');
   await page.close();
   console.log('PASS 手机单工具短记录、闰日、无 WebGL 与无徽章');

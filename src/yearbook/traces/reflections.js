@@ -1,3 +1,4 @@
+import { inlay } from '../runtime/resources.js';
 import { rect, line, arc, dot, sparkle, tint, sheet, stamp, shadow, tau } from './print.js';
 import { mountainPrint } from './paper.js';
 import { almanacPoint,monthPoint,ringPoint } from './heat.js';
@@ -219,7 +220,7 @@ export function createReflections(main,view,book,binding,audio,still){
         if(intensity){
           c.save();c.globalAlpha=intensity;
           trim(c,f,intensity);c.restore();
-          if(!p)silver(c,764,342,121,f*4.72-3,intensity*.88);
+          if(!p)silver(c,inlay.x,inlay.y,inlay.r,f*4.72-3,intensity*.88);
         }
         active||=intro;
       }
@@ -262,9 +263,10 @@ export function createReflections(main,view,book,binding,audio,still){
     const p=inverse.transformPoint(new DOMPoint(e.clientX,e.clientY));
     px=p.x;py=p.y;at=performance.now();wake();
   }
-  main.addEventListener('pointermove',point);
-  main.addEventListener('pointerdown',point);
-  main.addEventListener('pointerleave',()=>{at=performance.now()-920;wake()});
+  const events=new AbortController(),{signal}=events;
+  main.addEventListener('pointermove',point,{signal});
+  main.addEventListener('pointerdown',point,{signal});
+  main.addEventListener('pointerleave',()=>{at=performance.now()-920;wake()},{signal});
   function suspend(){
     free=false;cancelAnimationFrame(frame);frame=0;canvas.hidden=true;
   }
@@ -294,7 +296,11 @@ export function createReflections(main,view,book,binding,audio,still){
     remember=!remember;at=-Infinity;
     audio.play('paper');wake();
   }
-  document.addEventListener('visibilitychange',wake);
-  new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-still']});
-  return {bind,visible,suspend,resume,reverse};
+  document.addEventListener('visibilitychange',wake,{signal});
+  const observer=new MutationObserver(wake);
+  observer.observe(document.body,{attributes:true,attributeFilter:['data-still']});
+  function dispose(){
+    suspend();observer.disconnect();events.abort();canvas.remove();
+  }
+  return {bind,visible,suspend,resume,reverse,dispose};
 }

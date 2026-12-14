@@ -101,5 +101,5 @@ export function createFlight(dialog,orbit){
     flip(tapped?1:0);
   }
   stage.onpointercancel=stage.onpointerup=stage.onlostpointercapture=release;
-  return {enter,leave,resize,flip};
+  return {enter,leave,resize,flip,dispose(){cancelAnimationFrame(frame)}};
 }

@@ -1,3 +1,4 @@
+import { singlePage } from './leaves.js';
 import { socket } from './vesper.js';
 import { createCabinet } from './cabinet.js';
 import { monthSlots } from './paper.js';
@@ -87,7 +88,7 @@ export function createBinding(canvas,b,t,en,collection,refresh){
   const c=canvas.getContext('2d'),thumbs=new Map();
   let w,h,dpr,phone;
   function resize(){
-    w=canvas.clientWidth;h=canvas.clientHeight;phone=w/h<.92;
+    w=canvas.clientWidth;h=canvas.clientHeight;phone=singlePage(w,h);
     memo=baseImage=null;
     dpr=Math.min(2.4,Math.max(1.35,devicePixelRatio),Math.sqrt(5600000/(w*h)));
     canvas.width=w*dpr;canvas.height=h*dpr;
@@ -278,5 +279,11 @@ export function createBinding(canvas,b,t,en,collection,refresh){
     }
     return {scale,angle,center,w,h};
   }
-  return {draw,resize,cells,thumb,postage,prepare:()=>cabinet.prepare(phone)};
+  function dispose(){
+    for(const image of thumbs.values())image.onload=null;
+    thumbs.clear();
+    memo=baseImage=null;
+    canvas.width=canvas.height=0;
+  }
+  return {draw,resize,cells,thumb,postage,dispose,prepare:()=>cabinet.prepare(phone)};
 }

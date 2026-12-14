@@ -1,8 +1,32 @@
+import { replaceCanvas } from '../runtime/resources.js';
 import { createCoin, drawFace } from '../traces/mint.js';
 
 // 不支持 WebGL 的浏览器沿用同一份正反面画版，保留侧立时的厚度和边缘反光。
-export function medal(canvas,book,enamel){
-  if(canvas.getContext('webgl2',{alpha:true,antialias:true}))return createCoin(canvas,book,enamel);
+export function medal(canvas,book,enamel,onReplace){
+  let model,pose;
+  function flatten(){
+    canvas.removeEventListener('webglcontextlost',flatten);
+    model?.dispose();
+    canvas=replaceCanvas(canvas);
+    onReplace?.(canvas);
+    model=flatMedal(canvas,book,enamel);
+    if(pose)model.render(...pose);
+  }
+  try{
+    if(!canvas.getContext('webgl2',{alpha:true,antialias:true}))return flatMedal(canvas,book,enamel);
+    model=createCoin(canvas,book,enamel);
+    canvas.addEventListener('webglcontextlost',flatten,{once:true});
+  }catch{flatten()}
+  return {
+    render(...values){pose=values;model.render(...values)},
+    dispose(){
+      canvas.removeEventListener('webglcontextlost',flatten);
+      model.dispose();
+    },
+  };
+}
+
+function flatMedal(canvas,book,enamel){
   canvas.width=canvas.height=1086;
   const c=canvas.getContext('2d');
   const plates=[false,true].map(back=>{
@@ -22,5 +46,5 @@ export function medal(canvas,book,enamel){
     c.beginPath();c.roundRect(543-(w+Math.abs(z))/2,31,w+Math.abs(z),1024,w/2);c.fill();
     c.drawImage(plates[cos<0?1:0],543-w*.5+z*Math.sign(cos)*.5,31,w,1024);
   }
-  return {render};
+  return {render,dispose(){canvas.width=0;plates.length=0}};
 }

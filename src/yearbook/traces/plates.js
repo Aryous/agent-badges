@@ -1,3 +1,5 @@
+import { channels } from '../runtime/months.js';
+import { inlay } from '../runtime/resources.js';
 import { dusk } from './vesper.js';
 import { dayUnit } from './measures.js';
 import { folioNumber } from './leaves.js';
@@ -26,7 +28,7 @@ function cover(c,book,coin,en){
     }
     sparkle(c,11,11,6,g);line(c,0,52,52,0,g,.6);c.restore();
   }
-  const x=264,y=342;
+  const x=inlay.x-500,y=inlay.y,r=inlay.r;
   for(let i=0;i<180;i++){
     const l=i%15===0?35:i%5===0?24:7+9*Math.cos(i*tau/15)**2;
     pen(c,x,y,i*tau/180,131,131+l,g,i%5===0?1:.6);
@@ -38,7 +40,7 @@ function cover(c,book,coin,en){
   }
   c.save();shadow(c,23,6,12,'#010915d1');dot(c,x,y+2,119,'#090f21');c.restore();
   dot(c,x,y+3,119,tint(c,150,300,370,331,'#87531b','#f7c45d','#66401d','#d6a353'));
-  c.drawImage(coin,x-121,y-121,242,242);
+  c.drawImage(coin,x-r,y-r,2*r,2*r);
   c.save();shadow(c,1,0,1.5,'#090c17c9');
   type(c,en?'Traces':'留痕',x,117,en?'italic 76px '+roman:'bold 62px '+song,g,'center',en?1:15);
   type(c,'A YEAR IN THE MAKING',x,146,caps,g,'center',3.1);
@@ -254,11 +256,11 @@ function calendarLeaf(c,b,col,level){
 function plateFour(c,b,level){
   rect(c,0,0,1000,680,cream);
   head(c,'ALMANAC',b.year+'     /     04');
-  if(b.hasA&&b.hasB)almanac(c,b,'a','Claude Code','#bf481f',level);
+  if(b.hasA&&b.hasB)almanac(c,b,'a',channels.a.name,'#bf481f',level);
   else calendarLeaf(c,b,b.hasA?vermilion:ultramarine,level);
   c.save();c.translate(500,0);
-  if(b.hasB)almanac(c,b,'b','Codex',ultramarine,level);
-  else almanac(c,b,'a','Claude Code','#bf481f',level);
+  if(b.hasB)almanac(c,b,'b',channels.b.name,ultramarine,level);
+  else almanac(c,b,'a',channels.a.name,'#bf481f',level);
   c.restore();
 }
 
@@ -374,8 +376,12 @@ export function makePlates(book,t,en){
     if(pages.size>3)pages.delete(pages.keys().next().value);
     pages.set(key,c.canvas);return c.canvas;
   }
-  return {get,coin:coin.canvas,fold:calendar(book,t,level),
-    card:[postcard(book,t,false),postcard(book,t,true)]};
+  let fold,card;
+  return {
+    get,coin:coin.canvas,
+    get fold(){return fold??=calendar(book,t,level)},
+    get card(){return card??=[postcard(book,t,false),postcard(book,t,true)]},
+  };
 }
 
 // 书芯夹带的票据在合上书后仍露出边角。
