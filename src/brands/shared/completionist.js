@@ -72,7 +72,7 @@ const band = (kit, look) => [
   kit.separator(TEXT_R, look),
 ];
 
-const disc = (look) => medallion({ radius: DISC_R, color: 'sand', metal: look.material, metalColor: look.color });
+const disc = (look, color) => medallion({ radius: DISC_R, color, metal: look.material, metalColor: look.color });
 
 // ---------- 背面 ----------
 
@@ -176,7 +176,7 @@ function backRelief(kit, unlocked, total, look) {
   return [
     ...band(kit, look),
     ...stamps(kit, unlocked, total),
-    ...disc(look),
+    ...disc(look, 'midnight'),
     ...laurel(-1, wreath),
     ...laurel(1, wreath),
     { kind: 'circle', radius: 0.026, center: [0, -0.41], ...kit.accent, height: 0.034, z: MEDALLION_H },
@@ -210,7 +210,7 @@ export function completionistConfig(kit, { unlocked: rawUnlocked, total: rawTota
   const look = { material: 'polished-metal', color: metal ?? STAGE_METALS[stageOf(unlocked, total)] };
   const done = !anim && isComplete(unlocked, total);
   const tiles = kit.tiles();
-  const head = [...band(kit, look), ...disc(look), ...(kit.eyes?.() ?? []), ...(done ? kit.crown(look) : [])];
+  const head = [...band(kit, look), ...disc(look, 'sand'), ...(kit.eyes?.() ?? []), ...(done ? kit.crown(look) : [])];
   const config = {
     id: COMPLETIONIST_ID,
     title: '全解锁',
@@ -238,7 +238,9 @@ export function completionistConfig(kit, { unlocked: rawUnlocked, total: rawTota
   const range = (from, n) => Array.from({ length: n }, (_, i) => from + i);
   const T = tiles.length;
   // 下弧文字在进场里要换几十次：只在概览里画（字高十几个像素），曲线 4 段就够
-  config.relief = [...head, ...tiles.map((t) => ({ ...place(t), share: true })), ...tiles.map((t) => t.ghost), { ...arc(countText(0, total), 'bottom', look), segments: { curve: 4 } }];
+  // 数字不断替换，只让固定的底座投影，避免在盘上留下起始数字和未亮拼片的影子。
+  const counter = { ...arc(countText(0, total), 'bottom', look), segments: { curve: 4 }, castShadow: false };
+  config.relief = [...head, ...tiles.map((t) => ({ ...place(t), share: true, castShadow: false })), ...tiles.map((t) => t.ghost), counter];
   const parts = {
     lit: range(head.length, T),
     ghost: range(head.length + T, T),

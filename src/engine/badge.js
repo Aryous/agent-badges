@@ -225,7 +225,7 @@ export function buildBadge(rawConfig, brand, state, { lang = 'zh', engraving = 1
     group.add(back);
   }
 
-  // 浮雕：同材质同颜色的基元共用一份材质（正面背面也共用）；带动效的单独一份
+  // 同色浮雕共用材质。带底纹的内盘要接住各自一面的阴影，不能跨面共用。
   const shared = new Map();
   // 标了 share 的浮雕：同一枚徽章里除 center 外都相同的件共用一份几何体（不标 userData.shared，随徽章释放）
   const sharedGeo = new Map();
@@ -247,7 +247,7 @@ export function buildBadge(rawConfig, brand, state, { lang = 'zh', engraving = 1
           item.color,
         );
       } else {
-        const key = `${item.material}:${item.color}:${item.pattern ?? ''}`;
+        const key = `${item.material}:${item.color}:${item.pattern ? side + item.pattern : ''}`;
         m = shared.get(key) ?? keyed(createMaterial(item.material, palette[item.color], patternOverrides(item.pattern)), item.color);
         shared.set(key, m);
       }
@@ -279,8 +279,8 @@ export function buildBadge(rawConfig, brand, state, { lang = 'zh', engraving = 1
   // 先装背面，正面浮雕仍是最后几个子节点
   addRelief(config.backRelief, 'back');
   addRelief(config.relief, 'front');
-  // 月章和全解锁章有独立的双面浮雕，不套用成就章的刻印工艺。
-  if (!locked && config.back.engraving !== false) finishBadge(group, config, faceLayer);
+  // 背面有浮雕的章也要抛光。年册只拍正面时会传空数组，保留正面的工艺。
+  if (!locked && (config.back.engraving !== false || config.backRelief)) finishBadge(group, config, faceLayer);
 
   group.userData = {
     id: config.id,

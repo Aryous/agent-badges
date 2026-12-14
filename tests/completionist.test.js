@@ -199,7 +199,8 @@ describe('配置', () => {
         expect(beads).toHaveLength(84);
         for (const b of beads) expect(Math.hypot(...b.center)).toBeCloseTo(0.785, 9);
         for (const t of items.filter((r) => r.kind === 'text-arc')) expect(t).toMatchObject({ radius: 0.69, size: 0.088, tracking: 0.22 });
-        expect(items.find((r) => r.kind === 'circle' && r.radius === 0.56 && r.color === 'sand')).toBeTruthy();
+        const disc = items.find((r) => r.kind === 'circle' && r.radius === 0.56);
+        expect(disc.color).toBe(field === 'relief' ? 'sand' : 'midnight');
         const seps = items.filter((r) => r.center?.[1] === 0 && Math.abs(Math.abs(r.center[0]) - 0.69) < 1e-9);
         expect(seps.map((r) => r.center[0]).sort((a, b) => a - b)).toEqual([-0.69, 0.69]);
       }

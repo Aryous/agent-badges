@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ShaderLib } from 'three';
 import brand from '../src/brands/claude-code/brand.js';
 import badges from '../src/brands/claude-code/index.js';
+import { BRANDS } from '../src/brands/index.js';
+import { completionistConfig } from '../src/brands/shared/completionist.js';
 import { buildBadge, disposeBadge } from '../src/engine/badge.js';
 import { addFinish } from '../src/engine/finish.js';
 
@@ -47,7 +49,7 @@ describe('徽章表面处理', () => {
     disposeBadge(coin);
   });
 
-  it('未解锁剪影和独立设计的双面章不叠加常规刻印材质', () => {
+  it('未解锁剪影和铸造动画用的素板保留原始材质', () => {
     const locked = buildBadge(first, brand, { ...earned, unlocked: false, earnedAt: null });
     const plain = buildBadge({ ...first, back: { ...first.back, engraving: false } }, brand, earned);
     for (const badge of [locked, plain]) {
@@ -55,4 +57,32 @@ describe('徽章表面处理', () => {
       disposeBadge(badge);
     }
   });
+
+  for (const { brand, badges, completionist } of BRANDS) {
+    it(`${brand.id} 进度章从进场拼片到满进度均处理两面，内盘分离，金属共用且只抛光一次`, () => {
+      const total = badges.length;
+      for (const opts of [{ unlocked: 27, metal: 'stage', anim: true }, { unlocked: 27 }, { unlocked: total }]) {
+        const { config, parts } = completionistConfig(completionist, { total, ...opts });
+        const badge = buildBadge(config, brand, earned);
+        const front = badge.children.slice(-config.relief.length);
+        const back = badge.children.filter(o => o.userData.side === 'back');
+        const disc = (meshes, relief) => meshes[relief.findIndex(r => r.pattern === 'sunburst')].material;
+        const a = disc(front, config.relief);
+        const b = disc(back, config.backRelief);
+        expect(a).not.toBe(b);
+        for (const m of [a, b]) expect(shaderFor(m).uniforms.uDie.value.z).toBeCloseTo(0.56);
+        expect(badge.getObjectByName('back').userData.engraving).toBeUndefined();
+        for (const side of ['face', 'back']) expect(shaderFor(badge.getObjectByName(side).material).fragmentShader).toContain('vec3 glaze');
+        const rim = shaderFor(badge.getObjectByName('rim').material);
+        expect(rim.uniforms.uDie.value.y).toBeCloseTo(opts.unlocked === total ? 0 : 0.945);
+        expect(front[0].material).toBe(back[0].material);
+        expect(shaderFor(front[0].material).fragmentShader.match(/vec3 satin =/g)).toHaveLength(1);
+        if (parts) {
+          expect(config.relief[parts.count].castShadow).toBe(false);
+          expect(parts.lit.every(i => config.relief[i].castShadow === false)).toBe(true);
+        }
+        disposeBadge(badge);
+      }
+    });
+  }
 });

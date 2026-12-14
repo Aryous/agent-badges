@@ -107,15 +107,15 @@ function circleD(cx, cy, r, parts = r > 0.3 ? 8 : 2) {
   }
   return d + 'Z';
 }
-/** 半圆：side −1 左半，1 右半（左边是第一个工具，和热力图一样）。 */
-const halfD = (cx, cy, r, side) => `M${P([cx, cy + r])}A${r.toFixed(4)} ${r.toFixed(4)} 0 0 ${side < 0 ? 0 : 1} ${P([cx, cy - r])}Z`;
+// 左右两半共享整颗珠子的圆心和半径，釉面高光可以跨过分色线。
+const halfD = ['M1 0A1 1 0 0 0 1 2Z', 'M1 0A1 1 0 0 1 1 2Z'];
 
 /** 一颗珠子：没活动是暗色珐琅；一个工具一整颗火珐琅；两个工具左右各半（按最多两个工具设计，第三个不会出现在珠子上）。 */
 function bead(day, [x, y], r) {
   if (!day.parts.length) return [{ kind: 'circle', radius: r, center: [x, y], material: 'enamel-matte', color: 'medal:sunk', ...TOP, segments: ROUND }];
   const key = (p) => gemKey(p.series, p.level);
   if (day.parts.length === 1) return [{ kind: 'circle', radius: r, center: [x, y], material: 'fired-enamel', color: key(day.parts[0]), ...TOP, segments: ROUND }];
-  return [-1, 1].map((side, k) => pathItem(halfD(x, y, r, side), { material: 'fired-enamel', color: key(day.parts[k]), ...TOP }));
+  return halfD.map((d, k) => pathItem(d, { center: [x, y], scale: r, material: 'fired-enamel', color: key(day.parts[k]), ...TOP }));
 }
 
 const UNLOCK_HOLE = 0.079; // 解锁的日子开大的孔

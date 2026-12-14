@@ -113,6 +113,27 @@ describe('月章配置', () => {
     expect(rings[0].center[0]).toBeCloseTo(beadAt(1, 30)[0], 6);
   });
 
+  it('双色日珠共用一个弧面，年册只拍正面和星环复用圆件时也不丢失釉面', () => {
+    const faceOnly = { ...config, backRelief: [] };
+    const orbit = { ...config, relief: config.relief.map(r => r.kind === 'circle' ? { ...r, share: true } : r) };
+    for (const specimen of [config, faceOnly, orbit]) {
+      const medal = buildBadge(specimen, withPalette, { unlocked: true });
+      const parts = medal.children.slice(-specimen.relief.length).filter(m => m.material.userData.preset === 'fired-enamel');
+      const ranges = parts.map(({ geometry }) => {
+        const u = geometry.attributes.uv;
+        const x = Array.from({ length: u.count }, (_, i) => u.getX(i));
+        return [Math.min(...x), Math.max(...x)];
+      });
+      for (const [index, [lo, hi]] of [[-1, 1], [-1, 0], [0, 1]].entries()) {
+        expect(ranges[index][0]).toBeCloseTo(lo, 2);
+        expect(ranges[index][1]).toBeCloseTo(hi, 2);
+      }
+      expect(medal.getObjectByName('face').material.customProgramCacheKey()).toMatch(/:matte$/);
+      if (specimen.backRelief.length) expect(medal.getObjectByName('back').material.customProgramCacheKey()).toMatch(/:matte$/);
+      disposeBadge(medal);
+    }
+  });
+
   it('珠子顶面和金属环齐平，没有衬片', () => {
     for (const b of beadsOf(config.relief)) {
       expect(b.z ?? 0).toBe(0);

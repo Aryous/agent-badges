@@ -45,7 +45,9 @@ const metal = /* glsl */ `
   float bevel = 1.-smoothstep(.86,.998,abs(vDie.z));
   vec3 finish = mix(satin, polish, max(uDie.x,bevel));
   outgoingLight = outgoingLight*.31 + finish*.88;
-  float onPorcelain = uDie.w*smoothstep(.53,.61,length(p));
+  // 白瓷外盘上的字和象牙色内盘上的王冠压暗，深色背面的月桂保持明亮。
+  float onPorcelain = uDie.w < 0. ? (1.-smoothstep(.48,.55,length(p)))*step(0.,vDie.z)
+                                 : uDie.w*smoothstep(.53,.61,length(p));
   outgoingLight *= mix(1.,.49,onPorcelain*(1.-bevel));
   // 两道窄抛光面之间留一道暗槽，截面随外轮廓变化。
   float roll = abs(vDie.z);
@@ -109,6 +111,61 @@ const enamel = /* glsl */ `
   outgoingLight = (glaze + vec3(.086,.115,.16)*(.75*sheen+.15*soft+.12*edge))*well;
 `;
 
+// 月章日珠的托圈。压低镜面反射间的亮度，保留细同心车纹。
+const satinTrack = /* glsl */ `
+  float r = length(p);
+  float a = atan(p.y,p.x+.000001);
+  float spoke = cos(a*2.-1.1+R.x-R.y);
+  float brush = .67+.22*spoke+.15*cos(a*4.+1.5+R.y)+.045*silk(956.*r);
+  vec3 brushed = tint*brush+hot*(.30*rail+.18*soft);
+  outgoingLight = mix(outgoingLight, brushed, smoothstep(.62,.65,r)*smoothstep(.95,.999,vDie.z));
+`;
+
+// 双面浮雕章的内盘。把玑镂织带留在外缘，中心只保留细放射纹和缎光。
+const dial = /* glsl */ `
+  float t = r / uDie.z;
+  float braid = silk(a*64. + t*116.)*silk(a*64. - t*116.);
+  float band = smoothstep(.845,.86,t)*(1.-smoothstep(.932,.948,t));
+  float rule = stripLight(t-.842,.004)+stripLight(t-.95,.005);
+  vec3 pearl = diffuseColor.rgb*(1.13+.12*radial+.05*wave+.05*soft);
+  outgoingLight = mix(outgoingLight,pearl*mix(.83,1.,well),.69*pale);
+  outgoingLight *= 1. + (.22*braid-.09)*band - .32*rule;
+  outgoingLight += vec3(.008,.018,.06)*(.75+.25*radial+wave*.32)*(1.-pale);
+  outgoingLight += vec3(.24,.18,.095)*stripLight(t-.852,.004);
+`;
+
+// 深蓝底上的月份和月桂。留出干净的中心，细纹只在明暗交界处显现。
+const matteDial = /* glsl */ `
+  float rays = .5+.5*silk(144.*a+7.*r);
+  float reach = smoothstep(.08,.54,r);
+  outgoingLight += vec3(.012,.028,.075)*(.85+radial*.42+rays*.42)*reach;
+  outgoingLight *= 1.-.36*stripLight(r-.588,.012);
+  outgoingLight += vec3(.04,.045,.055)*stripLight(r-.575,.0025);
+`;
+
+// 拼片弹出时几何体在原点，落定后会并入盘面。用观察方向取光，
+// 让每一粒的釉色和高光在网格合并前后都连续。
+const mosaic = /* glsl */ `
+  float shoulder = stripLight(abs(vDie.z)-.91,.081);
+  float facet = max(0.,dot(nonPerturbedNormal,vec3(-.64,.76,.15)));
+  float lightBar = stripLight(R.y-.42*R.x-.08,.055);
+  float sheen = .53*shoulder*facet+.15*edge*facet+.024*lightBar;
+  outgoingLight = (.45*outgoingLight+.65*diffuseColor.rgb)*(1.-.42*edge);
+  outgoingLight += sheen * smoothstep(.02,.22,max(diffuseColor.r,diffuseColor.b));
+`;
+
+// 火珐琅珠共用整圆坐标。弧面反射随观察方向移动，珠底留一弯透光的颜色。
+const jewel = /* glsl */ `
+  float radius = length(p);
+  float z = sqrt(max(0.,1.-dot(p,p)));
+  vec2 sun = vec2(-.32,.43)+.29*R.xy;
+  float gloss = stripLight(length((p-sun)*vec2(.8,1.)),.16);
+  float reflection = stripLight(length(p-sun),.48);
+  float caustic = stripLight(length(p+sun*.38)-.58,.18)*smoothstep(.04,.6,-p.y);
+  float shade = (.49+.79*z+.54*caustic)*(1.-.5*smoothstep(.78,1.,radius));
+  outgoingLight = diffuseColor.rgb*shade + vec3(.95,.98,1.)*(.58*gloss+.115*reflection);
+`;
+
 // 烧制图案保留色板和顶点渐变，只在斜面挂亮线，根部压暗。
 const reliefGlaze = /* glsl */ `
   float shoulder = stripLight(abs(vDie.z)-.92,.066);
@@ -144,11 +201,11 @@ const reverse = /* glsl */ `
   #endif
 `;
 
-function finish(material, name, fragment, dimensions) {
+function finish(material, name, fragment, dimensions, coords = 'position.xy') {
   addFinish(material, name, (shader) => {
     if (dimensions) shader.uniforms.uDie = { value: dimensions };
     shader.vertexShader = 'varying vec3 vDie;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nvDie = vec3(position.xy, normal.z);',
+      '#include <begin_vertex>', `#include <begin_vertex>\nvDie = vec3(${coords}, normal.z);`,
     );
     shader.fragmentShader = common + shader.fragmentShader.replace(
       '#include <opaque_fragment>', `{\n${light}\n${fragment}\n}\n#include <opaque_fragment>`,
@@ -158,18 +215,22 @@ function finish(material, name, fragment, dimensions) {
 
 // 只取浮雕朝上的三角面，保留图标镂空和字腔。把弧形字和内盘图案烘在同一张
 // 低分辨率阴影图里，翻转、导出均无需阴影渲染通道。顶点已在章面坐标系中。
-function contactMap(art, items, panel) {
+function contactMap(art, items, panel, { back, duplex }) {
   if (typeof document === 'undefined' || typeof Path2D === 'undefined') return null;
   const letters = new Path2D();
   const icons = new Path2D();
+  const sign = back ? -1 : 1;
   let count = 0;
   for (const [i, item] of items.entries()) {
-    if (item.kind !== 'text-arc' && (!panel || (item.z ?? 0) < (panel.height ?? 0.04))) continue;
-    const path = item.kind === 'text-arc' ? letters : icons;
+    if (item.castShadow === false) continue;
+    const lettering = item.kind === 'text-arc' || (duplex && item.kind === 'text');
+    const onDial = panel && (item.z ?? 0) >= (panel.height ?? 0.04);
+    if (!lettering && !onDial && !(back && item.kind === 'path')) continue;
+    const path = lettering ? letters : icons;
     const { geometry, position: offset } = art[i];
     const { position, normal } = geometry.attributes;
     for (let v = 0; v < position.count; v += 3) {
-      if (normal.getZ(v) < 0.9999 || normal.getZ(v + 1) < 0.9999 || normal.getZ(v + 2) < 0.9999) continue;
+      if (sign * normal.getZ(v) < 0.9999 || sign * normal.getZ(v + 1) < 0.9999 || sign * normal.getZ(v + 2) < 0.9999) continue;
       path.moveTo(position.getX(v) + offset.x, position.getY(v) + offset.y);
       path.lineTo(position.getX(v + 1) + offset.x, position.getY(v + 1) + offset.y);
       path.lineTo(position.getX(v + 2) + offset.x, position.getY(v + 2) + offset.y);
@@ -185,12 +246,12 @@ function contactMap(art, items, panel) {
   c.setTransform(128, 0, 0, -128, 128, 128);
   c.fillStyle = '#505050';
   c.shadowColor = 'rgba(0,0,0,.72)';
-  c.shadowOffsetX = 1.8;
+  c.shadowOffsetX = back ? -1.8 : 1.8;
   c.shadowOffsetY = 4;
   c.shadowBlur = 10;
   c.fill(icons);
   c.shadowColor = 'rgba(0,0,0,.52)';
-  c.shadowOffsetX = 0.5;
+  c.shadowOffsetX = back ? -0.5 : 0.5;
   c.shadowOffsetY = 1;
   c.shadowBlur = 3;
   c.fill(icons);
@@ -198,49 +259,90 @@ function contactMap(art, items, panel) {
   return canvasTexture(canvas);
 }
 
+// 每一面独立生成投影。机身背板只沿 Z 平移，背面内盘却旋转了半圈，
+// 因此内盘的 UV 需要左右翻转，才能和背面的浮雕对准。
+function finishFace(plate, art, items, { plateRadius, duplex, back = false, pattern }) {
+  const panel = items.findIndex(item => item.pattern && (item.kind === 'circle' || item.kind === 'rounded-rect'));
+  plate.map = contactMap(art, items, items[panel], { back, duplex });
+  const matte = plate.userData.preset === 'enamel-matte';
+  if (duplex || (plate.userData.preset === 'enamel' && pattern)) {
+    plate.bumpScale = 0.09;
+    finish(plate, matte ? 'matte' : 'enamel', matte ? enamel + matteDial : enamel, new Vector4(0, 0, plateRadius, -1));
+  }
+  if (panel < 0) return null;
+  const item = items[panel];
+  const m = art[panel].material;
+  const [x, y] = item.center ?? [0, 0];
+  // 共用同一份图像源，各材质持有自己的贴图句柄，仍由 disposeMaterial 释放。
+  m.map = plate.map?.clone() ?? null;
+  if (back && m.map) {
+    m.map.repeat.x = -1;
+    m.map.offset.x = 1;
+  }
+  if (m.userData.preset === 'enamel') {
+    m.bumpScale = 0.09;
+    const corner = item.pattern === 'rings' ? -1 : (item.radius ?? 0);
+    finish(m, duplex ? 'dial' : 'enamel', duplex ? enamel + dial : enamel, new Vector4(back ? -x : x, y, item.half ?? item.radius, corner));
+  }
+  return m;
+}
+
+// 用日珠自身的坐标计算高光。同色珠子可共用材质，星环共用几何体时只需计算一次。
+function jewelCoordinates(mesh, item) {
+  const { position, uv } = mesh.geometry.attributes;
+  const [x, y] = item.center ?? [0, 0];
+  const radius = item.radius ?? item.scale;
+  const sign = mesh.userData.side === 'back' ? -1 : 1;
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(i, (sign * (position.getX(i) + mesh.position.x) - x) / radius, (position.getY(i) + mesh.position.y - y) / radius);
+  }
+}
+
 export function finishBadge(group, config, face) {
-  const { shape, relief = [] } = config;
+  const { shape, relief = [], backRelief = [] } = config;
   const { inset } = face;
   const radius = shape.type === 'circle' ? (shape.radius ?? 1) : 0;
   const plateRadius = Math.max(0, radius - inset);
   const rim = group.getObjectByName('rim').material;
   const front = group.getObjectByName('face').material;
   const back = group.getObjectByName('back').material;
-  // 组装顺序为机身、背面浮雕、正面浮雕。内盘有自己的底纹材质。
-  const art = group.children.slice(group.children.length - relief.length);
-  const panel = relief.findIndex(item => item.pattern && (item.kind === 'circle' || item.kind === 'rounded-rect'));
+  const duplex = config.back.engraving === false;
+  // 组装顺序为机身、背面浮雕、正面浮雕。
+  const split = group.children.length - relief.length;
+  const obverse = group.children.slice(split);
+  const reverseArt = group.children.slice(split - backRelief.length, split);
   if (rim.userData.preset === 'polished-metal') {
     finish(rim, 'metal', metal, new Vector4(1, radius ? radius - inset / 2 : 0, inset * 0.29, 0));
   }
-  front.map = contactMap(art, relief, relief[panel]);
-  if (face.material === 'enamel' && face.pattern) {
-    front.bumpScale = 0.09;
-    finish(front, 'enamel', enamel, new Vector4(0, 0, plateRadius, -1));
-  }
-  if (panel >= 0) {
-    const item = relief[panel];
-    const m = art[panel].material;
-    const [x, y] = item.center ?? [0, 0];
-    // 共用同一份图像源，各材质持有自己的贴图句柄，仍由 disposeMaterial 释放。
-    m.map = front.map?.clone() ?? null;
-    if (m.userData.preset === 'enamel') {
-      m.bumpScale = 0.09;
-      const corner = item.pattern === 'rings' ? -1 : (item.radius ?? 0);
-      finish(m, 'enamel', enamel, new Vector4(x, y, item.half ?? item.radius, corner));
-    }
-  }
+  const frontDial = finishFace(front, obverse, relief, { plateRadius, duplex, pattern: face.pattern });
+  const backDial = duplex && backRelief.length ? finishFace(back, reverseArt, backRelief, { plateRadius, duplex, back: true }) : null;
   const holographic = back.userData.preset === 'holographic';
-  if (back.userData.preset === 'brushed-metal' || holographic) {
+  if (!duplex && (back.userData.preset === 'brushed-metal' || holographic)) {
     back.bumpScale = 0.23;
     finish(back, 'engraved', reverse, new Vector4(plateRadius, Number(holographic), 0, 0));
   }
-  // 浅色瓷板上压暗缎面，避免白瓷金的铭文和底色融在一起。
-  const porcelain = face.material === 'ceramic' && front.color.g > 0.6;
-  for (const m of new Set(art.map(mesh => mesh.material))) {
-    const preset = m.userData.preset;
-    if (preset === 'polished-metal') finish(m, 'metal', metal, new Vector4(0, 0, 0, Number(porcelain)));
-    if ((preset === 'enamel' || preset === 'ceramic') && m !== art[panel]?.material) {
-      finish(m, 'glaze', reliefGlaze);
+
+  // 两面的金属与图案经常共用材质，只叠加一次。内盘已经单独处理。
+  const ivory = duplex && frontDial?.color.g > 0.6 ? -1 : Number(face.material === 'ceramic' && front.color.g > 0.6);
+  const track = duplex && face.material === 'enamel-matte';
+  const finished = new Set([frontDial, backDial]);
+  const jewels = new Set();
+  function finishArt(art, items) {
+    for (const [i, mesh] of art.entries()) {
+      const m = mesh.material;
+      const preset = m.userData.preset;
+      if (preset === 'fired-enamel' && !jewels.has(mesh.geometry)) {
+        jewelCoordinates(mesh, items[i]);
+        jewels.add(mesh.geometry);
+      }
+      if (finished.has(m)) continue;
+      finished.add(m);
+      if (preset === 'polished-metal') finish(m, track ? 'track' : 'metal', track ? metal + satinTrack : metal, new Vector4(0, 0, 0, ivory));
+      if (preset === 'fired-enamel') finish(m, 'jewel', jewel, null, 'uv');
+      if (duplex && (preset === 'enamel' || preset === 'ceramic')) finish(m, 'mosaic', mosaic);
+      else if (preset === 'enamel' || preset === 'ceramic' || preset === 'enamel-matte') finish(m, 'glaze', reliefGlaze);
     }
   }
+  finishArt(obverse, relief);
+  finishArt(reverseArt, backRelief);
 }

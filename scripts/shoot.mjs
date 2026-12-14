@@ -56,6 +56,18 @@ async function waitSpinRest(page, frames = 5) {
   }, frames);
 }
 
+// 双面浮雕的背面独立组装。两面各留一张特写，再转回正面核对吸附状态。
+async function checkReliefFaces(page, id, name) {
+  const faces = [];
+  for (const [side, angle] of [['back', Math.PI], ['front', 0]]) {
+    await page.evaluate(a => window.__badgeApp.setAngle(a), angle);
+    await waitSpinRest(page);
+    faces.push(await page.evaluate(() => window.__badgeApp.face));
+    await page.screenshot({ path: `${out}/desktop-${id}-${side}.png` });
+  }
+  check(`${name}可以翻到背面再回到正面`, faces[0] === 'back' && faces[1] === 'front', faces.join(' → '));
+}
+
 /** 单枚查看里说明文字（导出面板打开时淡出、收起时淡回来）的透明度停在 value。 */
 const INFO_TEXT = ['[data-kicker]', '[data-title]', '[data-desc]', '[data-hint]'];
 async function infoTextAt(page, value) {
@@ -491,6 +503,7 @@ async function proofCycle(page) {
   await page.locator('#overlay').waitFor({ state: 'visible' });
   const apiTitle = await page.locator('[data-title]').textContent();
   check('__badgeApp.open(\'completionist\') 打开全解锁徽章', viaApi === null && apiTitle === '全解锁', viaApi ?? apiTitle);
+  await checkReliefFaces(page, 'completionist', '全解锁徽章');
   await page.keyboard.press('Escape');
   await page.locator('#overlay').waitFor({ state: 'hidden' });
   const proofName = await page.evaluate(() => document.querySelector('.proof-case').getAttribute('aria-label'));
@@ -648,6 +661,7 @@ async function proofCycle(page) {
     medalOpen.title === `${Number(slotM) + 1} 月` && medalOpen.facts === 3 && medalOpen.factsShown && medalOpen.descHidden && medalOpen.replayHidden && medalOpen.hash === '' && medalOpen.out,
     JSON.stringify(medalOpen),
   );
+  await checkReliefFaces(page, 'month-medal', '月章');
 
   // 从按下 Esc 起逐帧看，直到那一格去掉 is-out（月章落回凹槽）后再看 0.4 秒：3D 图片不能重播落定动画
   await page.evaluate((m) => {
