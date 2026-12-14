@@ -3,7 +3,7 @@ import { bitmap, seeded, glow, disc, gleam, stops } from '../voyage/dawn.js';
 import { clamp } from '../voyage/calendar.js';
 import { artwork } from '../story/registry.js';
 
-const {cos}=Math;
+const {sin,cos}=Math;
 const gradient=(c,x,y,u,v,...colors)=>stops(c.createLinearGradient(x,y,u,v),...colors);
 
 function lettering(c,text,x,y,size,color,align='center',serif=false){
