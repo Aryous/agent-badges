@@ -18,6 +18,7 @@ const text = {
     ctaTitle: '你的第一枚，会是哪天？',
     ctaText: '用本机的 Claude Code 与 Codex 记录，生成你的徽章。',
     demo: '示例收藏',
+    traces: '留痕 · 2026',
     guide: '插件安装',
     replay: '重新铸造',
     copied: '已复制 npx agent-badges',
@@ -34,6 +35,7 @@ const text = {
     ctaTitle: 'When did you earn your first?',
     ctaText: 'Turn your local Claude Code and Codex history into badges.',
     demo: 'Sample collection',
+    traces: 'Traces · 2026',
     guide: 'Plugin setup',
     replay: 'Mint again',
     copied: 'Copied npx agent-badges',
@@ -112,6 +114,7 @@ function translate() {
   document.title = lang === 'zh' ? 'Agent Badges · AI 编程工具的 3D 成就徽章' : 'Agent Badges · 3D achievement badges for AI coding agents';
   $('#lang').textContent = lang === 'zh' ? 'EN' : '中文';
   $('[data-demo-link]').href = import.meta.env.DEV ? `./?source=mock&lang=${lang}` : `${siteBase}demo/?lang=${lang}`;
+  $('[data-year-link]').href = `${siteBase}year.html?lang=${lang}`;
   $('[data-guide-link]').href = `${siteBase}guide.html?lang=${lang}#agent`;
   $$('[data-t]').forEach((el) => (el.innerHTML = words()[el.dataset.t]));
   describeBadge();

@@ -5,4 +5,5 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 export const APP = join(ROOT, 'dist', 'index.html');
+export const YEAR = join(ROOT, 'dist', 'year.html');
 export const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));

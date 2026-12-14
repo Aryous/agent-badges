@@ -1,7 +1,16 @@
-// 演示站（GitHub Pages 上的 demo/）只能有示例数据：页面里混进本机数据、头像或用户名就返回原因。
-// build-site.mjs 用它拦截，tests/avatar.test.js 测它。
+// 公开站点直接使用无注入的构建产物。连 CLI 的显式示例文件也不能替代空白模板。
+const fields = {
+  __AGENT_BADGES_DATA__: '本机数据',
+  __AGENT_BADGES_IDENTITY__: '头像或用户名',
+  __AGENT_BADGES_PUBLIC__: '个人主页信息',
+  __TRACES__: '年册数据',
+};
+export const injectedGlobals = Object.keys(fields);
+
 export function personalDataIn(html) {
-  if (html.includes('__AGENT_BADGES_DATA__ =')) return '演示页里混进了本机数据';
-  if (html.includes('__AGENT_BADGES_IDENTITY__ =')) return '演示页里混进了头像或用户名';
+  // 模板中会读这些变量；仅拦截赋值，兼容压缩和括号写法。
+  for (const [, key] of html.matchAll(/\b(__\w+__)\b(?:["'`]\s*\])?\s*=(?!=|>)/g)) {
+    if (Object.hasOwn(fields, key)) return '演示页里混进了' + fields[key];
+  }
   return null;
 }

@@ -35,6 +35,15 @@ function setupText() {
   document.querySelector('meta[name="description"]').content = t('site.desc');
   document.querySelectorAll('[data-demo-link]').forEach((a) => (a.href = demoURL()));
   $('.site-logo').href = `./?lang=${lang}`;
+  const invite = $('[data-year-link]');
+  invite.href = './year.html?lang=' + lang;
+  const observer = new IntersectionObserver(async (entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    observer.disconnect();
+    const { drawSample } = await import('./year-cover.js');
+    await drawSample(invite.querySelector('canvas'));
+  }, { rootMargin: '150px' });
+  observer.observe(invite);
   const sw = $('[data-lang-switch]');
   const other = lang === 'zh' ? 'en' : 'zh';
   sw.href = `?lang=${other}${location.hash === '#agent' ? '#agent' : ''}`;

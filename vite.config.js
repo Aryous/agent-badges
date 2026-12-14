@@ -16,7 +16,9 @@ function localData() {
   return {
     name: 'agent-badges-local-data',
     apply: 'serve',
-    transformIndexHtml(html) {
+    transformIndexHtml(html, ctx) {
+      // 开发态年册是纯示例。私人年册仅由 year 命令显式生成。
+      if (ctx.path !== '/index.html') return html;
       const home = dataHome();
       const data = {};
       for (const id of BRAND_IDS) {

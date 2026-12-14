@@ -9,11 +9,12 @@ Docs and code are one thing: every contract below is enforced by a test. If you 
 | Command | What it checks |
 | --- | --- |
 | `npm test` | Vitest: unit, CLI end-to-end, contract and docs tests (`tests/**/*.test.js`) |
-| `npm run build` | `dist/index.html`, the single-file wall the CLI serves (no personal data) |
+| `npm run build` | `dist/index.html`, the single-file wall, and `dist/year.html`, the standalone yearbook template (no personal data) |
+| `npm run check:year` | Offline yearbook in Chrome with synthetic data, desktop and phone (run `build` first) |
 | `npm run check:pack` | `npm pack`, install into a temp dir, run the CLI (catches files missing from `files`) |
 | `npm run check:shelf` | `shelf` / `profile` end to end with fake logs and a real browser (run `build` first) |
 | `npm run check:browser` | Real-browser run on sample data (`source=mock`): every badge on both walls gets a thumbnail, open/close, drag snapping and PNG export on a few badges, profile heatmap, the proof set's 3D month medals (hover, pop-out and fly-back), filters, share poster, phone overflow, no console errors; saves screenshots of the walls. Does not screenshot every badge front and back (use `peek.mjs`). Needs `npx vite --port 5199` running and Google Chrome (found automatically; `CHROME_PATH` overrides, `CHROME_GL=software` reproduces CI) |
-| `npm run build:site` then `npm run check:site` | GitHub Pages site (homepage + guide + demo): minting, full gallery, localized links, no horizontal overflow on phones, sample data only |
+| `npm run build:site` then `npm run check:site` | GitHub Pages site (homepage + guide + demo + yearbook sample): minting, full gallery, localized links, no horizontal overflow on phones, sample data only |
 | `node scripts/peek.mjs <url> <out.png> [badge-id] [angle\|hold:angle]` | One-off screenshot of a badge while designing |
 | `node scripts/bench-inspector.mjs [url] [badge-id...]` | What the inspector costs once a badge has settled: frames, renders and draw calls per second, main-thread and GPU-process time. Defaults to the 5199 dev server, `first-session` (renders stop once supersampling converges) and `bash-maniac` (breathing glow, keeps rendering) |
 
@@ -35,6 +36,7 @@ CI runs `check:browser` and `check:site` on Linux with software rendering; `scri
 | `src/app/` | The wall page split into panels (context, load, topbar, overview, wall, inspect, export, poster, shelf, loop, `window.__badgeApp` automation). Panels talk via `ctx.emit`, not imports | anything (entry layer) |
 | `landing.html`, `lab-assets/mint/` | Public homepage: scroll-driven minting and the collection, built as `dist-site/index.html` | anything (entry layer) |
 | `src/site/` | `guide.html` installation guide, gallery, heatmap, and legacy `#agent` destination | anything (entry layer) |
+| `src/yearbook/` | Traces offline annual book, generative landscape, stories, star orbit, keepsake album and print | anything (entry layer) |
 | `src/project/` | The Agent Badges logo (`logo.js`) | anything (entry layer) |
 | `src/styles/` | Wall CSS by component; `src/style.css` `@import`s them in order | CSS only |
 | `src/main.js`, `src/style.css` | Wall page composer and the CSS entry | anything (entry layer) |
@@ -65,6 +67,8 @@ CI runs `check:browser` and `check:site` on Linux with software rendering; `scri
 16. Docs match the code: this Map lists every `src/` dir, cited tests exist, README badge counts (the exact count sentence), tool birthdays and `tier` values match the registry, and README anchors linked from the READMEs, landing page and skill exist — `tests/docs.test.js`
 17. Badges with the same outline share body geometry. Shared geometry and textures carry `userData.shared`; free a badge only with `disposeBadge` (`src/engine/badge.js`), which keeps shared resources; the wall builds badges with a shared placeholder engraving and generates the real one only while a badge is open — `tests/badge.test.js`. Relief `segments` / `share` (geometry budget for tiny repeated pieces) are opt-in and unused on the wall; `disposeBadge` frees each geometry and material once — `tests/relief-budget.test.js`
 18. Badge images are made through `createBadgeRenderer` (`src/viewer/badge-renderer.js`); the only other `renderBadgePNG` caller is the export panel, which captures the badge being inspected — `tests/contracts.test.js`. The display states for the landing page and studio are `peakState` / `surpriseKeptState` in `src/brands/shared/display-states.js` — `tests/display-states.test.js`
+19. `year` generates a private, standalone book. Reconstruct badge tiers at the year cutoff and export only the selected year's daily pairs, dated badges and monthly aggregates. Skip stories without enough evidence. Never load personal data into the sample or the public site. The PNG is rendered from landscape pixels and the year only — `tests/yearbook-data.test.js`, `tests/yearbook-cli.test.js`, `tests/yearbook-story.test.js`, `tests/yearbook-art.test.js`, `scripts/check-year.mjs`.
+20. The yearbook gallery derives its scenes from the same export. Count each conversation day once for weekdays and streaks. A shared day needs conversation turns in both tools on that date. River width uses centered seven-day totals with one square-root scale across tools. The lower ticks use daily totals. Planning days stay monthly and each earned badge has one star in its month — `tests/yearbook-rivers.test.js`, `tests/yearbook-week.test.js`, `tests/yearbook-constellations.test.js`.
 
 ## Workflows
 
@@ -78,6 +82,7 @@ Which checks to run:
 | --- | --- |
 | Any change | `npm test` |
 | Badge config, engine, materials | + `npm run build`, `npm run check:browser`, `peek.mjs` screenshots for review |
+| Yearbook | + `npm run build`, `npm run check:year` |
 | Wall UI (`src/app/`, `src/viewer/`, `src/styles/`) | + `npm run build`, `npm run check:browser` |
 | CLI, collectors, sharing (`src/share/`), `package.json` `files` | + `npm run build`, `npm run check:pack` |
 | `shelf`, `profile`, `publish` | + `npm run build`, `npm run check:shelf` |
@@ -90,7 +95,7 @@ Which checks to run:
 - Conversation text, command arguments and output, file paths and file contents are dropped at parse time and never stored, logged or printed. MCP server names and Codex model names are hashed; Claude model names keep only the family.
 - Never opens (also when debugging on a real machine). Claude Code, under `~/.claude`: `settings.json`, `.credentials.json`, MCP configs, `history.jsonl`, `shell-snapshots`, `session-env`, `paste-cache`, `file-history`. Codex, under `~/.codex`: `auth.json`, `config.toml`, `*.env`, `history.jsonl`, `transcription-history.jsonl`, `thread_history*.sqlite`, `logs*.sqlite`, `memories*`, `shell_snapshots`, `chatgpt-meetings`. Also the CC Switch database. (`src/collect/claude-code.js` and `codex.js` header comments list the same `~/.claude` / `~/.codex` files, not the CC Switch database; keep README Privacy in sync.)
 - Codex `state_*.sqlite` is opened read-only and only six columns are selected (created time, source, thread type, model, reasoning effort, approval mode).
-- Writes only to `~/.agent-badges` (or `AGENT_BADGES_HOME`; the opt-in avatar adds `identity.json` and `avatar.png` / `avatar.jpg` there), plus the output of `export`, `shelf` and `profile`. Files are written to a temp file and renamed into place; ledgers keep the previous version as `<tool>.ledger.json.bak`, and a corrupt ledger is never overwritten. If any tool fails to collect, `shelf`, `profile` and `publish` stop instead of sharing a result without it (`tests/storage.test.js`). A new ledger field needs a privacy review and a leak-test case.
+- Writes only to `~/.agent-badges` (or `AGENT_BADGES_HOME`; the opt-in avatar adds `identity.json` and `avatar.png` / `avatar.jpg` there), plus the output of `year`, `export`, `shelf` and `profile`. Files are written to a temp file and renamed into place; ledgers keep the previous version as `<tool>.ledger.json.bak`, and a corrupt ledger is never overwritten. If any tool fails to collect, `shelf`, `profile` and `publish` stop instead of sharing a result without it (`tests/storage.test.js`). A new ledger field needs a privacy review and a leak-test case.
 
 ## House rules
 
