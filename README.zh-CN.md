@@ -12,41 +12,79 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>简体中文</b> · <a href="https://aryous.github.io/agent-badges/?lang=zh">官网</a> · <a href="https://aryous.github.io/agent-badges/demo/?lang=zh">在线演示</a> · <a href="https://aryous.github.io/agent-badges/year.html?lang=zh">示例年册</a>
+  <a href="README.md">English</a> · <b>简体中文</b> · <a href="https://aryous.github.io/agent-badges/?lang=zh">官网</a> · <a href="https://aryous.github.io/agent-badges/demo/?lang=zh">徽章墙演示</a> · <a href="https://aryous.github.io/agent-badges/year.html?lang=zh">留痕 · 2026</a>
 </p>
 
-Agent Badges 根据 Claude Code 和 Codex 的本地使用记录生成可收藏的 3D 成就徽章。灵感来自 Apple Watch 的健身徽章。连续活跃、达到 Token 用量里程碑或使用特定工具，都可以解锁相应的徽章。
+Agent Badges 用 Claude Code 和 Codex 的本地记录，为你生成一面 **3D 徽章墙**和一本可以离线收藏的年度画册 **《留痕》**。只用过其中一款工具也可以。
+
+**打开徽章墙**，看看最近解锁了什么，离下一枚徽章还有多远。
 
 ```bash
 npx agent-badges
 ```
 
-运行上面的命令即可在浏览器中打开个人徽章墙。徽章进度在本机计算，采集器仅保留统计所需的元数据，对话正文和代码不会写入统计结果。[了解数据处理方式](#隐私)
+**生成 2026 年的《留痕》**，画册会自动在浏览器中打开。
 
-**让 Agent 帮你安装。** 把下面这段话复制给 Claude Code、Codex 或其他支持 Agent Skills 的编程助手。
-
-```text
-请按 https://github.com/Aryous/agent-badges 的中文 README，选择适合当前环境的方式安装 skills/badges 技能。
-安装后请用这个技能查询我的本地徽章，告诉我已经解锁了多少枚，以及哪一枚最接近解锁。
-如果需要新开会话才能加载技能，请告诉我在新会话中输入什么。
+```bash
+npx agent-badges@latest year 2026
 ```
 
-安装后，可以用自然语言调用 `badges` 技能。例如，问「我最近解锁了什么？下一枚徽章还差多少？」可查看收藏进度。说「打开我的 3D 徽章墙」可浏览收藏，说「导出离线徽章墙」可保存本地副本。要在 GitHub 个人主页展示收藏，可以说「把我的徽章放到 GitHub 主页」，Agent 会列出发布计划和公开的数据，等你确认后再发布。[查看各平台的安装命令](#在-claude-code-和-codex-里用)
+两条命令都需要 **Node.js 22.15 或更高版本**。日志在本机处理，提示词和代码不会被保存或上传。[隐私说明](#隐私) · [安装插件](#在-claude-code-和-codex-里用) · [命令速查](#快速开始)
+
+## 留痕
+
+[**翻开 2026 示例年册**](https://aryous.github.io/agent-badges/year.html?lang=zh) · 使用合成数据，无需安装。
+
+[![2026 示例年册的开场，日光越过雪峰，河流蜿蜒穿过森林](assets/traces-hero-zh.jpg)](https://aryous.github.io/agent-badges/year.html?lang=zh)
+
+每月的活跃天数和用量勾勒出山脊，连续活跃的日子让林木更密，清晨和深夜的对话改变了天光。往下滚动，穿过徽章环绕的星空，你会在手记封面的纪念币上认出那座山。
+
+<p align="center">
+  <a href="https://aryous.github.io/agent-badges/year.html?lang=zh"><img src="assets/traces-orbit-zh.jpg" alt="徽章星环，示例中有 258 天留下了对话" width="32%" /></a>
+  <a href="https://aryous.github.io/agent-badges/year.html?lang=zh"><img src="assets/traces-rivers-zh.jpg" alt="合流，两条河流之间的金线标出两款工具都有对话的日子" width="32%" /></a>
+  <a href="https://aryous.github.io/agent-badges/year.html?lang=zh"><img src="assets/traces-spread-zh.jpg" alt="翻开的手记，左页是山川版画，右页是十二枚月章" width="32%" /></a>
+</p>
+
+每个人翻到的章节会有所不同。在「合流」里，青色的河代表 Codex，金色的河代表 Claude Code。当天和前后各三天的对话越多，河面越宽。金线连起两边都有对话的日子。只用过一款工具，画册就会跳过这一章。
+
+- [装好插件](#在-claude-code-和-codex-里用)后，对 Claude Code 或 Codex 说「**帮我生成一份 2026 年的年度报告**」。说「今年」时，以电脑上的当前年份为准。
+- 在**本机徽章墙**的热力图上选好年份和工具，点「留痕」就能预览，喜欢再保存。预览沿用当前记录，无需重新扫描。公开和导出的徽章墙没有这个入口。
+- 在**终端**运行上面的年册命令，文件默认保存在 `~/.agent-badges/yearbooks/traces-2026.html`。再次生成时会从 `traces-2026-2.html` 开始编号，保留原件。
+
+**完整的 HTML 请留给自己。** 里面有每日用量、徽章日期，以及按月汇总的时段分布、计划天数和子代理调用次数。想分享风景，点开场右下角的 **Traces**，导出的 PNG 只保留画面、题名和年份。
+
+<details>
+<summary><b>回看往年、只看一个工具、读取已有账本或指定文件名</b></summary>
+
+```bash
+npx agent-badges@latest year                                    # 最近有记录的一年
+npx agent-badges@latest year 2025 --from-ledger                 # 只读已有账本
+npx agent-badges@latest year 2026 --brand codex                 # 只看 Codex
+npx agent-badges@latest year 2026 --out ./Traces.html --lang zh # 指定新文件和中文
+npx agent-badges@latest year --sample                           # 只用合成示例数据
+```
+
+`year` 不会更新账本、缓存或徽章进度。来源读取失败时，可用 `--brand` 选择可用工具，或用 `--from-ledger` 仅读取已保存的账本。所选年份没有记录时，命令会停止。早期记录可能只有用量，无法还原对话次数。年历空白也可能是记录缺失。
+
+设置了 `AGENT_BADGES_HOME` 时，画册保存在该目录下的 `yearbooks/`。使用 `--out` 时，请指定尚不存在的 `.html` 文件。加上 `--no-open` 可只保存文件。
+
+</details>
+
+## 主要功能
+
+徽章墙的灵感来自 Apple Watch 的健身徽章。拖动一枚徽章，翻过来就能看到背面的刻字。
 
 <p align="center">
   <img src="assets/spin.gif" alt="三枚旋转的徽章：Claude Code 初次相遇、Agent Badges 标志、Codex 初次启动" width="720" />
 </p>
 
-## 主要功能
-
 - **62 枚徽章。** Claude Code 32 枚，Codex 30 枚，涵盖里程碑、连续使用与习惯、功能探索和节日限定四个系列，其中部分为隐藏成就。分级徽章随进度从铜级升至银级、金级。Token 里程碑另设白金级，最高等级解锁时会获得三款设计中的一款。
-- **3D 徽章展示。** three.js 实时渲染徽章的珐琅、抛光金属、拉丝金属、陶瓷、全息和水晶等材质。拖动徽章可旋转视角，也可翻至背面查看刻字。
+- **3D 徽章展示。** three.js 实时渲染徽章的珐琅、抛光金属、拉丝金属、陶瓷、全息和水晶等材质。
 - **成就档案。** 全解锁铸币用马赛克记录收藏进度。每解锁一枚徽章，正面图案就更完整。解锁比例达到 25%、50% 和 75% 时，锡质外圈依次升级为铜、银和金。档案同时展示累计 Token 用量、活跃天数、最长连续活跃天数，以及最近解锁和即将解锁的徽章。
-- **年度热力图。** 午夜蓝珐琅底板上的每个凹点代表一天，颜色亮度表示当天的使用量。同一天使用两种工具时，凹点按左右两半分别着色。金色描边标记解锁徽章的日期。通过图例可筛选工具，通过年份选择器可查看往年记录。
-- **[年度画册《留痕》](#留痕)。** 这一年的使用节奏勾勒出山脊。跟随徽章穿过星空，翻开桌上的纪念手记。
+- **年度热力图。** 午夜蓝珐琅底板上的每个凹点代表一天，颜色亮度表示当天的使用量。同一天使用两种工具时，凹点按左右两半分别着色。金色描边标记解锁徽章的日期。在本机徽章墙选好年份和工具后，可以直接预览[《留痕》](#留痕)。
 - **年度铸币套装。** 拉开热力图下方的抽屉，即可查看按月陈列的 3D 月章。每颗珐琅珠代表一天，外圈金属表示该月的 Token 用量。以当年用量最高的月份为基准，低于 25% 时外圈为锡，达到 25%、50%、75% 时依次升级为铜、银、金。选中月章可将其移出托盘，旋转查看背面的月桂纹样和月份。
 - **导出与分享。** 单枚徽章和月章可导出为 2048 像素的 PNG，支持透明或深色背景。分享海报可展示单个工具的收藏，也可并列展示两个工具的收藏。今年的热力图和徽章可以放到 GitHub 个人主页，完整的徽章墙可发布到 GitHub Pages。
-- **中英双语。** 徽章墙默认跟随浏览器语言，也可通过顶栏切换。
+- **中英双语。** 徽章墙默认跟随浏览器语言。徽章墙和年册都可以在顶栏切换语言。
 
 ![徽章墙：全解锁铸币、成就档案和年度热力图](assets/screenshot-wall.png)
 
@@ -72,10 +110,11 @@ npx agent-badges
 
 ## 快速开始
 
-需要 **Node.js 22.15 或更高版本**，以使用内置的 zstd 解压和 SQLite 支持。项目在 macOS 上开发，持续集成测试在 Linux 上运行。Windows 兼容性尚未验证。
+需要 **Node.js 22.15 或更高版本**。CLI 已在 macOS、Windows 和 Linux 上通过安装和运行测试。首次使用时，`npx` 可能提示从 npm 下载安装包。
 
 ```bash
 npx agent-badges                    # 采集本机使用记录并打开徽章墙
+npx agent-badges@latest year 2026   # 生成并打开 2026 年度画册
 npx agent-badges collect            # 在终端显示采集结果
 npx agent-badges collect --json     # 以 JSON 格式输出采集结果
 npx agent-badges export ./my-wall   # 导出可离线查看的徽章墙，包含个人统计及已启用的头像
@@ -88,7 +127,9 @@ npx agent-badges avatar             # 确认后获取 GitHub 头像，用于分�
 | --- | --- |
 | `--brand claude-code\|codex` | 选择要查看的工具 |
 | `--port <端口>` | 指定本地页面端口，默认 `4747`。端口被占用时自动尝试后续端口 |
-| `--no-open` | 启动本地页面时不自动打开浏览器 |
+| `--no-open` | 只保存年册或启动本机服务，不自动打开浏览器 |
+| `--from-ledger` | `year` 只读已有账本，不扫描会话日志 |
+| `--sample` | `year` 使用合成示例，不读取个人记录。单独使用，不指定年份、工具或账本 |
 | `--json` | 以 JSON 格式输出 `collect` 汇总结果 |
 | `--lang en\|zh` | 设置输出语言。终端汇总和年度画册默认跟随系统语言，主页图默认使用英文 |
 | `--out <文件>` | 为 `year` 指定新建的 `.html` 文件，或指定 `shelf` 的图片路径（浅色版文件名加 `-light`） |
@@ -98,43 +139,26 @@ npx agent-badges avatar             # 确认后获取 GitHub 头像，用于分�
 
 | 环境变量 | 默认值 |
 | --- | --- |
-| `AGENT_BADGES_HOME` | `~/.agent-badges`（本地账本和缓存目录） |
+| `AGENT_BADGES_HOME` | `~/.agent-badges`（本地账本、缓存和年册目录） |
 | `CLAUDE_CONFIG_DIR` | `~/.claude` |
 | `CODEX_HOME` | `~/.codex` |
 
 首次采集会扫描已有的会话记录，耗时取决于记录总量。再次采集时，未改动的 Codex 文件会沿用已缓存的统计。
 
-## 留痕
-
-[翻开 2026 示例年册](https://aryous.github.io/agent-badges/year.html?lang=zh)。安装插件后，可以对 Claude Code 或 Codex 说「帮我生成一份 2026 年的年度报告」，也可以在终端运行下面的命令。
-
-```bash
-npx agent-badges@latest year 2026
-```
-
-插件优先使用本机已支持 `year` 的 CLI。需要新版时，npm 可能提示下载软件包。说「帮我生成今年的年度报告」会使用电脑上的当前年份。跨年后想回看这一册，请明确说「2026 年」。
-
-```bash
-agent-badges year                                     # 最近有记录的一年
-agent-badges year 2025 --from-ledger                  # 仅读取已有账本，跳过日志采集
-agent-badges year 2026 --brand codex                   # 只使用 Codex 记录
-agent-badges year 2026 --out ./Traces.html --lang zh  # 指定新文件和中文
-agent-badges year --sample                             # 预览 2026 年合成示例
-```
-
-**从本机徽章墙打开**时，在热力图上选择年份和工具，点击**留痕**即可预览。预览使用徽章墙已有的记录，无需重新扫描，喜欢的话可以保存为 HTML。仅本机徽章墙提供此入口。
-
-`year` 只读本地记录，不更新账本、缓存或徽章进度。来源读取失败或所选年份没有记录时，命令会停止。你可以指定可用工具或选择已有账本。只有显式使用 `--sample` 才会打开合成示例，此时不读取个人记录。较早的日子可能只剩用量，无法还原对话次数。年历上的空白也可能是记录缺失。
-
-每本画册会根据记录选择画面。一座桥连起一段连续对话的日子，一颗星对应一枚徽章。在「合流」里，河宽随当天及前后各三天的对话总量变化，下方刻度保留每天的起伏。金线只连接两款工具同一天都有对话的记录。
-
-想分享风景时，点开场右下角的 **Traces**，将版画存为 PNG。图上只保留风景、题名与年份。
-
-**请妥善保管私人画册。** HTML 文件可离线打开，含每日用量、徽章日期，以及按月汇总的时段分布、计划天数与子代理调用次数。生成和阅读均不上传数据。CLI 默认将文件保存到 `~/.agent-badges/yearbooks/`，设置了 `AGENT_BADGES_HOME` 时使用该目录下的 `yearbooks/`。同名时自动编号。使用 `--out` 时请指定未占用的文件名。加上 `--no-open` 可只保存文件。
-
 ## 在 Claude Code 和 Codex 里用
 
-安装技能后，可以直接问「看看我的徽章」或「我刚解锁了什么？」。Agent 会在本机查询徽章进度，列出新增成就、已解锁数量，以及最接近解锁条件的徽章。也支持英文提问，例如 “check my badges”。
+装好插件后，可以说「帮我生成一份 2026 年的年度报告」「打开我的 3D 徽章墙」或「看看我的徽章」。如果要把徽章放到 GitHub 个人主页，助手会先列出将公开的数据，等你确认后再发布。
+
+<details>
+<summary><b>让编程助手帮你安装技能</b></summary>
+
+```text
+请按 https://github.com/Aryous/agent-badges 的中文 README，选择适合当前环境的方式安装 skills/badges 技能。
+安装后请用这个技能查询我的本地徽章，告诉我已经解锁了多少枚，以及哪一枚最接近解锁。
+如果需要新开会话才能加载技能，请告诉我在新会话中输入什么。
+```
+
+</details>
 
 ```text
 > 看看我的徽章
@@ -178,7 +202,8 @@ $skill-installer install https://github.com/Aryous/agent-badges/tree/main/skills
 ### 技能调用与权限
 
 - **调用方式。** 可以用自然语言查询，也可以在 Claude Code 中输入 `/agent-badges:badges`。在 Codex 中输入 `$` 后选择 `agent-badges:badges`。单独安装技能时，名称为 `$badges`。
-- **版本。** 查询时运行 `npx -y agent-badges@latest collect --json`，使用 npm 上发布的最新版本。新增徽章随 CLI 更新，无需重新安装技能。
+- **查徽章**时运行 `npx -y agent-badges@latest collect --json`，更新本机账本。
+- **生成年册**时优先使用本机支持 `year` 的 CLI，缺少或版本过旧时才用 `npx agent-badges@latest`。生成过程不会更新徽章进度。
 - **执行权限。** Claude Code 技能预先允许更新本机账本的 `collect` 和不带 `--yes` 的 `publish` 检查。生成年册沿用常规命令权限，实际发布前仍需确认。Codex 在沙箱中运行命令，下载 npm 包或写入 `~/.agent-badges` 时可能需要授权。
 - **查询与操作。** Agent 根据命令输出报告徽章名称、解锁日期和进度。打开徽章墙、生成图片或导出网页时，由用户选择是否执行。向 GitHub 主页仓库提交和推送前需要确认。
 

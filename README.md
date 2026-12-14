@@ -12,41 +12,79 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://aryous.github.io/agent-badges/">Website</a> · <a href="https://aryous.github.io/agent-badges/demo/">Live demo</a> · <a href="https://aryous.github.io/agent-badges/year.html?lang=en">Sample yearbook</a>
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://aryous.github.io/agent-badges/">Website</a> · <a href="https://aryous.github.io/agent-badges/demo/">Badge wall demo</a> · <a href="https://aryous.github.io/agent-badges/year.html?lang=en">Traces 2026</a>
 </p>
 
-Turn your Claude Code and Codex history into collectible 3D achievement badges, Apple Watch style.
+Agent Badges turns your local Claude Code and Codex history into a **3D badge wall** and **Traces**, a yearbook you can keep offline. You can use either tool or both.
+
+**Open your badge wall** to see what you’ve earned and how close you are to the next badge.
 
 ```bash
 npx agent-badges
 ```
 
-One command opens your badge wall. Everything runs on your machine: it reads only timestamps and usage counts from your logs, never your conversations, and uploads nothing ([privacy details](#privacy)).
+**Make your 2026 yearbook** and open it in your browser.
 
-**Have your agent install the skill.** Copy this prompt into Claude Code, Codex, or another coding agent that supports Agent Skills.
-
-```text
-Follow the README at https://github.com/Aryous/agent-badges to install the skills/badges skill for my current environment.
-Then use the skill to check my local badges. Tell me how many I've unlocked and which badge I'm closest to earning.
-If I need to start a new session to load the skill, tell me what to ask in that session.
+```bash
+npx agent-badges@latest year 2026
 ```
 
-Once the skill is available, ask “What did I unlock recently?” or “How close am I to the next badge?” You can also say “Open my 3D badge wall” or “Export an offline copy of my badge wall.” To share your collection, ask “Put my badges on my GitHub profile.” Your agent will show you the publishing plan and the data it would make public, then wait for your confirmation. [Installation commands by platform](#use-it-in-claude-code-and-codex)
+Both commands need **Node.js 22.15 or later**. They process logs locally without saving or uploading your prompts or code. [Privacy](#privacy) · [Install the plugin](#use-it-in-claude-code-and-codex) · [CLI reference](#quick-start)
+
+## Traces
+
+[**Open the 2026 sample yearbook**](https://aryous.github.io/agent-badges/year.html?lang=en) · Explore a full year of sample data in your browser. No installation needed.
+
+[![A mountain range at sunrise and a winding river on the opening page of the 2026 sample yearbook](assets/traces-hero-en.jpg)](https://aryous.github.io/agent-badges/year.html?lang=en)
+
+Your monthly activity shapes the ridgeline. Longer streaks thicken the forest, and conversations at dawn or late at night change the light. Scroll past the orbiting badges to find the same peaks on the coin set into your journal cover.
+
+<p align="center">
+  <a href="https://aryous.github.io/agent-badges/year.html?lang=en"><img src="assets/traces-orbit-en.jpg" alt="Badges orbit a ring marking 258 days of conversation in the sample year" width="32%" /></a>
+  <a href="https://aryous.github.io/agent-badges/year.html?lang=en"><img src="assets/traces-rivers-en.jpg" alt="Confluence shows Codex and Claude Code as two rivers linked on days you used both" width="32%" /></a>
+  <a href="https://aryous.github.io/agent-badges/year.html?lang=en"><img src="assets/traces-spread-en.jpg" alt="The open journal pairs the mountain print with twelve monthly medals" width="32%" /></a>
+</p>
+
+The chapters depend on your records. In **Confluence**, the blue river traces Codex and the gold river traces Claude Code. Each river widens with the number of conversation turns that day and the three days on either side. Gold threads mark days you talked to both tools. If you only used one tool, your book skips this chapter.
+
+- **With the [plugin](#use-it-in-claude-code-and-codex)**, ask “Make my 2026 yearbook.” Asking for “this year” uses your computer’s calendar year.
+- **On your local badge wall**, choose a year and tools on the heatmap, then open **Traces**. Preview and save a copy without scanning again. Public and exported walls have no personal yearbook access.
+- **From the terminal**, the command above saves `~/.agent-badges/yearbooks/traces-2026.html`. Open it offline anytime. New copies get a number, starting with `traces-2026-2.html`.
+
+**Keep the HTML private.** It contains daily usage, badge dates and monthly summaries of activity by hour, planning and sub-agent calls. To share just the landscape, select **Traces** on the opening page. The PNG contains only the artwork, title and year.
+
+<details>
+<summary><b>Other years, one tool, saved records and custom filenames</b></summary>
+
+```bash
+npx agent-badges@latest year                                    # latest year with records
+npx agent-badges@latest year 2025 --from-ledger                 # saved records only
+npx agent-badges@latest year 2026 --brand codex                 # Codex only
+npx agent-badges@latest year 2026 --out ./Traces.html --lang en # new file, English
+npx agent-badges@latest year --sample                           # synthetic data only
+```
+
+`year` leaves your ledger, cache and badge progress unchanged. If a source fails, select a working tool with `--brand` or use `--from-ledger`. If the year has no records, the command stops. Older records may contain usage without conversation counts, and a blank day can mean a missing record.
+
+If you set `AGENT_BADGES_HOME`, look in its `yearbooks/` folder. With `--out`, choose an unused filename ending in `.html`. Add `--no-open` to save without opening a browser.
+
+</details>
+
+## What you get
+
+The badge wall takes its inspiration from Apple Watch awards. Drag a badge to turn it over and read the engraving.
 
 <p align="center">
   <img src="assets/spin.gif" alt="Three badges spinning: Claude Code First Session, the Agent Badges logo, Codex First Thread" width="720" />
 </p>
 
-## What you get
-
 - **62 badges across two tools.** 32 for Claude Code, 30 for Codex: milestones, streaks and habits, features to discover, holidays, and a few hidden ones. Tiered badges level up through bronze, silver and gold (the Token badges add platinum), and the top tier unlocks one of three special designs at random.
-- **Real 3D.** Every badge is generated with three.js from a small config: enamel, polished and brushed metal, ceramic, holographic foil, crystal. Drag to spin it, flip it over to read the engraving on the back.
+- **Real 3D.** Every badge is generated with three.js from a small config: enamel, polished and brushed metal, ceramic, holographic foil, crystal.
 - **A profile.** At the top left sits a completionist coin: the mosaic on its face fills in as you unlock more badges, and the rim turns from pewter to bronze, silver and gold as you pass a quarter, half and three quarters. Next to it: total tokens, active days, longest streak, recently earned, and what you are closest to unlocking next.
-- **Your year as a heatmap.** A midnight-enamel plate with one sunken dot per day, brighter the more you used. A day you used both tools is split down the middle, and days you unlocked a badge get a gold ring. Toggle each tool in the legend and step between years.
-- **[Traces, your yearbook](#traces).** Your rhythm through the year shapes a mountain landscape. Follow your badges through the night sky and open a keepsake journal on your desk.
+- **Your year as a heatmap.** A midnight-enamel plate with one sunken dot per day, brighter the more you used. A day you used both tools is split down the middle, and days you unlocked a badge get a gold ring. Choose a year and tools to preview [Traces](#traces) on the local wall.
 - **A yearly proof set.** Pull a drawer out from under the heatmap to find twelve 3D month medals. The rim metal compares the month with your busiest month of the year: bronze from a quarter, silver from half, gold from three quarters, pewter below that. Every day is a fired-enamel bead set in a metal ring. Click a medal and it flies out of the tray; drag it, flip it over for the laurel and the month, and it flies back when you close it.
 - **Things to share.** Export any badge or month medal as a 2048 px PNG (transparent or ink background), generate a poster of your whole wall, or put this year's heatmap and your badges on your GitHub profile.
-- **English and Chinese.** The badge wall follows your browser, with a switch in the top bar.
+- **English and Chinese.** The wall follows your browser language. You can switch languages in both the wall and the yearbook.
 
 ![The badge wall: completionist coin, profile and annual heatmap](assets/screenshot-wall.png)
 
@@ -72,10 +110,11 @@ Badges shown as `???` are hidden achievements. They reveal themselves when you e
 
 ## Quick start
 
-Requires **Node.js 22.15 or later** (it uses Node's built-in zstd and SQLite). Developed on macOS and tested on Linux in CI; Windows should work but hasn't been tried yet.
+Use **Node.js 22.15 or later**. CLI installation and commands are tested on macOS, Windows and Linux. On first use, `npx` may ask to download the package from npm.
 
 ```bash
 npx agent-badges                    # collect local stats and open your badge wall
+npx agent-badges@latest year 2026   # save and open your 2026 yearbook
 npx agent-badges collect            # collect only, print a summary in the terminal
 npx agent-badges collect --json     # the same summary as JSON
 npx agent-badges export ./my-wall   # a static page you can open offline (contains your stats, and your avatar if you opted in)
@@ -89,6 +128,8 @@ npx agent-badges avatar             # show your GitHub avatar on the share poste
 | `--brand claude-code\|codex` | Only one tool |
 | `--port <n>` | Local page port (default 4747; the next free one if taken) |
 | `--no-open` | Don't open the browser |
+| `--from-ledger` | Read saved ledgers only, without scanning logs (`year`) |
+| `--sample` | Use synthetic data only (`year`). Omit the year, `--brand` and `--from-ledger`. |
 | `--json` | Print the summary as JSON (`collect`) |
 | `--lang en\|zh` | Language of the summary, yearbook and profile image. The summary and yearbook follow your system by default. The image defaults to English. |
 | `--out <file>` | A new `.html` file for `year`, or the image path for `shelf` (the light version gets `-light`) |
@@ -98,43 +139,26 @@ npx agent-badges avatar             # show your GitHub avatar on the share poste
 
 | Environment variable | Default |
 | --- | --- |
-| `AGENT_BADGES_HOME` | `~/.agent-badges` (where the ledger and cache live) |
+| `AGENT_BADGES_HOME` | `~/.agent-badges` (ledgers, cache and yearbooks) |
 | `CLAUDE_CONFIG_DIR` | `~/.claude` |
 | `CODEX_HOME` | `~/.codex` |
 
 The first collection scans available session logs, which can take a while if you have gigabytes of Codex history. Later collections reuse cached counts for unchanged Codex files.
 
-## Traces
-
-[Open the 2026 sample](https://aryous.github.io/agent-badges/year.html?lang=en) or ask Claude Code or Codex with the plugin installed, “Make my 2026 yearbook.” You can also run this in a terminal.
-
-```bash
-npx agent-badges@latest year 2026
-```
-
-The plugin prefers an installed CLI that supports `year`. If you need a newer version, npm may prompt to download the package. “This year” means the current local year. To revisit 2026 later, ask for 2026 by name.
-
-```bash
-agent-badges year                                     # latest year with records
-agent-badges year 2025 --from-ledger                  # skip log scanning
-agent-badges year 2026 --brand codex                   # one tool only
-agent-badges year 2026 --out ./Traces.html --lang en  # new file, English
-agent-badges year --sample                             # synthetic 2026 sample
-```
-
-**On your local badge wall**, choose the year and tools on the heatmap and open **Traces**. Preview the same records without a new scan, then save the HTML if you like. Only the local wall offers this preview.
-
-The `year` command reads local records without updating your ledger, cache or badge progress. It stops if a source fails or there are no records for your year. You can select a working tool or use a saved ledger. Only `--sample` opens synthetic data, without reading your records. Older entries may show usage without enough detail to count conversations. A blank day can mean the record is missing.
-
-The scenes depend on your records. A bridge spans consecutive days of conversation. Each star in the Star Atlas marks one badge. In Confluence, river width follows the conversation total for each day and its three neighbors on either side. The ticks below show individual days. Gold threads connect dates with conversations in both tools.
-
-To share the landscape, select **Traces** on the opening page and save the print as a PNG. It contains only the artwork, title, and year.
-
-Keep the HTML file private. It opens offline and contains daily usage, badge dates and monthly summaries of activity by hour, planning and sub-agent calls. Nothing is uploaded. The CLI saves to `~/.agent-badges/yearbooks/` by default, or to `yearbooks/` under `AGENT_BADGES_HOME` if set. New copies get a number if the name is taken. With `--out`, choose an unused filename. Add `--no-open` to save without opening a browser.
-
 ## Use it in Claude Code and Codex
 
-With the skill installed, just ask in plain words: "check my badges", "what did I just unlock?", or "看看我的徽章". Your agent runs the CLI on your machine and tells you what's new, your totals, and which badges you're closest to.
+Once the plugin is installed, try “Make my 2026 yearbook,” “Open my 3D badge wall,” or “What did I unlock recently?” If you ask to put badges on your GitHub profile, your agent shows what would become public and waits for confirmation.
+
+<details>
+<summary><b>Ask your coding agent to install the skill</b></summary>
+
+```text
+Follow the README at https://github.com/Aryous/agent-badges to install the skills/badges skill for my current environment.
+Then use the skill to check my local badges. Tell me how many I've unlocked and which badge I'm closest to earning.
+If I need to start a new session to load the skill, tell me what to ask in that session.
+```
+
+</details>
 
 ```text
 > check my badges
@@ -178,7 +202,8 @@ The skill is a plain [Agent Skills](https://agentskills.io) folder, [`skills/bad
 ### What the skill does
 
 - **Calling it.** Just ask about your badges. To call it by hand, run `/agent-badges:badges` in Claude Code, or type `$` and pick `agent-badges:badges` in Codex (`$badges` if you installed only the skill).
-- **What it runs.** `npx -y agent-badges@latest collect --json`. It always uses the latest version on npm, so new badges arrive without reinstalling anything.
+- **Badge checks** run `npx -y agent-badges@latest collect --json` and update the local ledger.
+- **Yearbooks** use an installed CLI that supports `year`, falling back to `npx agent-badges@latest` if needed. Generating a book leaves your badge progress unchanged.
 - **Permissions.** The Claude Code skill pre-approves `collect`, which updates the local ledger, and the `publish` check without `--yes`. Generating a yearbook uses your usual command permissions. Publishing still requires confirmation. In Codex, the sandbox may request approval to download the npm package or write to `~/.agent-badges`.
 - **No guessing.** The agent only reports what the CLI prints and never makes up badges, dates or numbers. Opening the badge wall, making a profile image or exporting a page are offered, not done on its own, and it asks before committing or pushing your profile repository.
 
