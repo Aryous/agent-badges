@@ -32,7 +32,7 @@ export function track(t, points) {
   return v;
 }
 
-function inscription(date, lang) {
+function inscription(date, lang, fontFamily) {
   const surface = document.createElement('canvas');
   surface.width = surface.height = 1536;
   const c = surface.getContext('2d');
@@ -47,17 +47,19 @@ function inscription(date, lang) {
     c.letterSpacing = spacing + 'px';
     c.fillText(string, spacing / 2, y * 768, width * 768);
   }
-  row('CLAUDE CODE', -0.423, '500 52px Outfit', 12, 0.81);
+  // 中文沿用徽章墙的刻字字体。英数首选 Outfit，未加载时回退到同一组字体。
+  const latin = 'Outfit, ' + fontFamily;
+  row('CLAUDE CODE', -0.423, '500 52px ' + latin, 12, 0.81);
   const zh = lang === 'zh';
   row(
     zh ? '初次相遇' : 'First Session',
     -0.144,
-    zh ? '600 178px "Songti SC","STSong",serif' : '500 144px Outfit',
+    zh ? '600 178px ' + fontFamily : '500 144px ' + latin,
     zh ? 12 : -5,
     1.18
   );
-  row(zh ? 'FIRST SESSION' : 'ACHIEVEMENT', 0.092, '500 46px Outfit', 15, 0.94);
-  row(date.replaceAll('-', '.'), 0.407, '500 99px Outfit', 8, 0.95);
+  row(zh ? 'FIRST SESSION' : 'ACHIEVEMENT', 0.092, '500 46px ' + latin, 15, 0.94);
+  row(date.replaceAll('-', '.'), 0.407, '500 99px ' + latin, 8, 0.95);
   c.lineWidth = 2;
   c.strokeStyle = 'white';
   for (const d of [-1, 1]) {
@@ -220,13 +222,14 @@ function rendererFor(canvas) {
 }
 export function makeMint(canvas, config, brand, state, language, context) {
   const { scene, camera, renderer, fit } = context ?? rendererFor(canvas);
+  const engrave = lang => inscription(state.earnedAt, lang, brand.engraving.fontFamily);
   const clock = {
     uFill: { value: 1 },
     uCut: { value: 0 },
     uStrike: { value: 1 },
     uLight: { value: 0 },
     uIntro: { value: 0 },
-    uInk: { value: inscription(state.earnedAt, language) },
+    uInk: { value: engrave(language) },
   };
   const seal = die(logoBadge, logoBrand, LOGO_STATE);
   const medal = die(config, brand, state);
@@ -243,7 +246,7 @@ export function makeMint(canvas, config, brand, state, language, context) {
   };
   function translate(lang) {
     clock.uInk.value.dispose();
-    clock.uInk.value = inscription(state.earnedAt, lang);
+    clock.uInk.value = engrave(lang);
   }
   function draw(p, rx, ry, rz, light) {
     const opening = p < 0.087;

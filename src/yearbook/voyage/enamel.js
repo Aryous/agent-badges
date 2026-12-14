@@ -170,6 +170,7 @@ export function foil(canvas) {
     c.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);
     for (const {entry,x,y,roll=0,size,ay=0,ax=0} of [...poses].sort((a,b)=>a.z-b.z)) {
       if (!entry || !(size>0)) continue;
+      const font = entry.brand.engraving.fontFamily;
       c.save();
       c.translate(x,y);
       c.rotate(roll);
@@ -188,14 +189,14 @@ export function foil(canvas) {
           c.fillRect(-.8,58,1.6,i%6?10:19);
         }
         c.restore();
-        c.textAlign='center';c.fillStyle=metal;c.font='italic 30px Georgia,serif';
+        c.textAlign='center';c.fillStyle=metal;c.font='italic 30px '+font;
         c.fillText('Traces',0,10,102);
         c.restore();continue;
       }
       const name=entry.month ? entry.config.title : badgeTitle(entry.config,language(),entry.progress.tier);
       const date=entry.month ? entry.activeDays+(entry.activeDays===1?' DAY':' DAYS') : entry.date;
-      c.textAlign='center';c.fillStyle='#ffdfae';c.font='bold 24px serif';
-      c.fillText(name,0,0,146);c.font='17px monospace';c.fillText(date||'',0,32,130);
+      c.textAlign='center';c.fillStyle='#ffdfae';c.font='bold 24px '+font;
+      c.fillText(name,0,0,146);c.font='17px '+font;c.fillText(date||'',0,32,130);
       c.restore();
     }
   }
