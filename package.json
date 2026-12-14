@@ -12,6 +12,7 @@
     "dist/index.html",
     "dist/year.html",
     "src/data/yearbook.js",
+    "src/data/annual/",
     "src/cli/",
     "src/collect/",
     "src/share/",

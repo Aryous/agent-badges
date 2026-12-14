@@ -16,7 +16,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const root=document.body;
 document.documentElement.lang=t('zh-CN','en');
 async function begin(){
-  const book=await loadYear();
+  const book={...await loadYear()};
   const {memoryDay,memoryCaption,moments:story,works}=compose(book,en);
   const terrainData=terrain(book,daylight(book.hours));
   const dawn=landscape($('#dawn'),terrainData);

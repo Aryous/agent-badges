@@ -69,7 +69,7 @@ describe('长桥与蓝图的取材',()=>{
   });
 
   it('扇面只保留月度天数，不与分枝的调用次数混算',()=>{
-    const book=bind(period('2024-01-01',[1]));
+    const book={...bind(period('2024-01-01',[1]))};
     book.plans=[5,0,5,1,0,0,0,0,0,0,0,0];
     const fan=blueprintWork(book.plans);
     expect(fan.months.filter(m=>m.high).map(m=>m.month)).toEqual([1,3]);

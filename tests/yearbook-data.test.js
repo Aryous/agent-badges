@@ -112,7 +112,7 @@ describe('年度事实与取材边界', () => {
       },
     };
     const b = book(ledgers);
-    expect(Object.keys(b)).toEqual(['year', 'tools', 'hours', 'dispatches', 'plans']);
+    expect(Object.keys(b)).toEqual(['schemaVersion', 'year', 'cutoff', 'tools', 'hours', 'dispatches', 'plans', 'coverage']);
     expect(Object.keys(b.tools)).toEqual(['claude-code']);
     expect(b.tools['claude-code'].progress['model-collector']).toBeUndefined();
     expect(b.tools['claude-code'].progress['plan-mode']).toBeUndefined();

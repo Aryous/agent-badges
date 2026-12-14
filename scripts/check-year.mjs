@@ -33,7 +33,7 @@ function fixtures() {
     for (let day = 10; day <= 13; day++) {
       const date = `2025-0${month}-${day}`;
       days[date] = { humanTurns: 8, tokens: 500, hours, dispatches: month, prompt: secret };
-      paired[date] = { turns: 3, tokens: 500, hours: hours.map(n => n ? 3 : 0) };
+      paired[date] = { turns: 3, tokens: 500, dispatches: 0, hours: hours.map(n => n ? 3 : 0) };
     }
   }
   writeFileSync(join(root, 'claude-code.ledger.json'), JSON.stringify({ days }));
