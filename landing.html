@@ -28,6 +28,13 @@
         <path d="M4 15V5a2 2 0 0 1 2-2h10" />
       </symbol>
       <symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5L21 6" /></symbol>
+      <symbol id="terminal" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="16" rx="3" />
+        <path d="m6 9 3 3-3 3m6 0h5" />
+      </symbol>
+      <symbol id="plugin" viewBox="0 0 24 24">
+        <path d="M9 3H4a1 1 0 0 0-1 1v5a3 3 0 1 1 0 6v5a1 1 0 0 0 1 1h5a3 3 0 1 1 6 0h5a1 1 0 0 0 1-1v-5a3 3 0 1 1 0-6V4a1 1 0 0 0-1-1h-5a3 3 0 1 0-6 0Z" />
+      </symbol>
       <symbol id="gh" viewBox="0 0 24 24">
         <path
           fill="currentColor"
@@ -39,7 +46,9 @@
     <header>
       <button class="brand" data-go="0" aria-label="Agent Badges"><span class="mark"></span></button>
       <div class="tools">
-        <a href="./guide.html#year" data-year-guide data-t="yearbook"></a>
+        <a class="start" href="#cta">
+          <span data-t="start"></span><svg aria-hidden="true"><use href="#arrow" /></svg>
+        </a>
         <a href="https://github.com/Aryous/agent-badges" target="_blank" rel="noopener noreferrer" aria-label="GitHub"
           ><svg><use href="#gh" /></svg
         ></a>
@@ -96,17 +105,35 @@
           </button>
         </div>
       </section>
-      <section id="cta">
-        <canvas id="endprint" aria-hidden="true"></canvas><span class="mark"></span>
-        <h2 data-t="ctaTitle"></h2>
+      <section id="cta" tabindex="-1" aria-labelledby="cta-title">
+        <canvas id="endprint" aria-hidden="true"></canvas>
+        <span class="mark" aria-hidden="true"></span>
+        <h2 id="cta-title" data-t="ctaTitle"></h2>
         <p data-t="ctaText"></p>
-        <button class="command copy">
-          <code>npx agent-badges</code><svg><use href="#copy" /></svg>
-        </button>
-        <div class="resources">
-          <a href="./demo/" data-demo-link data-t="demo"></a>
-          <a href="./year.html" data-year-link data-t="traces"></a>
-          <a href="./guide.html#agent" data-guide-link data-t="guide"></a>
+        <div class="actions">
+          <button data-setup="plugin" aria-haspopup="dialog" aria-controls="setup">
+            <svg aria-hidden="true"><use href="#plugin" /></svg><span data-t="plugin"></span>
+          </button>
+          <button data-setup="terminal" aria-haspopup="dialog" aria-controls="setup">
+            <svg aria-hidden="true"><use href="#terminal" /></svg><span data-t="terminal"></span>
+          </button>
+        </div>
+        <div class="samples">
+          <a href="./demo/" data-demo-link>
+            <canvas class="sample-stars" aria-hidden="true"></canvas>
+            <span class="sample-medals" aria-hidden="true">
+              <img src="./lab-assets/mint/plates/codex-tool-birthday.webp" alt="" loading="lazy" />
+              <img src="./lab-assets/mint/plates/claude-code-marathon.webp" alt="" loading="lazy" />
+              <img src="./lab-assets/mint/plates/claude-code-first-session.webp" alt="" loading="lazy" />
+            </span>
+            <strong data-t="wall"></strong>
+            <span class="sample-open"><span data-t="demo"></span><svg aria-hidden="true"><use href="#arrow" /></svg></span>
+          </a>
+          <a href="./year.html" data-year-link>
+            <canvas aria-hidden="true"></canvas>
+            <strong data-t="yearbook"></strong>
+            <span class="sample-open"><span data-t="traces"></span><svg aria-hidden="true"><use href="#arrow" /></svg></span>
+          </a>
         </div>
         <div class="foot">
           <span>Agent Badges</span
@@ -116,6 +143,28 @@
         </div>
       </section>
     </main>
+    <dialog id="setup" aria-labelledby="setup-title">
+      <form method="dialog">
+        <button class="close" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19" /></svg></button>
+      </form>
+      <h2 id="setup-title"></h2>
+      <div class="instructions"></div>
+      <p class="next"></p>
+      <div class="setup-foot">
+        <a data-guide-link><span></span><svg aria-hidden="true"><use href="#arrow" /></svg></a>
+        <span role="status"></span>
+      </div>
+    </dialog>
+    <template id="instruction">
+      <section>
+        <h3></h3>
+        <p></p>
+        <div class="snippet">
+          <code></code>
+          <button class="copy"><svg aria-hidden="true"><use href="#copy" /></svg></button>
+        </div>
+      </section>
+    </template>
     <output role="status"></output>
     <script type="module" src="./lab-assets/mint/main.js"></script>
   </body>

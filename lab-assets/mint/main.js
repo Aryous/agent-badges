@@ -1,4 +1,6 @@
 import './mint.css';
+import { previewYear } from '../../src/site/invitation.js';
+import { installOptions } from './closing.js';
 import { lang as initialLang } from '../../src/viewer/i18n.js';
 import { flight } from './flight.js';
 import { BRANDS } from '../../src/brands/index.js';
@@ -16,13 +18,26 @@ const text = {
     more: '展开全部徽章',
     less: '收起',
     ctaTitle: '你的第一枚，会是哪天？',
-    ctaText: '用本机的 Claude Code 与 Codex 记录，生成你的徽章。',
-    demo: '示例收藏',
-    traces: '留痕 · 2026',
-    yearbook: '2026 年度画册',
-    guide: '插件安装',
+    ctaText: '用本机的 Claude Code 或 Codex 记录，\n生成你的徽章和年度画册。',
+    start: '开始使用',
+    plugin: '安装插件',
+    terminal: '终端命令',
+    wall: '徽章墙',
+    yearbook: '年度画册',
+    demo: '查看示例',
+    traces: '翻阅示例',
+    pluginGuide: '插件使用指南',
+    terminalGuide: '年册使用指南',
+    close: '关闭',
+    copy: '复制命令',
+    claudeHint: '在 Claude Code 会话中运行',
+    codexHint: '在终端运行',
+    afterInstall: '装好后，新开一个会话，说「看看我的徽章」或「生成我的 2026 年度报告」。',
+    wallHint: '在终端运行，打开你的本地徽章墙。',
+    yearHint: '将《留痕》保存为可离线翻阅的网页。',
+    requirements: '需要 Node.js 22.15 或更高版本。',
     replay: '重新铸造',
-    copied: '已复制 npx agent-badges',
+    copied: '命令已复制',
     unavailable: '请手动复制命令',
     fallback: '此浏览器无法使用 3D，当前展示静态徽章。',
   },
@@ -34,13 +49,26 @@ const text = {
     more: 'Show all badges',
     less: 'Show fewer',
     ctaTitle: 'When did you earn your first?',
-    ctaText: 'Turn your local Claude Code and Codex history into badges.',
-    demo: 'Sample collection',
-    traces: 'Traces · 2026',
-    yearbook: '2026 Yearbook',
-    guide: 'Plugin setup',
+    ctaText: 'Turn your local Claude Code or Codex history into badges and a yearbook.',
+    start: 'Get started',
+    plugin: 'Install plugin',
+    terminal: 'Terminal commands',
+    wall: 'Badge wall',
+    yearbook: 'Yearbook',
+    demo: 'View sample',
+    traces: 'Read sample',
+    pluginGuide: 'Plugin guide',
+    terminalGuide: 'Yearbook guide',
+    close: 'Close',
+    copy: 'Copy command',
+    claudeHint: 'Run in a Claude Code session',
+    codexHint: 'Run in a terminal',
+    afterInstall: 'Start a new session and ask “Show me my badges” or “Make my 2026 yearbook.”',
+    wallHint: 'Run in a terminal to open your local badge wall.',
+    yearHint: 'Save Traces as a standalone HTML file to read offline.',
+    requirements: 'Requires Node.js 22.15 or later.',
     replay: 'Mint again',
-    copied: 'Copied npx agent-badges',
+    copied: 'Command copied',
     unavailable: 'Select the command to copy',
     fallback: '3D is unavailable. Showing a still preview.',
   },
@@ -117,9 +145,7 @@ function translate() {
   $('#lang').textContent = lang === 'zh' ? 'EN' : '中文';
   $('[data-demo-link]').href = import.meta.env.DEV ? `./?source=mock&lang=${lang}` : `${siteBase}demo/?lang=${lang}`;
   $('[data-year-link]').href = `${siteBase}year.html?lang=${lang}`;
-  $('[data-year-guide]').href = `${siteBase}guide.html?lang=${lang}#year`;
-  $('[data-guide-link]').href = `${siteBase}guide.html?lang=${lang}#agent`;
-  $$('[data-t]').forEach((el) => (el.innerHTML = words()[el.dataset.t]));
+  $$('[data-t]').forEach((el) => (el.textContent = words()[el.dataset.t]));
   describeBadge();
   mint?.translate(lang);
   parade?.translate();
@@ -157,6 +183,7 @@ function paint() {
   const dark = q > 0.092 && scrollY < end + measured.height - measured.head * 0.5;
   pin.classList.toggle('dark', dark);
   header.classList.toggle('dark', dark);
+  header.classList.toggle('at-cta', scrollY >= end + measured.height - measured.head);
   const heading = 1 - phase(q, 0.004, 0.081);
   op(hero, heading);
   transform(hero, 'translateY(' + (mobile ? 0 : -50) + '%) translateY(' + pixels((heading - 1) * h * 0.072) + ')');
@@ -343,6 +370,8 @@ function go(point) {
 }
 
 translate();
+previewYear($('[data-year-link] canvas'));
+stardust($('.sample-stars'), 540, 204);
 await document.fonts.ready;
 paperGrain();
 size = Math.round(Math.min(innerWidth, innerHeight) * 0.85);
@@ -429,7 +458,10 @@ watch.onlostpointercapture = (e) => {
   drag = null;
   request();
 };
-for (const b of $$('[data-go]')) b.onclick = () => go(+b.dataset.go);
+for (const b of $$('[data-go]')) b.onclick = () => {
+  if (location.hash === '#cta' && location.protocol !== 'file:') history.replaceState(history.state, '', location.pathname + location.search);
+  go(+b.dataset.go);
+};
 $('#lang').onclick = () => {
   lang = lang === 'zh' ? 'en' : 'zh';
   if (location.protocol !== 'file:') {
@@ -440,33 +472,5 @@ $('#lang').onclick = () => {
   translate();
   layout();
 };
-for (const el of $$('.copy')) {
-  el.onclick = async () => {
-    let done = false;
-    try {
-      await navigator.clipboard.writeText('npx agent-badges');
-      done = true;
-    } catch {
-      const a = document.createElement('textarea');
-      a.value = 'npx agent-badges';
-      a.style = 'position:fixed;top:0;left:-99vw';
-      document.body.append(a);
-      a.select();
-      try {
-        done = document.execCommand('copy');
-      } finally {
-        a.remove();
-      }
-    }
-    say(done ? words().copied : words().unavailable);
-    if (done) {
-      el.classList.add('ok');
-      el.querySelector('use').setAttribute('href', '#check');
-      setTimeout(() => {
-        el.classList.remove('ok');
-        el.querySelector('use').setAttribute('href', '#copy');
-      }, 1800);
-    }
-  };
-}
+installOptions(siteBase, () => lang, words);
 window.mintReady = true;

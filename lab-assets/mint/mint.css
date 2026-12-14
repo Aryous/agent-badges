@@ -150,11 +150,6 @@ header.dark .mark:before {
   width: 21px;
   height: 21px;
 }
-#cta .command {
-  border-radius: 40px;
-  background: var(--ink);
-  color: #fffefa;
-}
 #story {
   height: 942svh;
   position: relative;
@@ -402,89 +397,6 @@ h1 {
   letter-spacing: -0.015em;
   margin: clamp(21px, 4.3svh, 50px) 0 12px;
 }
-#cta p {
-  font-size: clamp(15px, 1.16vw, 21px);
-  line-height: 1.72;
-  opacity: 0.71;
-}
-.command {
-  height: clamp(46px, 6.2svh, 58px);
-  border-radius: 45px;
-  padding: 0 24px;
-  font-size: 15px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.command {
-  border: 1px solid #18284140;
-  gap: 17px;
-  padding: 0 20px;
-  background: #fff5;
-}
-code {
-  font: 400 13px/1.3 var(--mono);
-}
-.copy svg {
-  width: 17px;
-}
-.copy.ok svg {
-  color: #56b580;
-}
-#cta h2 {
-  font-weight: 500;
-  letter-spacing: -0.055em;
-  line-height: 1.12;
-}
-#cta h2 {
-  font-size: clamp(32px, 5vw, 90px);
-  margin-bottom: 15px;
-}
-#cta {
-  position: relative;
-  isolation: isolate;
-  background: var(--paper);
-  min-height: 75svh;
-  display: flex;
-  justify-content: center;
-  flex-direction: column;
-  align-items: center;
-  padding: 10svh 20px 14svh;
-  text-align: center;
-}
-#endprint {
-  z-index: -1;
-  opacity: 0.65;
-}
-#cta .mark {
-  width: 54px;
-  height: 54px;
-  margin-bottom: 30px;
-}
-#cta .command {
-  margin-top: 32px;
-}
-.resources {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 12px;
-  font-size: 14px;
-  color: #404957;
-}
-.resources a + a::before {
-  margin-right: clamp(6px, 2vw, 14px);
-  content: '';
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #ac8754;
-}
-@media (max-width: 470px) {
-  .resources { gap: 2vw; font-size: clamp(11px, 3.1vw, 14px); }
-}
-.resources a {
-  min-height: 44px;
-}
 .foot {
   position: absolute;
   bottom: 28px;
@@ -511,26 +423,13 @@ output:empty {
 }
 @media (hover: hover) {
   .tools a:hover,
-  .resources a:hover,
   .foot button:hover {
     opacity: 0.55;
-  }
-  #cta .command:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 6px 20px #0002;
   }
 }
 @media (max-width: 1050px) {
   :root {
     --inset: 6vw;
-  }
-  .command {
-    padding: 0 16px;
-    gap: 9px;
-    font-size: 14px;
-  }
-  .copy code {
-    font-size: 12px;
   }
 }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
@@ -568,25 +467,6 @@ output:empty {
     font-size: min(5.5vw, 2.9svh);
     margin: 1.9svh 0 0.75svh;
   }
-  .command {
-    height: 43px;
-    gap: 8px;
-    font-size: 13px;
-  }
-  .command {
-    padding: 0 12px;
-  }
-  .command svg {
-    width: 15px;
-  }
-  .copy code {
-    font-size: 11px;
-  }
-  #cta p {
-    font-size: 14px;
-    margin: 0 auto;
-    max-width: 23em;
-  }
 }
 @media (max-height: 535px) and (orientation: landscape) {
   :root {
@@ -604,11 +484,6 @@ output:empty {
   }
   h1 br {
     display: none;
-  }
-  .command {
-    height: 34px;
-    font-size: 11px;
-    padding: 0 8px;
   }
   #hero h2 {
     font-size: min(18px, 3vw);
@@ -630,14 +505,6 @@ html[lang='en'] #hero h2 {
   #hero h2 {
     margin-top: 1.1svh;
     font-size: 2.85svh;
-  }
-  .command {
-    height: 37px;
-  }
-}
-@media (max-width: 374px) {
-  .command {
-    padding: 0 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -15,6 +15,8 @@ import { createBadgeRenderer } from '../viewer/badge-renderer.js';
 import { createHeatmap, markersFrom } from '../viewer/heatmap.js';
 import { LOGO_STATE, logoBadge, logoBrand } from '../project/logo.js';
 import STRINGS from './strings.js';
+import { commands } from './commands.js';
+import { previewYear } from './invitation.js';
 
 addStrings(STRINGS);
 const $ = (s) => document.querySelector(s);
@@ -37,22 +39,19 @@ function setupText() {
   $('.site-logo').href = `./?lang=${lang}`;
   const invite = $('[data-year-link]');
   invite.href = './year.html?lang=' + lang;
-  const observer = new IntersectionObserver(async (entries) => {
-    if (!entries.some((e) => e.isIntersecting)) return;
-    observer.disconnect();
-    const { drawSample } = await import('./year-cover.js');
-    await drawSample(invite.querySelector('canvas'));
-  }, { rootMargin: '150px' });
-  observer.observe(invite);
+  previewYear(invite.querySelector('canvas'));
   const sw = $('[data-lang-switch]');
   const other = lang === 'zh' ? 'en' : 'zh';
   sw.href = `?lang=${other}${['#agent', '#year'].includes(location.hash) ? location.hash : ''}`;
   sw.textContent = other === 'zh' ? '中文' : 'EN';
-  // 复制按钮：data-copy 有值就复制它，没有就复制首屏命令
-  document.querySelectorAll('[data-copy]').forEach((btn) => {
+  document.querySelectorAll('[data-command]').forEach((code) => {
+    const command = commands[code.dataset.command];
+    code.textContent = command;
+    const btn = code.closest('.cmd, .snippet').querySelector('[data-copy]');
+    btn.dataset.copy = command;
     btn.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(btn.dataset.copy || 'npx agent-badges');
+        await navigator.clipboard.writeText(command);
         btn.textContent = t('hero.copied');
         setTimeout(() => (btn.textContent = t('hero.copy')), 1600);
       } catch {
