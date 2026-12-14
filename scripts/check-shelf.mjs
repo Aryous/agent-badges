@@ -35,6 +35,7 @@ const check = (name, ok, detail = '') => {
 };
 
 const browser = await launchChrome();
+const renderTimeout = process.env.CI || process.env.CHROME_GL === 'software' ? 180000 : 60000;
 
 /** 运行一条命令，等它打印本地网址，用浏览器打开（代替用户的浏览器），等命令退出。 */
 async function runWithBrowser(args, { hidden = false } = {}) {
@@ -42,13 +43,16 @@ async function runWithBrowser(args, { hidden = false } = {}) {
   let stdout = '';
   cli.stdout.on('data', (d) => (stdout += d));
   cli.stderr.on('data', (d) => (stdout += d));
-  // 卡住时别让检查本身一直挂着：60 秒没退出就算失败
+  // 软件显卡留足三维缩略图的绘制时间。命令正常退出时立即清除定时器。
   const exited = new Promise((r) => {
-    cli.on('exit', r);
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       cli.kill();
       r('timeout');
-    }, 60000);
+    }, renderTimeout);
+    cli.once('exit', code => {
+      clearTimeout(timer);
+      r(code);
+    });
   });
   const url = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`命令没有打印网址：\n${stdout}`)), 60000);
@@ -71,7 +75,7 @@ async function runWithBrowser(args, { hidden = false } = {}) {
       window.requestAnimationFrame = () => 0;
     });
   }
-  await page.goto(url);
+  await page.goto(url, { timeout: renderTimeout });
   const code = await exited;
   await page.waitForFunction(() => /\.png/.test(document.querySelector('[data-shelf-status]')?.textContent ?? ''), null, { timeout: 10000 }).catch(() => {});
   const status = await page.locator('[data-shelf-status]').textContent();
@@ -128,8 +132,8 @@ async function runWithBrowser(args, { hidden = false } = {}) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('file://' + join(repo, 'index.html') + '?lang=en');
-  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 60000 });
+  await page.goto('file://' + join(repo, 'index.html') + '?lang=en', { timeout: renderTimeout });
+  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: renderTimeout });
   const seen = await page.evaluate(() => ({
     source: document.querySelector('[data-source]').textContent,
     home: document.querySelector('[data-source] a')?.href,

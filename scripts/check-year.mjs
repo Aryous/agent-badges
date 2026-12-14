@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { launchYearBrowser, packageRoot, yearBin } from './year-browser.mjs';
+import { launchYearBrowser, packageRoot, readerTimeout, yearBin } from './year-browser.mjs';
 
 if (!existsSync(join(packageRoot, 'dist/year.html'))) throw new Error('缺少年册模板，请检查安装包或运行 npm run build');
 const root = mkdtempSync(join(tmpdir(), 'traces-'));
@@ -46,6 +46,7 @@ async function openBook(url, phone = false) {
     viewport: phone ? { width: 375, height: 812 } : { width: 1366, height: 850 },
     isMobile: phone && process.env.TRACES_BROWSER !== 'firefox', hasTouch: phone, offline: true, reducedMotion: 'reduce',
   });
+  page.setDefaultTimeout(readerTimeout);
   page.on('pageerror', (e) => failures.push(e.message));
   page.on('console', (msg) => { if (msg.type() === 'error') failures.push(msg.text()); });
   page.on('request', (request) => {
@@ -58,6 +59,7 @@ async function openBook(url, phone = false) {
       return /webgl/.test(type) ? null : get.call(this, type, ...args);
     };
   });
+  console.log('打开年册', phone ? '触屏二维' : '桌面', decodeURIComponent(new URL(url).pathname.split('/').pop()));
   await page.goto(url);
   await page.waitForSelector('body[data-ready="true"]');
   assert(await page.evaluate(() => performance.getEntriesByName('traces:landscape').length === 1), '首幅山川未就绪');

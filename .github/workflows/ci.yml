@@ -121,6 +121,10 @@ jobs:
   browser:
     # 页面层的冒烟检查：示例数据、软件渲染。像素级的视觉回归依赖真实显卡，只在本机运行（scripts/visual.mjs）
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [wall, shelf, site]
     # 软件渲染一帧一两秒，检查要跑十几分钟；卡死时不必等到默认的 6 小时
     timeout-minutes: 45
     steps:
@@ -130,13 +134,20 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - if: matrix.suite == 'shelf'
+        run: npm run build
       - name: check:browser
+        if: matrix.suite == 'wall'
         run: |
           node_modules/.bin/vite --port 5199 --strictPort &
+          server=$!
+          trap 'kill "$server" || true' EXIT
           for i in $(seq 1 60); do curl -sf http://localhost:5199/ > /dev/null && break; sleep 1; done
           curl -sf http://localhost:5199/ > /dev/null || { echo "vite did not start"; exit 1; }
           npm run check:browser
-      - run: npm run check:shelf
-      - run: npm run build:site
-      - run: npm run check:site
+      - if: matrix.suite == 'shelf'
+        run: npm run check:shelf
+      - if: matrix.suite == 'site'
+        run: npm run build:site
+      - if: matrix.suite == 'site'
+        run: npm run check:site

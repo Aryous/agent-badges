@@ -6,6 +6,23 @@ import { completionistItem, createCompletionistCoin } from '../viewer/completion
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+export function canPreviewYear(ctx) {
+  return ctx.localData && !ctx.PUBLIC && !ctx.task && !ctx.params.has('preview') && Boolean(window.__TRACES_SESSION__);
+}
+
+// 热力图与年册都可独立于三维舞台使用。没有查看器时不挂可点击的徽章标记。
+export function mountCalendar(ctx, { heatSeries, markers }) {
+  const heatmap = createHeatmap({
+    root: ctx.$('#heat-slot'),
+    series: heatSeries,
+    markers,
+    onMarker: markers && ((m) => ctx.emit('open', ctx.items.find((it) => it.config.id === m.id))),
+    reducedMotion,
+  });
+  if (canPreviewYear(ctx)) mountTraces(heatmap);
+  return heatmap;
+}
+
 /**
  * 档案卡 + 热力图。点击徽章、解锁标记、分享和主页图按钮都通过事件交给对应面板。
  * 全解锁徽章在这里挂上：它自带舞台，不等缩略图；但不挤在首屏的同步流程里，等陈列墙挂好、浏览器空闲时再组装，
@@ -38,14 +55,7 @@ export function mount(ctx, { heatSeries, markers, currentDaily, medals }) {
   if (coinItem) coinItem.tile = profile.coinEl;
   // 单枚查看挡住了概览区：铸币先停下，完全关上后再接着画
   ctx.on('inspecting', (open) => (open ? profile.pauseCoin() : profile.resumeCoin()));
-  const heatmap = createHeatmap({
-    root: $('#heat-slot'),
-    series: heatSeries,
-    markers,
-    onMarker: (m) => ctx.emit('open', items.find((it) => it.config.id === m.id)),
-    reducedMotion,
-  });
-  if (ctx.localData && !PUBLIC && !ctx.task && !ctx.params.has('preview')) mountTraces(heatmap);
+  const heatmap = mountCalendar(ctx, { heatSeries, markers });
   // 年度铸币套装藏在热力图板子下面（落地页不挂）
   const proofSet = createProofSet({ heatmap, palette: ctx.brand.palette, reducedMotion, art: medals ?? null, onOpen: medals?.open ?? null });
   return { profile, heatmap, coinItem, proofSet };

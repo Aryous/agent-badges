@@ -25,7 +25,8 @@ async function main() {
   applyStatic();
   const topbar = mountTopbar(ctx);
   mountColophon(ctx);
-  if (!supportsWebGL()) {
+  const webgl = supportsWebGL();
+  if (!webgl && !overview.canPreviewYear(ctx)) {
     fatal(t('app.noWebGL'));
     return;
   }
@@ -33,6 +34,15 @@ async function main() {
   const data = await loadAll(ctx);
   if (data.notices.length) showNotice(data.notices.join('\n'));
   topbar.showSource();
+  if (!webgl) {
+    // 本机墙仍可切换工具、年份和语言，直接从热力图打开二维年册。
+    ctx.$('.wall-bar').hidden = true;
+    const empty = ctx.$('[data-wall-empty]');
+    empty.textContent = t('app.noWebGL');
+    empty.hidden = false;
+    overview.mountCalendar(ctx, { heatSeries: data.heatSeries });
+    return;
+  }
   createItems(ctx, data.valid, data.progress);
 
   // 海报要等缩略图：先建好这个承诺交给海报，真正开始渲染放在所有面板挂好之后

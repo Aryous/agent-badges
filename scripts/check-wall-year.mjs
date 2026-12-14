@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { launchYearBrowser, yearBin as bin } from './year-browser.mjs';
+import { launchYearBrowser, readerTimeout, yearBin as bin } from './year-browser.mjs';
 import { personalDataIn } from './demo-guard.mjs';
 
 const root = mkdtempSync(join(tmpdir(), 'traces-wall-'));
@@ -50,7 +50,7 @@ try {
   writeFileSync(log,'');
   browser=await launchYearBrowser();
   const context=await browser.newContext({reducedMotion:'reduce',viewport:{width:1366,height:850}});
-  context.setDefaultTimeout(60000);
+  context.setDefaultTimeout(readerTimeout);
   const origin=new URL(url).origin;
   await context.route('**/*',route=>{
     const href=route.request().url();
@@ -59,6 +59,27 @@ try {
     return route.abort();
   });
   context.on('weberror',issue=>errors.push(issue.error().message));
+  // 仅屏蔽此页的三维上下文。正常墙页和后面打开的年册仍按浏览器实际能力渲染。
+  const flat=await context.newPage();
+  await flat.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return /webgl/.test(type)?null:get.call(this,type,...args);
+    };
+  });
+  await flat.goto(url);
+  await flat.waitForSelector('.heat-traces');
+  assert(await flat.isHidden('.wall-bar') && await flat.isVisible('[data-wall-empty]'));
+  await flat.click('.heat-step[data-d="-1"]');
+  await flat.click('[data-legend] [data-id="claude-code"]');
+  assert.match(await flat.getAttribute('.heat-traces','aria-label'),/2023/);
+  assert.equal(await flat.locator('.heat-year').textContent(),'2023');
+  const [preview]=await Promise.all([flat.waitForEvent('popup'),flat.click('.heat-traces')]);
+  await preview.waitForSelector('body[data-ready="true"]');
+  assert.deepEqual(await preview.evaluate(()=>Object.keys(window.__TRACES__.book.tools)),['codex']);
+  await preview.close();
+  await flat.close();
+  console.log('PASS 无 WebGL 的本机墙仍可换年并预览年册');
   const page=await context.newPage();
   await page.goto(url);
   await page.waitForSelector('.heat-traces');
@@ -109,6 +130,7 @@ try {
   assert.deepEqual(errors,[]);
   console.log('PASS 本机热力图切年和筛选、同一快照、关闭服务和墙页、离线切换语言、保存、与 CLI 逐字节核对、离线重开');
 } finally {
+  if(errors.length)console.error(errors);
   if(child && child.exitCode===null&&!child.killed)child.kill();
   await browser?.close();
   rmSync(root,{recursive:true,force:true});
