@@ -76,6 +76,8 @@ export function gallery(book,works,seed) {
     const work=works[k],progress=u-k;
     el.hidden=false;
     resize();
+    const neighbor=progress<.5?k-1:k+1;
+    for(const i of plates.keys())if(i!==k&&i!==neighbor)release(i);
     if(k!==index||!sheet){
       index=k;point=null;tapped=-10;
       el.dataset.kind=work.kind;
@@ -90,8 +92,6 @@ export function gallery(book,works,seed) {
     const closing=!still&&work.kind==='constellations'&&k===works.length-1&&progress>.67;
     const amount=phase(progress,0,.21)*(1-phase(progress,closing?.67:.8,closing?.96:1));
     // 交界处版画交叠，文字先退后进，避免停在一张全黑的空页上。
-    const neighbor=progress<.5?k-1:k+1;
-    for(const i of plates.keys())if(i!==k&&i!==neighbor)release(i);
     el.style.opacity=closing?1-phase(progress,.94,1):Math.min(1,u*5,(works.length-u)*5);
 
     const opacity=phase(amount,.45,.98);

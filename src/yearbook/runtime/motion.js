@@ -18,12 +18,14 @@ export function motionControl(button, t, signal, change) {
 
 // 连续慢帧才降低星环的像素密度，避免一次预热或前后台切换造成误判。
 export function frameBudget() {
-  let slow=0, reduced=false;
+  let slow=0, stalled=0, reduced=false;
   return {
     sample(dt){
       if(reduced)return false;
       slow=dt>34&&dt<250?slow+1:0;
-      if(slow<12)return false;
+      // 软件渲染可能连续几帧都超过 250 毫秒。单次恢复前台的长间隔仍然忽略。
+      stalled=dt>=250?stalled+1:0;
+      if(slow<12&&stalled<3)return false;
       reduced=true;
       return true;
     },

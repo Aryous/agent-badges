@@ -60,16 +60,42 @@ describe('活动快照', () => {
     expect(filesAt(home)).toEqual(before);
   });
 
+  it('归档与普通目录中的同一会话只计一次，后续独立会话仍可相加', async () => {
+    const archive = join(env.CODEX_HOME, 'archived_sessions');
+    mkdirSync(archive);
+    const spawn = { type: 'response_item', timestamp, payload: { type: 'function_call', name: 'spawn_agent', arguments: secret } };
+    const content = rows(meta, task, spawn, usage);
+    writeFileSync(join(cx, 'rollout-a.jsonl'), content);
+    writeFileSync(join(archive, 'rollout-archive.jsonl.zst'), zstdCompressSync(Buffer.from(content)));
+    const cold = await readSnapshot({ env });
+    expect(cold.ledgers.codex.days[date]).toMatchObject({ turns: 1, tokens: 100, dispatches: 1 });
+    commitSnapshot(cold);
+    expect(JSON.stringify(filesAt(home))).not.toContain(secret);
+    const hot = await readSnapshot({ env });
+    expect(hot.ledgers).toEqual(cold.ledgers);
+    const independent = { ...usage, payload: { ...usage.payload, response_id: 'other' } };
+    writeFileSync(join(cx, 'rollout-b.jsonl'), rows(meta, task, spawn, independent));
+    expect((await readSnapshot({ env })).ledgers.codex.days[date]).toMatchObject({ turns: 2, tokens: 200, dispatches: 2 });
+  });
+
+  it('较少的会话记录不能抹掉已清理的用量', async () => {
+    mkdirSync(home);
+    writeFileSync(join(cx, 'rollout-part.jsonl'), rows(meta, task, usage));
+    const old = { turns: 3, tokens: 720 };
+    writeFileSync(join(home, 'codex.ledger.json'), JSON.stringify({ days: { [date]: old } }));
+    expect((await readSnapshot({ env })).ledgers.codex.days[date]).toMatchObject(old);
+  });
+
   it('在归档中先看到次日的分叉副本，也只把用量保留在真正发生的一天', async () => {
     mkdirSync(home);
     const earlier = '2025-12-30';
     const original = { ...usage, timestamp: new Date(earlier + 'T11:00:00').toISOString() };
     writeFileSync(join(cx, 'rollout-a.jsonl'), rows(usage));
     writeFileSync(join(cx, 'rollout-b.jsonl'), rows(original));
-    writeFileSync(join(home, 'codex.ledger.json'), JSON.stringify({ days: { [date]: { tokens: 100 } } }));
+    writeFileSync(join(home, 'codex.ledger.json'), JSON.stringify({ days: { [date]: { turns: 2, tokens: 100 } } }));
     const snapshot = await readSnapshot({ env });
     expect(snapshot.ledgers.codex.days[earlier].tokens).toBe(100);
-    expect(snapshot.ledgers.codex.days[date].tokens).toBe(0);
+    expect(snapshot.ledgers.codex.days[date]).toMatchObject({ turns: 2, tokens: 0 });
   });
 
   it('账本快照跳过损坏的压缩文件；读取失败与未安装两种结果不同', async () => {

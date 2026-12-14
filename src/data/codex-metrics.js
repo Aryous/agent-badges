@@ -173,8 +173,10 @@ export function aggregateDays(sessions, threads, { streamsOut = null, segsOut = 
     const sorted = facts.filter((f) => f && f.ts !== null).sort((a, b) => a.ts - b.ts);
     const origin = sorted.find((f) => f.kind === 'session')?.origin ?? 'other';
     const human = USER_ORIGINS.has(origin);
-    // 新版每次响应都有 token_usage_record，同时也有 token_count；有前者时不再看后者，避免重复计
-    const hasRecords = sorted.some((f) => f.kind === 'usage');
+    // 旧会话可以在升级后继续写入。首个新版用量日之前保留旧播报；
+    // 切换当天及以后只信响应记录，避免新旧双播，跨午夜的重播也不再计入。
+    const firstRecord = sorted.find((f) => f.kind === 'usage');
+    const switchDay = firstRecord && localDate(firstRecord.ts);
     let lastTotal = null;
     let last = null;
     let activeMs = 0;
@@ -199,7 +201,7 @@ export function aggregateDays(sessions, threads, { streamsOut = null, segsOut = 
         if (streamsOut && f.id) streamsOut.push([f.id, localDate(f.ts), f.tokens]);
         else d.tokens += f.tokens;
       }
-      if (f.kind === 'usage-stream' && !hasRecords && f.total !== lastTotal) {
+      if (f.kind === 'usage-stream' && (!switchDay || localDate(f.ts) < switchDay) && f.total !== lastTotal) {
         lastTotal = f.total;
         if (streamsOut) streamsOut.push([f.key, localDate(f.ts), f.tokens]);
         else if (!seenStreams.has(f.key)) {
@@ -293,9 +295,10 @@ export function mergeLedger(ledger, freshDays, usageDates = new Set()) {
     const merged = { ...d };
     // 按来源成组选择，不跨快照累加。完整重扫的 Token 即使变少也应采用（如修正过重复计数）。
     if (old.turns > d.turns) {
-      for (const key of ['turns', 'hours', 'tokens', 'longestSessionMin', 'activeMin', 'maxParallel']) {
+      for (const key of ['turns', 'hours', 'longestSessionMin', 'activeMin', 'maxParallel']) {
         if (old[key] !== undefined) merged[key] = old[key];
       }
+      if (d.tokens && old.tokens > d.tokens) merged.tokens = old.tokens;
     }
     // 已经看到用量记录但跨文件去重后为零，旧账本中的重复副本不能再被补回来。
     if (!d.tokens && old.tokens && !usageDates.has(date)) merged.tokens = old.tokens;

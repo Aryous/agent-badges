@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dataHome } from '../../collect/common.js';
 import { buildYearbook } from '../../data/yearbook.js';
-import { YEAR_SAMPLE } from '../args.js';
+import { YEAR_SAMPLE, yearReadError } from '../args.js';
 import { lang, t } from '../i18n.js';
 import { YEAR } from '../paths.js';
 import { openBrowser } from '../server.js';
@@ -18,10 +18,7 @@ async function personalBook(opts) {
   });
   for (const { brandId, error } of results) {
     // 原始文件错误可能含有个人路径或 JSON 内容，只输出来源和恢复方式。
-    if (error) throw new Error(t(
-      `${brandId} 读取失败，未生成年册。请检查本机记录，或用 --brand 选择可用工具、--from-ledger 仅读账本。`,
-      `${brandId} could not be read. No yearbook was saved. Check local records, select an available tool with --brand or read saved records with --from-ledger.`,
-    ));
+    if (error) throw new Error(yearReadError(brandId));
   }
   const book = buildYearbook(ledgers, opts.year, asOf);
   if (!book) {

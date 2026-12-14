@@ -5,6 +5,10 @@ import { t } from './i18n.js';
 
 export const LANGS = ['en', 'zh'];
 export const YEAR_SAMPLE = 'npx agent-badges year --sample';
+export const yearReadError = brandId => t(
+  `${brandId} 读取失败，未生成年册。请检查本机记录，或用 --brand 选择可用工具、--from-ledger 仅读账本。`,
+  `${brandId} could not be read. No yearbook was saved. Check local records, select an available tool with --brand or read saved records with --from-ledger.`,
+);
 
 export const HELP = t(
   `agent-badges ${pkg.version} —— 把你的 AI 编程记录变成 3D 成就徽章

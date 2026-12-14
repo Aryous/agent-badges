@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { launchChrome } from './browser.mjs';
+import { launchYearBrowser } from './year-browser.mjs';
 
 if (!existsSync('dist/year.html')) throw new Error('先运行 npm run build');
 const root = mkdtempSync(join(tmpdir(), 'traces-'));
@@ -26,6 +26,7 @@ function fixtures() {
   // 2024 只有闰日的历史用量。2025 的两条曲线从夜晚移到早晨，并有两种工具同日使用。
   // 将初次相遇和周年章都落在更早的年份，验证当年无新章时会跳过收藏盒。
   const days = { '2022-05-10': { tokens: 1 }, '2024-02-29': { tokens: 123, source: 'stats' } };
+  for (const n of [10, 12, 14, 17]) days['2023-02-' + n] = { tokens: 11 * n, source: 'stats' };
   const paired = {};
   for (const month of [1, 3, 7, 8]) {
     const hours = Array(24).fill(0);
@@ -43,7 +44,7 @@ function fixtures() {
 async function openBook(url, phone = false) {
   const page = await browser.newPage({
     viewport: phone ? { width: 375, height: 812 } : { width: 1366, height: 850 },
-    isMobile: phone, hasTouch: phone, offline: true, reducedMotion: 'reduce',
+    isMobile: phone && process.env.TRACES_BROWSER !== 'firefox', hasTouch: phone, offline: true, reducedMotion: 'reduce',
   });
   page.on('pageerror', (e) => failures.push(e.message));
   page.on('console', (msg) => { if (msg.type() === 'error') failures.push(msg.text()); });
@@ -211,6 +212,19 @@ async function sample() {
   console.log('PASS 离线示例与风景图下载');
 }
 
+async function sparse() {
+  const page = await openBook(generate('短篇', '2023', '--from-ledger', '--lang', 'zh'), true);
+  await page.tap('#down');
+  await page.waitForSelector('#objects.live');
+  for (let i = 0; i < 6 && !await page.isVisible('#mirror'); i++) await advance(page);
+  assert.equal(await page.getAttribute('#mirror', 'data-kind'), 'tide');
+  assert.match(await page.locator('#mirror canvas').getAttribute('aria-label'), /每日用量/);
+  await advance(page);
+  assert(await page.locator('#yearCoin').evaluate(c => Number(c.style.opacity) > 0));
+  await page.close();
+  console.log('PASS 四天用量的短篇只绘制潮汐，随后进入铸币');
+}
+
 async function story() {
   const page = await openBook(generate('镜映', '--sample', '--lang', 'zh'), true);
   await page.click('#down');
@@ -234,9 +248,10 @@ async function story() {
 
 try {
   fixtures();
-  browser = await launchChrome();
+  browser = await launchYearBrowser();
   await desktop();
   await phone();
+  await sparse();
   await sample();
   await story();
   assert.deepEqual(failures, []);

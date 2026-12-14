@@ -10,7 +10,8 @@ import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { createZstdDecompress } from 'node:zlib';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { createHash } from 'node:crypto';
 import badges from '../brands/codex/index.js';
 import { addDaysInto, aggregateDays, applyCodexSegments, applyStreams, computeProgress, extractRolloutFacts, extractThreadFacts, mergeLedger } from '../data/codex-metrics.js';
 import { localDate } from '../data/metrics-common.js';
@@ -54,6 +55,8 @@ const wanted = (line) => {
 // 逐块解压，以行尾为界。遇到长命令输出时只读行首就能丢弃其余内容。
 async function factsOf(file) {
   const facts = [];
+  const fingerprint = createHash('sha256');
+  let identified = false;
   const transforms = file.endsWith('.zst') ? [createZstdDecompress()] : [];
   function parse(line) {
     if (!wanted(line)) return;
@@ -65,7 +68,12 @@ async function factsOf(file) {
       return;
     }
     const fact = extractRolloutFacts(record, { hash });
-    if (fact) facts.push(fact);
+    if (fact) {
+      facts.push(fact);
+      // 仅用白名单事实建立副本指纹，不哈希整行原文。响应指纹能识别改名后的副本。
+      if (fact.kind === 'usage' && fact.id) identified = true;
+      fingerprint.update(JSON.stringify(fact));
+    }
   }
   await pipeline(createReadStream(file), ...transforms, async (input) => {
     input.setEncoding('utf8');
@@ -89,7 +97,9 @@ async function factsOf(file) {
     }
     if (line) parse(line);
   });
-  return facts;
+  // 旧会话没有响应编号时还要求原文件名相同，避免误合并同时启动的不同会话。
+  if (!identified) fingerprint.update(hash(basename(file, '.zst')));
+  return { facts, fingerprint: fingerprint.digest('hex') };
 }
 
 /**
@@ -122,8 +132,9 @@ async function threadRows(dir) {
  * 2：认出旧版 token_count 用量。3：行业通用口径（含缓存命中）；旧版用量跨文件去重。
  * 4：缓存会话活动段（协作时长、多线并行、跨日夜战）和子代理派遣次数。
  * 5：新旧用量统一跨文件去重，按本地时区识别缓存。
+ * 6：保留升级前的旧用量日，合并归档副本中的轮次与工具调用。
  */
-const CACHE_VERSION = 5;
+const CACHE_VERSION = 6;
 
 /**
  * 增量处理会话记录：会话结束后文件不再变化，每个文件只解析一次，
@@ -137,26 +148,29 @@ async function rolloutDays(files, cache, replay, onProgress) {
   const days = {};
   const allSegs = []; // 自己发起的会话的活动段：协作时长等要跨会话一起算
   const allStreams = []; // 分叉和子代理可能复制历史用量，跨文件统一去重
+  const seen = new Set();
   let parsed = 0;
   let facts = 0;
   for (const [i, file] of files.entries()) {
     const { size, mtimeMs } = statSync(file);
     const key = hash(file);
     let entry = old[key];
-    if (!entry?.days || !Array.isArray(entry.streams) || !Array.isArray(entry.segs) || entry.size !== size || entry.mtimeMs !== mtimeMs) {
-      const f = await factsOf(file);
+    if (!entry?.days || !entry.fingerprint || !Array.isArray(entry.streams) || !Array.isArray(entry.segs) || entry.size !== size || entry.mtimeMs !== mtimeMs) {
+      const { facts: f, fingerprint } = await factsOf(file);
       facts += f.length;
       parsed += 1;
       const streams = [];
       const segs = [];
-      entry = { size, mtimeMs, days: aggregateDays([f], [], { streamsOut: streams, segsOut: segs }), streams, segs };
+      entry = { size, mtimeMs, fingerprint, days: aggregateDays([f], [], { streamsOut: streams, segsOut: segs }), streams, segs };
     }
     replay.record(hash(`${key}:${size}:${mtimeMs}`), Object.keys(entry.days));
     next[key] = entry;
+    onProgress?.(i + 1, files.length);
+    if (seen.has(entry.fingerprint)) continue;
+    seen.add(entry.fingerprint);
     addDaysInto(days, entry.days);
     for (const item of entry.streams) allStreams.push(item);
     for (const item of entry.segs) allSegs.push(item);
-    onProgress?.(i + 1, files.length);
   }
   applyStreams(days, allStreams);
   applyCodexSegments(days, allSegs);
@@ -176,7 +190,7 @@ export async function scan({ env = process.env, home = dataHome(env), asOf = loc
   const { rows, note } = await threadRows(dir);
   for (const row of rows) if (row) replay.record(hash(JSON.stringify(row)), [localDate(row.ts)]);
   addDaysInto(days, aggregateDays([], rows));
-  const ledger = mergeLedger(replay.history(), days, usageDates);
+  const ledger = mergeLedger(replay.history({ recalculate: prior?.version === 5 }), days, usageDates);
   const cache = { path, payload: { version: CACHE_VERSION, ...replay.proof(days, ledger), files: entries } };
   if (!files.length && !rows.length && !Object.keys(ledger.days).length) return null;
   const progress = computeProgress(progressInput(ledger), badges, asOf);

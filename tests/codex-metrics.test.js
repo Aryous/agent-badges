@@ -91,6 +91,18 @@ describe('统计口径', () => {
     expect(JSON.stringify(ledger)).not.toContain(SECRET);
   });
 
+  it('跨年恢复会话时保留早期用量，切换新格式后不再重复计数', () => {
+    const s = session([
+      meta(at('2025-12-31', 10)),
+      tc(at('2025-12-31', 11), [90, 0, 9], [90, 0, 9]),
+      usage(at('2026-01-01', 10), 'r1', 90, 0, 10),
+      tc(at('2026-01-01', 10), [90, 0, 10], [180, 0, 19]),
+    ]);
+    const { days } = run([s]).ledger;
+    expect(days['2025-12-31'].tokens).toBe(99);
+    expect(days['2026-01-01'].tokens).toBe(100);
+  });
+
   it('Token：同一会话里既有 token_usage_record 又有 token_count 时只用前者，不重复计', () => {
     const s = session([
       meta(at('2026-09-11', 10)),

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { launchChrome } from './browser.mjs';
+import { launchYearBrowser } from './year-browser.mjs';
 import { personalDataIn } from './demo-guard.mjs';
 
 const root = mkdtempSync(join(tmpdir(), 'traces-wall-'));
@@ -49,7 +49,7 @@ try {
   const expected=readFileSync(target,'utf8');
   // 墙页启动后改变源文件，预览必须继续呈现墙上的原有记录。
   writeFileSync(log,'');
-  browser=await launchChrome();
+  browser=await launchYearBrowser();
   const context=await browser.newContext({reducedMotion:'reduce',viewport:{width:1366,height:850}});
   context.setDefaultTimeout(60000);
   const origin=new URL(url).origin;

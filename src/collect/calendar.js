@@ -4,7 +4,7 @@ import { hash } from './common.js';
 
 export const calendarKey = () => hash(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
-/** 只在全部来源还能重算、且旧账本行没有变化的情况下撤销上一时区的整日汇总。 */
+/** 切换时区或升级统计口径时，只重算全部来源仍在且旧账本行没有变化的日期。 */
 export function calendarReplay(ledger, cache) {
   const calendar = calendarKey();
   const sources = new Set();
@@ -16,8 +16,8 @@ export function calendarReplay(ledger, cache) {
       byDate.get(date).add(key);
     }
   }
-  function history() {
-    if (!ledger || !cache?.calendar || cache.calendar === calendar) return ledger;
+  function history({ recalculate = false } = {}) {
+    if (!ledger || !cache?.calendar || (!recalculate && cache.calendar === calendar)) return ledger;
     const days = { ...ledger.days };
     for (const [date, proof] of Object.entries(cache.verified ?? {})) {
       if (!days[date] || proof?.row !== hash(JSON.stringify(days[date]))) continue;

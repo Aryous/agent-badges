@@ -70,6 +70,11 @@ it('单工具星环与手记复用同一枚月章，未记录的日子和截止�
   expect(facts.months[1]).not.toHaveProperty('config');
 });
 
+it('连续严重卡顿时软件渲染也能降级',()=>{
+  const budget=frameBudget();
+  expect([920,16,300,1100,450,350].map(dt=>budget.sample(dt))).toEqual([false,false,false,false,true,false]);
+});
+
 it('只有持续慢帧才触发一次降级，偶发停顿或切换前后台不计入',()=>{
   const budget=frameBudget();
   for(const dt of [...Array(11).fill(43),300,...Array(11).fill(43),16,...Array(11).fill(43)])expect(budget.sample(dt)).toBe(false);

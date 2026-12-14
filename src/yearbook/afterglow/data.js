@@ -9,11 +9,12 @@ import { annualFacts as bindYear } from '../../data/annual/facts.js';
 export { bindYear };
 
 export async function sampleYear() {
+  const cutoff='2026-12-12';
   const tools = {};
   const hours = Array.from({length:12}, () => Array(24).fill(0));
   for(const {brand:{id}} of BRANDS) {
     const {mock,mockDaily:spec} = DATA_SOURCES[id];
-    const daily=mockDaily({...spec,from:spec.from<'2026'?'2026-01-01':spec.from,to:'2026-12-12'});
+    const daily=mockDaily({...spec,from:spec.from<'2026'?'2026-01-01':spec.from,to:cutoff});
     const progress=await mock();
     for(const {earnedAt} of Object.values(progress)) {
       if (earnedAt?.startsWith('2026-')) daily[earnedAt]??=[Math.round(spec.base*.8),24];
@@ -35,7 +36,7 @@ export async function sampleYear() {
       Array.from({ length: 12 }, (_, i) => active.has(i + 1) ? 'complete' : 'unknown'),
     ]));
   }
-  return {schemaVersion:1,year:2026,cutoff:'2026-12-31',coverage,tools,hours,dispatches:[0,0,1,3,1,4,8,29,55,86,134,63],plans:[1,2,4,4,5,8,4,2,5,7,8,2]};
+  return {schemaVersion:1,year:2026,cutoff,coverage,tools,hours,dispatches:[0,0,1,3,1,4,8,29,55,86,134,63],plans:[1,2,4,4,5,8,4,2,5,7,8,2]};
 }
 
 export async function loadYear(){
