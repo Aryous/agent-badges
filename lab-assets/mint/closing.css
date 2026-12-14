@@ -309,7 +309,24 @@ html:has(#setup[open]) {
 }
 @media (prefers-reduced-motion: no-preference) {
   #setup[open] {
-    animation: open-setup .28s ease-out;
+    transition: opacity .28s ease-out, transform .28s ease-out;
+  }
+  @starting-style {
+    #setup[open] { opacity: 0; transform: translateY(12px); }
+  }
+  #setup[open].closing {
+    opacity: 0;
+    transform: translateY(8px) scale(.98);
+    transition-duration: .18s;
+    transition-timing-function: cubic-bezier(.4, 0, .8, .45);
+  }
+  #setup[open].closing::backdrop {
+    opacity: 0;
+    transition: opacity .18s ease-in;
+  }
+  #setup[open].closing * {
+    animation-play-state: paused;
+    pointer-events: none;
   }
   @keyframes open-setup {
     from { opacity: 0; transform: translateY(12px); }

@@ -121,6 +121,16 @@ function openSetup(mode, text, t) {
   setup.scrollTop = 0;
 }
 
+// 退场时保持原生模态和页面滚动锁，动效结束或被取消后再归还焦点。
+async function dismissSetup(event) {
+  event.preventDefault();
+  if (!setup.open || setup.classList.contains('closing')) return;
+  setup.classList.add('closing');
+  await Promise.allSettled(setup.getAnimations().map(animation => animation.finished));
+  setup.close();
+  setup.classList.remove('closing');
+}
+
 export function installOptions(language, words) {
   const buttons = [...document.querySelectorAll('[data-setup]')];
   function open(mode) {
@@ -131,10 +141,16 @@ export function installOptions(language, words) {
     openSetup(mode, help[language()], words());
   }
   for (const button of buttons) button.onclick = () => open(button.dataset.setup);
+  setup.addEventListener('submit', dismissSetup);
+  setup.addEventListener('cancel', dismissSetup);
+  // 连按 Esc 时，浏览器的第二次关闭请求可能无法取消。
+  setup.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && setup.classList.contains('closing')) event.preventDefault();
+  });
   setup.onclick = (event) => {
     if (event.target !== setup) return;
     const { left, right, top, bottom } = setup.getBoundingClientRect();
-    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) setup.close();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dismissSetup(event);
   };
   return open;
 }

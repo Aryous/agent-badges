@@ -79,6 +79,35 @@ function mockClipboard() {
   });
 }
 
+// 记录实际启动的退场过渡，避免按固定延时采样而错过慢设备上的首帧。
+async function checkDismiss(page, tag, mode, method, motion) {
+  const dialog = page.locator('#setup');
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#setup[open]');
+    return el && getComputedStyle(el).opacity === '1';
+  });
+  await dialog.evaluate(el => {
+    const seen = new Set();
+    const record = event => {
+      if (event.target === el) seen.add([event.pseudoElement, event.propertyName].filter(Boolean).join(' '));
+    };
+    el.addEventListener('transitionrun', record);
+    el.addEventListener('close', () => {
+      el.removeEventListener('transitionrun', record);
+      window.__exitEffects = [...seen];
+    }, { once: true });
+    window.__exitEffects = null;
+  });
+  if (method === 'Esc') await page.keyboard.press('Escape');
+  else if (method === '遮罩') await page.mouse.click(4, 4);
+  else await dialog.locator('.close').click();
+  await page.waitForFunction(() => window.__exitEffects !== null);
+  const effects = await page.evaluate(() => window.__exitEffects);
+  const animated = ['transform', 'opacity', '::backdrop opacity'].every(name => effects.includes(name));
+  check(`[${tag}] ${method} 关闭 ${mode}，${motion ? '弹窗与遮罩一起淡出' : '减少动态时直接关闭'}并恢复焦点`,
+    (motion ? animated : !effects.length) && await page.locator(`[data-setup="${mode}"]`).evaluate(el => el === document.activeElement));
+}
+
 for (const [tag, viewport] of viewports) {
   // 软件渲染时直接跳到每幕的关键帧，连续动画与手势由独立页的交互测试覆盖。
   const locale = tag === 'desktop' ? 'en-US' : 'zh-CN';
@@ -180,9 +209,7 @@ for (const [tag, viewport] of viewports) {
       await copies.nth(i).click();
       check(`[${tag}] ${mode} 复制第 ${i + 1} 条命令与显示一致`, await page.evaluate(() => window.__copied) === command);
     }
-    await page.keyboard.press('Escape');
-    await dialog.waitFor({ state: 'hidden' });
-    check(`[${tag}] Escape 关闭 ${mode} 并恢复焦点`, await trigger.evaluate(el => document.activeElement === el));
+    await checkDismiss(page, tag, mode, 'Esc', false);
   }
   await page.goto(base + '?lang=zh', { timeout: NAV_TIMEOUT });
   await page.waitForFunction(() => window.mintReady, null, { timeout: NAV_TIMEOUT });
@@ -290,9 +317,13 @@ for (const [tag, viewport] of viewports) {
   await page.goto(base + legacy + '?lang=' + lang + '#agent', { timeout: NAV_TIMEOUT });
   await page.locator('#setup[open] .ask').waitFor({ timeout: NAV_TIMEOUT });
   check(`[${tag}] 旧安装书签在主页打开插件弹窗`, page.url() === base + '?lang=' + lang + '#agent');
-  await page.keyboard.press('Escape');
+  await checkDismiss(page, tag, 'plugin', 'Esc', true);
   await page.waitForFunction(() => location.hash === '#cta');
   check(`[${tag}] 关闭后回到安装插件按钮`, await page.locator('[data-setup="plugin"]').evaluate(el => el === document.activeElement));
+  await page.locator('[data-setup="plugin"]').click();
+  await checkDismiss(page, tag, 'plugin', '关闭按钮', true);
+  await page.locator('[data-setup="terminal"]').click();
+  await checkDismiss(page, tag, 'terminal', '遮罩', true);
   check(`[${tag}] 合并后的官网无报错`, errors.length === 0, errors.join(' | '));
   await page.close();
 
