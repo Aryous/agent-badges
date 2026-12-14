@@ -1,4 +1,4 @@
-// GitHub Pages 站点：铸造体验在根目录，安装指南在 guide.html，示例徽章墙在 /demo/。
+// GitHub Pages 站点：铸造体验在根目录，guide.html 只兼容旧书签，示例徽章墙在 /demo/。
 // 用法：npm run build:site → dist-site/
 import { defineConfig } from 'vite';
 

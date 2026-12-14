@@ -289,6 +289,9 @@ export function collection({ lang, words, state, live, reduce, onChange }) {
         arrange();
       }
     },
+    get visible() {
+      return shown;
+    },
     get panorama() {
       return layoutOf(width, height, items, false).placed;
     },

@@ -9,6 +9,7 @@ import { STAGE_METALS, completionistConfig } from '../src/brands/shared/completi
 import claudeBrand from '../src/brands/claude-code/brand.js';
 import { layoutIssues } from '../src/engine/layout.js';
 import { validateBadge } from '../src/engine/validate.js';
+import { commands } from '../src/site/commands.js';
 
 // 文档和代码是一个整体：文档里写到的测试、目录、数字都要和仓库实际情况一致。
 
@@ -229,19 +230,17 @@ describe('add-badge skill', () => {
   });
 });
 
-describe('落地页文字', () => {
-  const text = read('src/site/strings.js');
-  const total = BRANDS.reduce((n, e) => n + e.badges.length, 0);
-  const claude = BRANDS.find((e) => e.brand.id === 'claude-code');
-
-  it('徽章总数、工具数量和代码一致', () => {
-    expect(text).toContain(`'${total} 枚徽章，两个工具'`);
-    expect(text).toContain(`'${total} badges, two tools'`);
-    expect(BRANDS.length, 'strings.js 写的是「两个工具」，工具数量变了要改文字').toBe(2);
+describe('Mint 官网', () => {
+  it('收藏墙贴图和注册表中的徽章一一对应，包含隐藏徽章', () => {
+    const plates = readdirSync(join(root, 'lab-assets/mint/plates')).filter((f) => f.endsWith('.webp'));
+    const expected = BRANDS.flatMap(({ brand, badges }) => badges.map(({ id }) => `${brand.id}-${id}.webp`));
+    expect(plates.sort()).toEqual(expected.sort());
   });
 
-  it('对话示例里 Claude Code 的徽章总数和代码一致', () => {
-    expect(text).toContain(`Claude Code：已解锁 27 / ${claude.badges.length}`);
-    expect(text).toContain(`Claude Code: 27 / ${claude.badges.length} unlocked`);
+  it.each(['README.md', 'README.zh-CN.md'])('%s 的命令示例与官网安装及生成命令一致', (file) => {
+    // Codex 的两条命令在文档中分行展示，官网合成一条，只有第一步成功才继续。
+    const examples = [...read(file).matchAll(/^```(?:bash|text)\r?\n([\s\S]*?)^```$/gm)]
+      .map(([, block]) => block.trim().replace(/\r?\n/g, ' && '));
+    for (const key of ['wall', 'year', 'claude', 'codex']) expect(examples, key).toContain(commands[key]);
   });
 });

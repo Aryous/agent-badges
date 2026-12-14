@@ -1,8 +1,35 @@
 import './closing.css';
 import { commands } from '../../src/site/commands.js';
+import nightOwl from './plates/codex-night-owl.webp';
 
 const setup = document.querySelector('#setup');
 const feedback = setup.querySelector('[role="status"]');
+const help = {
+  zh: {
+    plugin: 'https://github.com/Aryous/agent-badges/blob/main/README.zh-CN.md#在-claude-code-和-codex-里用',
+    terminal: 'https://github.com/Aryous/agent-badges/blob/main/README.zh-CN.md#快速开始',
+    guide: 'GitHub 使用说明',
+    session: '安装后，新开一个会话',
+    example: '对话示例',
+    ask: '看看我的徽章，再帮我做一份 ',
+    year: '2026 年度画册。',
+    reply: '你解锁了「夜猫子」。画册也已保存到本机。',
+    permission: '首次运行时，可能需要确认下载或写入本机文件。',
+    local: '首次运行可能需要确认下载。画册包含个人统计，请妥善保管。',
+  },
+  en: {
+    plugin: 'https://github.com/Aryous/agent-badges#use-it-in-claude-code-and-codex',
+    terminal: 'https://github.com/Aryous/agent-badges#quick-start',
+    guide: 'Guide on GitHub',
+    session: 'After installing, start a new session',
+    example: 'Example',
+    ask: 'Show me my badges and make my ',
+    year: '2026 yearbook.',
+    reply: 'You earned Night Owl! I saved your yearbook on this device.',
+    permission: 'The first run may ask for permission to download or save files.',
+    local: 'You may need to approve the first download. Keep your yearbook private. It contains personal stats.',
+  },
+};
 
 async function copyCommand(button, code, t) {
   try {
@@ -29,20 +56,49 @@ function instruction(key, title, t, icon) {
   }
   row.querySelector('p').textContent = t[key + 'Hint'];
   const code = row.querySelector('code');
-  code.textContent = commands[key];
+  // 优先在空格处折行，避免把 --marketplace 之类的参数拆开。
+  commands[key].split(' ').forEach((part, i) => {
+    const word = document.createElement('span');
+    word.textContent = part;
+    if (i) code.append(' ');
+    code.append(word);
+  });
   const copy = row.querySelector('.copy');
   copy.setAttribute('aria-label', t.copy + ' · ' + title);
   copy.onclick = () => copyCommand(copy, code, t);
   return row;
 }
 
-function openSetup(mode, guide, t) {
+function conversation(text) {
+  const line = document.createElement('span');
+  line.className = 'session';
+  const example = document.createElement('small');
+  example.textContent = text.example;
+  line.append(text.session, example);
+  const ask = document.createElement('span');
+  ask.className = 'ask';
+  const year = document.createElement('span');
+  year.textContent = text.year;
+  ask.append(text.ask, year);
+  const reply = document.createElement('span');
+  reply.className = 'reply';
+  const badge = new Image(38, 38);
+  badge.src = nightOwl;
+  badge.alt = '';
+  reply.append(badge, text.reply);
+  return [line, ask, reply, text.permission];
+}
+
+function openSetup(mode, text, t) {
   const plugin = mode === 'plugin';
   setup.querySelector('h2').textContent = t[mode];
   setup.querySelector('.close').setAttribute('aria-label', t.close);
-  setup.querySelector('[data-guide-link]').href = guide + (plugin ? '#agent' : '#year');
-  setup.querySelector('[data-guide-link] span').textContent = plugin ? t.pluginGuide : t.terminalGuide;
-  setup.querySelector('.next').textContent = plugin ? t.afterInstall : t.requirements;
+  const guide = setup.querySelector('[data-guide-link]');
+  guide.href = text[mode];
+  guide.target = '_blank';
+  guide.rel = 'noopener noreferrer';
+  guide.querySelector('span').textContent = text.guide;
+  const next = setup.querySelector('.next');
   feedback.textContent = '';
   const list = setup.querySelector('.instructions');
   if (plugin) {
@@ -50,19 +106,29 @@ function openSetup(mode, guide, t) {
       instruction('claude', 'Claude Code', t, document.querySelector('[data-tool="0"] svg')),
       instruction('codex', 'Codex', t, document.querySelector('[data-tool="1"] svg')),
     );
+    next.replaceChildren(...conversation(text));
   } else {
     list.replaceChildren(instruction('wall', t.wall, t), instruction('year', '2026 ' + t.yearbook, t));
+    next.replaceChildren(t.requirements, ' ', text.local);
   }
   setup.showModal();
+  setup.scrollTop = 0;
 }
 
-export function installOptions(siteBase, language, words) {
-  for (const button of document.querySelectorAll('[data-setup]')) {
-    button.onclick = () => openSetup(button.dataset.setup, siteBase + 'guide.html?lang=' + language(), words());
+export function installOptions(language, words) {
+  const buttons = [...document.querySelectorAll('[data-setup]')];
+  function open(mode) {
+    const trigger = buttons.find((button) => button.dataset.setup === mode);
+    if (!trigger || setup.open) return;
+    // 从旧链接直接打开时，关闭后也要回到对应按钮。
+    trigger.focus({ preventScroll: true });
+    openSetup(mode, help[language()], words());
   }
+  for (const button of buttons) button.onclick = () => open(button.dataset.setup);
   setup.onclick = (event) => {
     if (event.target !== setup) return;
     const { left, right, top, bottom } = setup.getBoundingClientRect();
     if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) setup.close();
   };
+  return open;
 }

@@ -1,4 +1,4 @@
-// 官网和使用指南共用同一组命令，显示和复制保持一致。
+// 官网安装弹窗里的显示和复制共用同一组命令。
 export const commands = {
   wall: 'npx agent-badges',
   year: 'npx agent-badges@latest year 2026',

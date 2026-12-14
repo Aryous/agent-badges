@@ -1,5 +1,5 @@
 // 检查构建好的 GitHub Pages 站点（先运行 npm run build:site）：
-// 落地页、画廊、热力图、徽章墙和年册都能正常显示，手机上不横向溢出，全站只用示例数据。
+// 铸造、收藏、留痕、隐私、安装和两个示例都能正常显示，手机上不横向溢出，全站只用示例数据。
 import { launchChrome } from './browser.mjs';
 import { injectedGlobals, personalDataIn } from './demo-guard.mjs';
 // 软件渲染（CI）下页面的 load 事件可能超过 Playwright 默认的 30 秒，和后面的就绪等待一样放宽到 3 分钟
@@ -65,11 +65,11 @@ async function visit(path, viewport, ready, options = {}) {
 const viewports = [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]];
 const yearCommand = 'npx agent-badges@latest year 2026';
 const setup = [
-  ['plugin', 'agent', [
+  ['plugin', { en: 'use-it-in-claude-code-and-codex', zh: '在-claude-code-和-codex-里用' }, [
     '/plugin install agent-badges --marketplace Aryous/agent-badges',
     'codex plugin marketplace add Aryous/agent-badges && codex plugin add agent-badges@agent-badges',
   ]],
-  ['terminal', 'year', ['npx agent-badges', yearCommand]],
+  ['terminal', { en: 'quick-start', zh: '快速开始' }, ['npx agent-badges', yearCommand]],
 ];
 
 // 用替身接收复制操作，不读写测试机器的剪贴板。
@@ -125,6 +125,16 @@ for (const [tag, viewport] of viewports) {
   check(`[${tag}] 全景收藏墙显示全部 ${total} 枚徽章`, loaded === total && (await images.count()) === total, String(loaded));
   check(`[${tag}] 全景无横向溢出`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: `screenshots/site-vault-${tag}.png` });
+  for (const [key, count] of [['0', CLAUDE_COUNT], ['1', CODEX_COUNT], ['all', total]]) {
+    await page.locator(`#vault [data-tool="${key}"]`).click();
+    check(`[${tag}] 切换 ${key} 后显示 ${count} 枚徽章`, await images.count() === count);
+  }
+  await page.locator('#traces').scrollIntoViewIfNeeded();
+  await page.locator('#traces[data-ready]').waitFor({ timeout: NAV_TIMEOUT });
+  check(`[${tag}] 减少动态效果时河流和封面独立排版`, await page.evaluate(() => {
+    const rect = s => document.querySelector(s).getBoundingClientRect();
+    return rect('#currents').bottom <= rect('.board').top && !document.querySelector('.invitation').inert;
+  }));
   await jump(0);
   await page.locator('header a[href="#cta"]').click({ timeout: NAV_TIMEOUT });
   await page.waitForFunction(() => {
@@ -150,10 +160,15 @@ for (const [tag, viewport] of viewports) {
     const commands = await dialog.locator('code:visible').allTextContents();
     const copies = dialog.locator('button.copy:visible');
     const guide = await dialog.locator('[data-guide-link]').getAttribute('href');
-    check(`[${tag}] ${mode} 使用本页弹窗，指南保留语言和对应章节`,
-      guide === `./guide.html?lang=${lang}#${section}` &&
+    const readme = 'https://github.com/Aryous/agent-badges' + (lang === 'zh' ? '/blob/main/README.zh-CN.md' : '');
+    check(`[${tag}] ${mode} 使用本页弹窗，帮助直达对应语言的说明`,
+      decodeURI(guide) === readme + '#' + section[lang] &&
       await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth), guide);
-    if (mode === 'plugin') await page.screenshot({ path: `screenshots/site-setup-${tag}.png` });
+    if (mode === 'plugin') {
+      check(`[${tag}] 插件给出对应语言的对话示例`, (await dialog.locator('.ask').textContent()).includes('2026') &&
+        (await dialog.locator('.reply').textContent()).includes(lang === 'zh' ? '夜猫子' : 'Night Owl'));
+      await page.screenshot({ path: `screenshots/site-setup-${tag}.png` });
+    }
     check(`[${tag}] ${mode} 展示两条可复制的命令`, commands.length === expected.length &&
       await copies.count() === expected.length && expected.every((cmd, i) => commands[i] === cmd), JSON.stringify(commands));
     for (const [i, command] of expected.entries()) {
@@ -173,54 +188,65 @@ for (const [tag, viewport] of viewports) {
 
 for (const [tag, viewport] of viewports) {
   const lang = tag === 'desktop' ? 'en' : 'zh';
-  const path = tag === 'desktop' ? '?lang=en#agent' : 'guide.html?lang=zh#year';
-  const { page, errors } = await visit(path, viewport, () => window.__site?.ready);
-  if (tag === 'desktop') check('旧首页安装链接仍能直达英文插件安装区', page.url() === base + 'guide.html?lang=en#agent');
-  await page.waitForTimeout(800);
-  const heroPixels = await page.evaluate(() => {
-    const c = document.querySelector('#hero-stage');
-    return c.width > 0 && c.height > 0;
-  });
-  check(`[${tag}] 指南首屏 3D 画布已渲染`, heroPixels);
-  const invitation = page.locator('[data-year-link]');
-  if (tag === 'mobile') check('手机年册入口直达指南的年册区', await invitation.evaluate(el => {
-    const rect = el.getBoundingClientRect();
-    return rect.top < innerHeight && rect.bottom > 0;
-  }));
-  await invitation.scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => document.querySelector('[data-year-link] canvas').width > 300, null, { timeout: NAV_TIMEOUT });
-  await page.evaluate(mockClipboard);
-  await page.locator('#year [data-copy]').click();
-  check(`[${tag}] 指南显示并复制 2026 年册命令`, (await page.locator('#year pre').textContent()) === yearCommand
-    && (await page.evaluate(() => window.__copied)) === yearCommand);
-  await page.locator('#year').screenshot({ path: `screenshots/site-year-${tag}.png` });
-  await page.locator('[data-gallery]').scrollIntoViewIfNeeded();
-  // 画廊逐帧画徽章：真实显卡几秒，软件渲染（CI）每枚要一两秒
-  await page.waitForFunction((n) => document.querySelectorAll('.gallery-item.is-ready').length >= n, CLAUDE_COUNT, { timeout: 600000 });
-  check(`[${tag}] 画廊渲染出全部 ${CLAUDE_COUNT} 枚 Claude Code 徽章`, (await page.locator('.gallery-item.is-ready').count()) === CLAUDE_COUNT);
-  await page.locator('[data-gallery-tabs] button').nth(1).click();
-  await page.waitForFunction((n) => document.querySelectorAll('.gallery-item.is-ready').length >= n, CODEX_COUNT, { timeout: 600000 });
-  check(`[${tag}] 切到 Codex 标签，渲染出 ${CODEX_COUNT} 枚`, (await page.locator('.gallery-item').count()) === CODEX_COUNT);
-  check(`[${tag}] 热力图有 365 格`, (await page.locator('.heat-cell[data-date]').count()) >= 365);
-  const demoHref = await page.locator('.hero-actions [data-demo-link]').getAttribute('href');
-  check(`[${tag}] 演示链接指向 ./demo/`, demoHref.startsWith('./demo/'), demoHref);
   const yearPath = 'year.html?lang=' + lang;
-  const yearHref = await page.locator('[data-year-link]').getAttribute('href');
-  check(`[${tag}] 年册链接保留当前语言`, yearHref === './' + yearPath, yearHref);
-  check(`[${tag}] 指南无横向溢出`, !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
-  const agent = await page.evaluate(() => ({
-    empty: [...document.querySelectorAll('#agent [data-i18n], #agent [data-i18n-html]')].filter((el) => !el.textContent.trim()).length,
-    copies: [...document.querySelectorAll('#agent [data-copy]')].map((b) => b.dataset.copy),
-    jump: document.querySelector('.hero-alt')?.getAttribute('href'),
+  const { page, errors } = await visit('guide.html?lang=' + lang + '#year', viewport,
+    () => window.mintReady && document.querySelector('#traces[data-ready]'), { deviceScaleFactor: 1, reducedMotion: 'no-preference' });
+  await page.waitForFunction(() => !document.querySelector('.invitation').inert && document.querySelector('.board').width >= 500);
+  const link = page.locator('.invitation [data-read]');
+  check(`[${tag}] 旧指南深链直达同语种年册预览`, page.url() === base + '?lang=' + lang + '#year' &&
+    await link.getAttribute('href') === './' + yearPath && await page.locator('.binding').getAttribute('href') === './' + yearPath, page.url());
+  check(`[${tag}] 山景和两张内页都已印制，合书后封面和按钮可点击且不重叠`, await page.evaluate(() => {
+    const visible = s => {
+      const el = document.querySelector(s);
+      const r = el.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+        el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    };
+    const book = document.querySelector('.board').getBoundingClientRect();
+    const text = document.querySelector('.invitation').getBoundingClientRect();
+    return ['#range', '.verso', '.recto'].every(s => document.querySelector(s).width >= 500) &&
+      visible('.gilt') && visible('.invitation a') && (text.right <= book.left || book.bottom < text.top);
   }));
-  check(
-    `[${tag}] Agent 区块文字齐全，有 Claude Code 和 Codex 两段可复制的安装命令`,
-    agent.empty === 0 && agent.copies.length === 2 && agent.copies[0].startsWith('/plugin install') && agent.copies[1].startsWith('codex plugin') && agent.jump === '#agent',
-    JSON.stringify(agent),
-  );
-  await page.locator('#agent').screenshot({ path: `screenshots/site-guide-agent-${tag}.png` });
-  await page.screenshot({ path: `screenshots/site-guide-${tag}.png`, fullPage: true });
-  check(`[${tag}] 指南控制台无报错`, errors.length === 0, errors.join(' | '));
+  await page.screenshot({ path: `screenshots/site-edition-${tag}.png` });
+  const seek = u => page.evaluate(u => {
+    const el = document.querySelector('#traces');
+    scrollTo(0, el.offsetTop + (el.offsetHeight - document.querySelector('.edition-stage').offsetHeight) * u);
+  }, u);
+  await seek(.68);
+  await page.waitForFunction(() => !document.querySelector('.binding').inert &&
+    document.querySelector('.invitation').inert && Number(document.querySelector('.binding').style.opacity) > .99);
+  check(`[${tag}] 书摊开时两页均完整，点击书页可进入示例`, await page.evaluate(() => {
+    const recto = document.querySelector('.recto').getBoundingClientRect();
+    const verso = document.querySelector('.verso').getBoundingClientRect();
+    return [verso, recto].every(r => r.top > 0 && r.bottom < innerHeight && r.left > 0 && r.right < innerWidth &&
+      document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.binding')) && verso.x < recto.x;
+  }));
+  await page.screenshot({ path: `screenshots/site-spread-${tag}.png` });
+  await seek(.29);
+  await page.waitForFunction(() => document.querySelector('#currents').width >= innerWidth && document.querySelector('.invitation').inert);
+  const desc = await page.locator('#currents').getAttribute('aria-label');
+  check(`[${tag}] 回滚到合流时保留两种工具和日期，隐藏的书不可点击`,
+    ['Codex', 'Claude Code', '2026-'].every(name => desc.includes(name)) &&
+    await page.locator('.gilt').evaluate(el => getComputedStyle(el).pointerEvents === 'none'));
+  await page.screenshot({ path: `screenshots/site-flow-${tag}.png` });
+  await seek(.09);
+  await page.waitForFunction(() => Number(document.querySelector('#home').style.scale) > 0 && Number(document.querySelector('#home').style.scale) < 1);
+  await seek(0);
+  await page.locator('#vault:not([inert])').waitFor({ timeout: NAV_TIMEOUT });
+  check(`[${tag}] 反向滚动后徽章回到原尺寸`, await page.locator('#home').evaluate(el => !el.style.scale));
+  await page.evaluate(() => document.querySelector('#privacy').scrollIntoView());
+  await page.locator('#privacy.lit').waitFor();
+  check(`[${tag}] 隐私章节有本机说明且无横向溢出`, (await page.locator('#privacy').textContent()).includes(lang === 'zh' ? '本机' : 'device') &&
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: `screenshots/site-privacy-${tag}.png` });
+  const legacy = tag === 'desktop' ? '' : 'guide.html';
+  await page.goto(base + legacy + '?lang=' + lang + '#agent', { timeout: NAV_TIMEOUT });
+  await page.locator('#setup[open] .ask').waitFor({ timeout: NAV_TIMEOUT });
+  check(`[${tag}] 旧安装书签在主页打开插件弹窗`, page.url() === base + '?lang=' + lang + '#agent');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => location.hash === '#cta');
+  check(`[${tag}] 关闭后回到安装插件按钮`, await page.locator('[data-setup="plugin"]').evaluate(el => el === document.activeElement));
+  check(`[${tag}] 合并后的官网无报错`, errors.length === 0, errors.join(' | '));
   await page.close();
 
   const year = await visit(yearPath, viewport, () => document.body.dataset.ready === 'true');

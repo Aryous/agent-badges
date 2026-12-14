@@ -14,7 +14,7 @@ Docs and code are one thing: every contract below is enforced by a test. If you 
 | `npm run check:pack` | `npm pack`, install into a temp dir, run the CLI (catches files missing from `files`) |
 | `npm run check:shelf` | `shelf` / `profile` end to end with fake logs and a real browser (run `build` first) |
 | `npm run check:browser` | Real-browser run on sample data (`source=mock`): every badge on both walls gets a thumbnail, open/close, drag snapping and PNG export on a few badges, profile heatmap, the proof set's 3D month medals (hover, pop-out and fly-back), filters, share poster, phone overflow, no console errors; saves screenshots of the walls. Does not screenshot every badge front and back (use `peek.mjs`). Needs `npx vite --port 5199` running and Google Chrome (found automatically; `CHROME_PATH` overrides, `CHROME_GL=software` reproduces CI) |
-| `npm run build:site` then `npm run check:site` | GitHub Pages site (homepage + guide + demo + yearbook sample): minting, full gallery, localized links, no horizontal overflow on phones, sample data only |
+| `npm run build:site` then `npm run check:site` | GitHub Pages under the project path. Check Mint, the collection, Traces, privacy, setup, legacy links and both demos in English and Chinese. Use sample data only and check for horizontal overflow on phones. |
 | `node scripts/peek.mjs <url> <out.png> [badge-id] [angle\|hold:angle]` | One-off screenshot of a badge while designing |
 | `node scripts/bench-inspector.mjs [url] [badge-id...]` | What the inspector costs once a badge has settled: frames, renders and draw calls per second, main-thread and GPU-process time. Defaults to the 5199 dev server, `first-session` (renders stop once supersampling converges) and `bash-maniac` (breathing glow, keeps rendering) |
 
@@ -34,8 +34,9 @@ CI runs `check:browser` and `check:site` on Linux with software rendering; `scri
 | `src/cli/` | Argument parsing and help (`args.js`, every flag literal), terminal summary (`summary.js`: `BRAND_INFO`), page HTML (`page.js`), terminal output and i18n, local HTTP server, commands (`commands/*.js`) | cli, share, collect, data, brands (Node built-ins only) |
 | `src/viewer/` | Browser UI parts: stage, grid/wall, inspector, heatmap, poster, shelf (the GitHub profile image: overview plate plus one plate per tool, dark and ivory), profile, i18n, describe, mount-badge, badge-renderer, snapshot, export | viewer, engine, data, brands, three |
 | `src/app/` | The wall page split into panels (context, load, topbar, overview, wall, inspect, export, poster, shelf, loop, `window.__badgeApp` automation). Panels talk via `ctx.emit`, not imports | anything (entry layer) |
-| `landing.html`, `lab-assets/mint/` | Public homepage: scroll-driven minting and the collection, built as `dist-site/index.html` | anything (entry layer) |
-| `src/site/` | `guide.html` installation guide, gallery, heatmap, and legacy `#agent` destination | anything (entry layer) |
+| `landing.html`, `lab-assets/mint/` | Public Mint homepage with the collection, Traces, privacy and setup, built as `dist-site/index.html` | anything (entry layer) |
+| `src/site/` | Yearbook presentation and commands for the homepage | anything (entry layer) |
+| `guide.html` | Compatibility redirect to Mint, preserving language and section | — |
 | `src/yearbook/` | Traces offline annual book, generative landscape, stories, star orbit, keepsake album and print | anything (entry layer) |
 | `src/project/` | The Agent Badges logo (`logo.js`) | anything (entry layer) |
 | `src/styles/` | Wall CSS by component; `src/style.css` `@import`s them in order | CSS only |
@@ -51,7 +52,7 @@ CI runs `check:browser` and `check:site` on Linux with software rendering; `scri
 
 1. One tool list: `src/brands/index.js`. `COLLECTORS`, `DATA_SOURCES` and `BRAND_INFO` have exactly the same ids; every brand has `launchDate`; every collector exports `TURNS_FIELD` — `tests/contracts.test.js`
 2. No hand-written tool ids (`'claude-code'`, `'codex'`) in `src/`, `bin/`, `vite.config.js` outside tool-specific files (`brands/<id>/`, `collect/<id>.js`, `data/<id>-metrics.js`, `data/mock-<id>.js`, `brands/index.js`) and files marked `// showcase` — `tests/contracts.test.js`
-3. Showcase lists (`{ brand, id }` in the site and `scripts/`) name badges that exist — `tests/contracts.test.js`
+3. Homepage WebP selections and showcase lists (`{ brand, id }` in marked files and `scripts/`) name badges that exist. The Mint thumbnail set matches the badge registry — `tests/contracts.test.js`, `tests/docs.test.js`
 4. Every badge has exactly one rule: `Object.keys(RULES)` equals the brand's badge ids, and `computeProgress` handles an empty ledger — `tests/contracts.test.js`
 5. Thresholds live only in the badge config (`criteria.target` / `tiers`). Rules read them; unlocking follows the config; the zh and en descriptions state the configured number — `tests/contracts.test.js`
 6. `criteria` is `{ target, unit?, dynamic? }` for one-time badges; tiered badges have no `criteria` — `tests/contracts.test.js`, `tests/validate.test.js`
@@ -64,7 +65,7 @@ CI runs `check:browser` and `check:site` on Linux with software rendering; `scri
 13. The public profile page embeds only what it shows (no locked hidden badges, date-only update time) — `tests/profile.test.js`
 14. Plugin manifests match `package.json` (name, version); the skill's commands are pre-approved and its CLI flags exist — `tests/plugin.test.js`
 15. `src/collect/` and `src/share/` have no `console.` and no i18n import; `src/app/` does not import `src/share/`; `bin/` imports only `src/cli/` — `tests/contracts.test.js`
-16. Docs match the code: this Map lists every `src/` dir, cited tests exist, README badge counts (the exact count sentence), tool birthdays and `tier` values match the registry, and README anchors linked from the READMEs, landing page and skill exist — `tests/docs.test.js`
+16. Docs match the code. This Map lists every `src/` directory, cited tests exist, and README badge counts (the exact count sentence), tool birthdays and `tier` values match the registry. Check README anchors linked from the READMEs, homepage and skill — `tests/docs.test.js`. Keep setup on Mint. The `#agent` link opens plugin setup and `#year` opens the Traces section, including links from `guide.html` — `scripts/check-site.mjs`.
 17. Badges with the same outline share body geometry. Shared geometry and textures carry `userData.shared`; free a badge only with `disposeBadge` (`src/engine/badge.js`), which keeps shared resources; the wall builds badges with a shared placeholder engraving and generates the real one only while a badge is open — `tests/badge.test.js`. Relief `segments` / `share` (geometry budget for tiny repeated pieces) are opt-in and unused on the wall; `disposeBadge` frees each geometry and material once — `tests/relief-budget.test.js`
 18. Badge images are made through `createBadgeRenderer` (`src/viewer/badge-renderer.js`); the only other `renderBadgePNG` caller is the export panel, which captures the badge being inspected — `tests/contracts.test.js`. The display states for the landing page and studio are `peakState` / `surpriseKeptState` in `src/brands/shared/display-states.js` — `tests/display-states.test.js`
 19. `year` generates a private, standalone book. Reconstruct badge tiers at the year cutoff and export only the selected year's daily pairs, dated badges and monthly aggregates. Skip stories without enough evidence. Never load personal data into the sample or the public site. The PNG is rendered from landscape pixels and the year only — `tests/yearbook-data.test.js`, `tests/yearbook-cli.test.js`, `tests/yearbook-story.test.js`, `tests/yearbook-art.test.js`, `scripts/check-year.mjs`.

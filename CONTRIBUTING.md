@@ -14,7 +14,7 @@ npm run collect          # collect local data into ~/.agent-badges (the dev serv
 npm run dev              # http://localhost:5173 (the badge wall)
 npm test                 # unit, CLI end-to-end, contract and docs tests
 npm run build            # dist/index.html and dist/year.html, both free of personal data
-npm run build:site       # dist-site/: Mint, guide, demo wall and sample yearbook
+npm run build:site       # dist-site/ with Mint, legacy redirect, demo wall and sample yearbook
 npm run check:pack       # pack, install into a temp folder, and run the CLI
 npm run check:shelf      # shelf / profile end to end with fake logs (run build first)
 ```
@@ -25,9 +25,9 @@ Browser checks:
 
 - `npm run check:browser` drives the app in a real browser on sample data: every badge on both walls gets a thumbnail, plus drag snapping, PNG export, the profile view and phone layout, with no console errors. It saves screenshots of the walls, not of every badge (use `peek.mjs` for those). Start the dev server on port 5199 first: `npx vite --port 5199`.
 - `npm run check:year` opens the yearbook offline in Chrome. Run `npm run build` first. Use `/year.html` on the dev server for the sample only.
-- `npm run check:site` serves `dist-site/` under `/agent-badges/` after `npm run build:site`. Check Mint at the root, the old `#agent` link, the command in `guide.html#year`, `demo/` and `year.html` in both languages.
-- `node scripts/assets.mjs` regenerates the README and landing-page images from sample data (dev server on 5199).
-- `node scripts/visual.mjs capture <dir>` saves every badge image the app renders (studio, wall thumbnails, shelf, landing gallery, badge backs from the inspector). Capture before and after a refactor, then `node scripts/visual.mjs compare <before> <after>`: any differing pixel fails. Needs the dev server on 5199; sample data follows today's date, so capture both on the same day. It needs a real GPU, so it runs only locally; CI runs `check:browser` and `check:site` with software rendering (`CHROME_GL=software` reproduces that locally).
+- `npm run check:site` serves `dist-site/` under `/agent-badges/` after `npm run build:site`. Check the Mint homepage, setup commands, privacy, `demo/` and `year.html` in both languages. The `#agent` link opens the plugin dialog and `#year` goes to the Traces section. Older `guide.html` links should reach those same destinations and keep the selected language.
+- `node scripts/assets.mjs` regenerates the README images from sample data (dev server on 5199). To refresh the Mint collection thumbnails, run `node lab-assets/mint/bake.mjs lab-assets/mint/plates <scratch-directory>` from the repository root.
+- `node scripts/visual.mjs capture <dir>` saves badge images from the studio, wall, shelf, Mint collection and inspector. The Mint captures use the decoded WebP thumbnails at their native size. Capture before and after a refactor, then run `node scripts/visual.mjs compare <before> <after>`. Any differing pixel fails. Use a real GPU and the dev server on 5199. Sample data follows today's date, so capture both on the same day. CI runs `check:browser` and `check:site` with software rendering (`CHROME_GL=software` reproduces that locally).
 
 Useful URL parameters on the wall: `?source=mock` (sample data), `?lang=en|zh`, `?brand=codex`, `#<badge-id>` (open a badge), `?preview=unlocked&tier=2` (preview every badge unlocked at a given tier). Dev-only page: `/tools/studio.html` (asset studio).
 
@@ -46,9 +46,10 @@ src/
 ├─ app/       the wall page, one module per panel; src/main.js composes them
 ├─ styles/    wall CSS by component; src/style.css imports them in order
 ├─ yearbook/  Traces, the offline annual book and landscape print
-├─ site/      installation guide, sample gallery and yearbook invitation
+├─ site/      yearbook presentation and commands for the homepage
 └─ project/   the Agent Badges logo
-landing.html, lab-assets/mint/  Mint homepage
+landing.html, lab-assets/mint/  Mint homepage, collection, Traces, privacy and setup
+guide.html    redirect for older homepage links
 bin/          the CLI entry (thin wrapper around src/cli/main.js)
 tools/        dev-only pages: studio.html and studio/ (asset studio)
 scripts/      build, check, screenshot and asset scripts
@@ -160,4 +161,4 @@ Keep the npm version, lockfile and both plugin manifests in sync. Run the checks
 
 Push only with explicit authorization. Let the candidate branch finish CI before authorizing a release tag. A matching tag invokes the same CI for both automatic and manual releases. That run builds one archive, tests its exact bytes on each OS and in each browser, then publishes the verified archive with provenance. Never publish from a workstation.
 
-Install the published version in a clean directory and verify its integrity and offline reading before merging into main. Check the deployed root, guide, previous install links, demo, yearbook and both plugins on a clean install and an upgrade. Stop rollout on privacy, counting, packaging or rendering failures. Keep the previous site and stable npm version available for rollback.
+Install the published version in a clean directory and verify its integrity and offline reading before merging into main. Check the deployed root, setup dialogs, legacy guide redirects, demo and yearbook. Verify both plugins on a clean install and an upgrade. Stop rollout on privacy, counting, packaging or rendering failures. Keep the previous site and stable npm version available for rollback.

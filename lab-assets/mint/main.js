@@ -1,5 +1,6 @@
 import './mint.css';
-import { previewYear } from '../../src/site/invitation.js';
+import { createPrivacy } from './privacy.js';
+import { createEdition } from '../../src/site/invitation.js';
 import { installOptions } from './closing.js';
 import { lang as initialLang } from '../../src/viewer/i18n.js';
 import { flight } from './flight.js';
@@ -26,13 +27,15 @@ const text = {
     yearbook: '年度画册',
     demo: '查看示例',
     traces: '翻阅示例',
-    pluginGuide: '插件使用指南',
-    terminalGuide: '年册使用指南',
+    edition: '留痕 · 年度画册',
+    verse: '一年，',
+    verseEnd: '值得好好收藏。',
+    read: '翻阅示例画册',
+    disclaimer: '独立开源项目，与 Anthropic 和 OpenAI 无关联。',
     close: '关闭',
     copy: '复制命令',
     claudeHint: '在 Claude Code 会话中运行',
     codexHint: '在终端运行',
-    afterInstall: '装好后，新开一个会话，说「看看我的徽章」或「生成我的 2026 年度报告」。',
     wallHint: '在终端运行，打开你的本地徽章墙。',
     yearHint: '将《留痕》保存为可离线翻阅的网页。',
     requirements: '需要 Node.js 22.15 或更高版本。',
@@ -57,13 +60,15 @@ const text = {
     yearbook: 'Yearbook',
     demo: 'View sample',
     traces: 'Read sample',
-    pluginGuide: 'Plugin guide',
-    terminalGuide: 'Yearbook guide',
+    edition: 'Traces · Yearbook',
+    verse: 'A year ',
+    verseEnd: 'worth keeping.',
+    read: 'Read the sample',
+    disclaimer: 'An independent project unaffiliated with Anthropic or OpenAI.',
     close: 'Close',
     copy: 'Copy command',
     claudeHint: 'Run in a Claude Code session',
     codexHint: 'Run in a terminal',
-    afterInstall: 'Start a new session and ask “Show me my badges” or “Make my 2026 yearbook.”',
     wallHint: 'Run in a terminal to open your local badge wall.',
     yearHint: 'Save Traces as a standalone HTML file to read offline.',
     requirements: 'Requires Node.js 22.15 or later.',
@@ -127,7 +132,8 @@ const op = (el, t) => {
 };
 const transform = (el, s) => (el.style.transform = s);
 const pixels = (x) => x.toFixed(2) + 'px';
-const hot = () => !media.matches && !document.hidden && p < 0.986;
+let flowing = false;
+const hot = () => !media.matches && !document.hidden && (p < 0.986 || flowing);
 const bloom = (t, at, width) => Math.exp(-(((t - at) / width) ** 2));
 let measured = {};
 const background = $('.ivory'),
@@ -139,12 +145,15 @@ function say(s) {
   $('output').textContent = s;
   toast = setTimeout(() => ($('output').textContent = ''), 2500);
 }
+const translatePrivacy = createPrivacy($('#privacy'), lang);
+const edition = createEdition($('#traces'), request);
 function translate() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  document.title = lang === 'zh' ? 'Agent Badges · AI 编程工具的 3D 成就徽章' : 'Agent Badges · 3D achievement badges for AI coding agents';
+  document.title = lang === 'zh' ? 'Agent Badges · 3D 成就徽章与《留痕》年度画册' : 'Agent Badges · 3D achievement badges and your Traces yearbook';
   $('#lang').textContent = lang === 'zh' ? 'EN' : '中文';
   $('[data-demo-link]').href = import.meta.env.DEV ? `./?source=mock&lang=${lang}` : `${siteBase}demo/?lang=${lang}`;
-  $('[data-year-link]').href = `${siteBase}year.html?lang=${lang}`;
+  translatePrivacy(lang);
+  for (const link of $$('[data-read], [data-year-link]')) link.href = `${siteBase}year.html?lang=${lang}`;
   $$('[data-t]').forEach((el) => (el.textContent = words()[el.dataset.t]));
   describeBadge();
   mint?.translate(lang);
@@ -153,6 +162,10 @@ function translate() {
 function locate() {
   measured.height = vault.offsetHeight;
   measured.head = header.offsetHeight;
+  measured.traces = $('#traces').offsetTop;
+  measured.privacy = $('#privacy').offsetTop;
+  measured.cta = $('#cta').offsetTop;
+  measured.lift = undefined;
   request();
 }
 function layout() {
@@ -170,6 +183,7 @@ function layout() {
   etching($('#endprint'), w, $('#cta').offsetHeight, false, mobile, true);
   mint?.fit();
   gallery.fit(w, h, end);
+  edition.measure();
   parade.fit(w, h, gallery.panorama);
   describeBadge();
   target = p = mono(rate());
@@ -180,10 +194,13 @@ function paint() {
   const q = Math.min(p / 0.465, 1);
   const intro = 1 - phase(q, 0, 0.14),
     shade = phase(q, 0.049, 0.134);
-  const dark = q > 0.092 && scrollY < end + measured.height - measured.head * 0.5;
+  const dark = q > 0.092 && scrollY < measured.privacy - measured.head * 0.5;
+  const passage = scrollY - measured.traces;
+  const lift = media.matches ? 0 : phase(passage / h, 0, .43);
+  header.classList.toggle('in-traces', passage > h * .45);
   pin.classList.toggle('dark', dark);
   header.classList.toggle('dark', dark);
-  header.classList.toggle('at-cta', scrollY >= end + measured.height - measured.head);
+  header.classList.toggle('at-cta', scrollY >= measured.cta - measured.head);
   const heading = 1 - phase(q, 0.004, 0.081);
   op(hero, heading);
   transform(hero, 'translateY(' + (mobile ? 0 : -50) + '%) translateY(' + pixels((heading - 1) * h * 0.072) + ')');
@@ -192,11 +209,20 @@ function paint() {
   header.inert = controls < 0.5;
   if (p < 0.947 && !gallery.active) gallery.reset();
   const wall = phase(p, 0.969, 0.986);
-  transform(vault, 'translate3d(0,' + pixels(Math.min(0, scrollY - end)) + ',0)');
-  vault.inert = p < 0.986;
+  // 墙面最后一屏暂驻，星河接住从各自窝位升起的徽章。
+  const hold = media.matches ? 0 : Math.max(0, Math.min(passage, h * .61));
+  transform(vault, 'translate3d(0,' + pixels(Math.min(0, scrollY - end) + hold) + ',0)');
+  vault.inert = p < 0.986 || lift > .05;
+  flowing = edition.draw(passage, w, h, { items: gallery.visible, offset: measured.height - h }, lang, elapsed, aim);
   // 藏品在同一位置接替飞行模型，背景保留至墙面完全显影。
-  op(vault, phase(p, 0.944, 0.959));
+  op(vault, phase(p, 0.944, 0.959) * (1 - lift));
   $('#grid').style.opacity = phase(p, 0.968, 0.978);
+  if (lift !== measured.lift) {
+    measured.lift = lift;
+    for (const { node, r } of gallery.visible) {
+      node.style.scale = lift ? 1 - .93 * phase(lift, r * .4, 1) : '';
+    }
+  }
   $('.wallHead').style.opacity = phase(p, 0.969, 0.994);
   $('.fold').style.opacity = phase(p, 0.97, 0.997);
   op(background, 1 - phase(q, 0.15, 0.18));
@@ -205,6 +231,13 @@ function paint() {
   const drift = phase(p, 0.186, 0.41);
   eclipse.style.setProperty('--drift', drift);
   op(grain, 0.036 * (1 - wall));
+  // 进入展柜后停止铸造场景的三维绘制，反向滚动时再接回。
+  watch.inert = wall === 1;
+  op(pin, wall === 1 ? 0 : 1);
+  if (wall === 1) {
+    op(stage, 0);
+    return;
+  }
   const heroX = mobile ? w * 0.5 : Math.min(w * 0.731, w * 0.5 + 430);
   const heroY = mobile ? h * 0.59 : h * 0.493;
   const focus = phase(q, 0.032, 0.182);
@@ -241,7 +274,6 @@ function paint() {
     'translate3d(' + pixels(x - dia / 2) + ',' + pixels(y - dia / 2) + ',0) scale(' + dia / size + ')',
   );
   op(stage, d > 1 ? 1 - wall : 0);
-  watch.inert = p >= 0.986;
   const orbitD = large * (1.24 + 0.04 * breath);
   orbit.style.width = orbit.style.height = pixels(orbitD);
   orbit.style.left = pixels(x - mouse[0] * 11);
@@ -370,7 +402,6 @@ function go(point) {
 }
 
 translate();
-previewYear($('[data-year-link] canvas'));
 stardust($('.sample-stars'), 540, 204);
 await document.fonts.ready;
 paperGrain();
@@ -459,7 +490,7 @@ watch.onlostpointercapture = (e) => {
   request();
 };
 for (const b of $$('[data-go]')) b.onclick = () => {
-  if (location.hash === '#cta' && location.protocol !== 'file:') history.replaceState(history.state, '', location.pathname + location.search);
+  if (location.hash && location.protocol !== 'file:') history.replaceState(history.state, '', location.pathname + location.search);
   go(+b.dataset.go);
 };
 $('#lang').onclick = () => {
@@ -472,5 +503,22 @@ $('#lang').onclick = () => {
   translate();
   layout();
 };
-installOptions(siteBase, () => lang, words);
+const openSetup = installOptions(() => lang, words);
+function restoreLink() {
+  const { hash } = location;
+  if (hash === '#agent' || hash === '#terminal') {
+    $('#cta').scrollIntoView();
+    openSetup(hash === '#agent' ? 'plugin' : 'terminal');
+  } else if (['#traces', '#year', '#privacy', '#cta'].includes(hash)) {
+    $(hash).scrollIntoView();
+  }
+}
+window.addEventListener('hashchange', restoreLink);
+$('#setup').addEventListener('close', () => {
+  if (['#agent', '#terminal'].includes(location.hash)) history.replaceState(history.state, '', '#cta');
+});
+const sections = new ResizeObserver(locate);
+sections.observe($('#privacy'));
+sections.observe($('#traces'));
+restoreLink();
 window.mintReady = true;

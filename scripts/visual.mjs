@@ -73,15 +73,22 @@ async function capture() {
     await wall.close();
   }
 
-  // 落地页画廊：两个标签各拍一遍
-  const site = await open('/guide.html?lang=zh', () => window.__site?.ready);
-  await site.locator('[data-gallery]').scrollIntoViewIfNeeded();
+  // 官网收藏墙一次挂载全部预制的 WebP。按注册表逐枚查找，保留原图尺寸和透明边缘。
+  const site = await open('/landing.html?lang=zh', () => window.mintReady);
   for (const [i, { brand, badges }] of BRANDS.entries()) {
-    if (i > 0) await site.locator('[data-gallery-tabs] button').nth(i).click();
-    await site.waitForFunction((count) => document.querySelectorAll('.gallery-item.is-ready').length === count, badges.length, { timeout: 180000 });
-    const items = await site.evaluate(() => [...document.querySelectorAll('.gallery-item')].map((a) => [new URL(a.href).hash.slice(1), a.querySelector('img').src]));
-    for (const [id, src] of items) save(`gallery--${brand.id}--${id}`, src);
-    n += items.length;
+    for (const { id } of badges) {
+      const plate = site.locator(`#grid .piece[data-key="${i}/${id}"] img`);
+      const png = await plate.evaluate(async (img) => {
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext('2d').drawImage(img, 0, 0);
+        return canvas.toDataURL('image/png');
+      });
+      save(`gallery--${brand.id}--${id}`, png);
+      n++;
+    }
   }
   await site.close();
 

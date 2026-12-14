@@ -4,14 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f7f4eb" />
-    <title>Agent Badges · 3D achievement badges for AI coding agents</title>
-    <meta name="description" content="Turn your Claude Code and Codex history into collectible 3D achievement badges. Runs locally, reads only metadata, uploads nothing." />
+    <title>Agent Badges · 3D achievement badges and your Traces yearbook</title>
+    <meta name="description" content="Turn your Claude Code and Codex history into collectible 3D achievement badges and a private, offline yearbook. Runs locally, reads only metadata, uploads nothing." />
     <meta property="og:title" content="Agent Badges" />
-    <meta property="og:description" content="3D achievement badges for your AI coding agents. npx agent-badges" />
-    <script>
-      // 兼容原首页的插件安装深链接。
-      if (location.hash === '#agent' && location.protocol !== 'file:') location.replace('./guide.html' + location.search + '#agent');
-    </script>
+    <meta property="og:description" content="Collect 3D badges and a Traces yearbook from your Claude Code and Codex history. Generated on your device." />
     <link rel="icon" href="./assets/favicon.svg?inline" />
   </head>
   <body>
@@ -28,7 +24,7 @@
         <path d="M4 15V5a2 2 0 0 1 2-2h10" />
       </symbol>
       <symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5L21 6" /></symbol>
-      <symbol id="terminal" viewBox="0 0 24 24">
+      <symbol id="terminal-icon" viewBox="0 0 24 24">
         <rect x="2" y="4" width="20" height="16" rx="3" />
         <path d="m6 9 3 3-3 3m6 0h5" />
       </symbol>
@@ -105,6 +101,41 @@
           </button>
         </div>
       </section>
+      <section id="traces" aria-labelledby="edition-title">
+        <div class="edition-stage">
+          <div class="edition-rivers">
+            <canvas id="currents" role="img"></canvas>
+            <div class="river-sign" aria-hidden="true"><span>Traces</span></div>
+          </div>
+          <div class="edition-print">
+            <canvas id="range" aria-hidden="true"></canvas>
+            <div class="keepsake" aria-hidden="true">
+              <a class="binding" href="./year.html" data-read tabindex="-1" aria-labelledby="edition-title">
+                <canvas class="bookmark"></canvas>
+                <canvas class="stub"></canvas>
+                <i class="ribbon"></i>
+                <canvas class="recto"></canvas>
+                <div class="hinge">
+                  <div class="gilt"><canvas class="board"></canvas></div>
+                  <canvas class="verso"></canvas>
+                </div>
+              </a>
+            </div>
+            <div class="invitation">
+              <p class="edition-no"><span data-t="edition"></span><i></i>2026</p>
+              <h2 id="edition-title"><span data-t="verse"></span><span data-t="verseEnd"></span></h2>
+              <a data-read href="./year.html">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+                </svg>
+                <span data-t="read"></span>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div id="year" tabindex="-1"></div>
+      </section>
+      <section id="privacy"></section>
       <section id="cta" tabindex="-1" aria-labelledby="cta-title">
         <canvas id="endprint" aria-hidden="true"></canvas>
         <span class="mark" aria-hidden="true"></span>
@@ -115,7 +146,7 @@
             <svg aria-hidden="true"><use href="#plugin" /></svg><span data-t="plugin"></span>
           </button>
           <button data-setup="terminal" aria-haspopup="dialog" aria-controls="setup">
-            <svg aria-hidden="true"><use href="#terminal" /></svg><span data-t="terminal"></span>
+            <svg aria-hidden="true"><use href="#terminal-icon" /></svg><span data-t="terminal"></span>
           </button>
         </div>
         <div class="samples">
@@ -136,8 +167,11 @@
           </a>
         </div>
         <div class="foot">
-          <span>Agent Badges</span
-          ><button data-go="0">
+          <div class="credit">
+            <a href="https://github.com/Aryous/agent-badges/blob/main/LICENSE" target="_blank" rel="noopener">Agent Badges · MIT</a>
+            <span data-t="disclaimer"></span>
+          </div>
+          <button data-go="0">
             <span data-t="replay"></span><svg><use href="#arrow" /></svg>
           </button>
         </div>

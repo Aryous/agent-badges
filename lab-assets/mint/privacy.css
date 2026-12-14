@@ -1,0 +1,97 @@
+#privacy {
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: min(5vw, 86px);
+  min-height: 82svh;
+  padding: calc(var(--head) + 4svh) var(--inset) 9svh;
+}
+#privacy::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  inset-inline: var(--inset);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b38b4f75 50%, transparent);
+}
+#privacy svg {
+  display: block;
+  stroke: none;
+  stroke-width: 1;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 914 / 682;
+}
+#privacy h2 {
+  font-size: clamp(32px, min(4vw, 7.4svh), 76px);
+  font-weight: 500;
+  line-height: 1.19;
+  white-space: pre-line;
+  letter-spacing: -.045em;
+}
+#privacy:lang(en) h2 {
+  font-size: clamp(42px, min(5.4vw, 9svh), 96px);
+  line-height: .99;
+}
+#privacy p {
+  margin-top: 1.55em;
+  max-width: 23em;
+  font-size: clamp(15px, 1.23vw, 22px);
+  color: #455064;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+#privacy:lang(zh) p {
+  white-space: pre-line;
+}
+#privacy p:last-child {
+  margin-top: .6em;
+}
+#privacy .glint {
+  stroke: #ffe5ab;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #privacy .glint {
+    animation: collect-light linear infinite;
+  }
+  #privacy .sunrise {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: reveal-sunrise 1.8s cubic-bezier(.2,.7,.18,1) backwards;
+  }
+  #privacy:not(.lit) :is(.glint, .sunrise) {
+    animation-play-state: paused;
+  }
+  @keyframes collect-light {
+    to { stroke-dashoffset: -100; }
+  }
+  @keyframes reveal-sunrise {
+    0%, 22% { opacity: 0; transform: scale(.25) rotate(-40deg); }
+    72%, 100% { opacity: 1; }
+    100% { transform: none; }
+  }
+}
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  #privacy {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: center;
+    text-align: center;
+    gap: clamp(20px, 3.5svh, 40px);
+    padding-block: calc(var(--head) + 4svh) 9svh;
+  }
+  #privacy svg {
+    max-width: min(52svh, 540px);
+  }
+  #privacy h2 {
+    font-size: clamp(32px, 8.4vw, 54px);
+  }
+  #privacy p {
+    margin-top: 1.25em;
+    font-size: clamp(14px, 3.6vw, 18px);
+    text-wrap: balance;
+  }
+}
