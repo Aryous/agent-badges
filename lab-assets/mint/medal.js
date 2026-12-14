@@ -199,6 +199,8 @@ function edition(b, logo, clock) {
 function die(config, brand, state) {
   const design = {
     ...config,
+    // 开场的字由刻刀逐行显现，使用自己的动态刻字贴图。
+    back: { ...config.back, engraving: false },
     shape: { type: 'circle', radius: 1, depth: 0.22, bevel: 0.036, reeded: { count: 180, depth: 0.021 } },
     layers: config.layers.map((o) => (o.kind === 'face' ? { ...o, inset: 0.122 } : o)),
     relief: config.relief.map((o) => (o.kind === 'text-arc' ? { ...o, tracking: 0.32, height: 0.034 } : o)),
@@ -220,8 +222,8 @@ function rendererFor(canvas) {
   fit();
   return { scene, camera, renderer, fit };
 }
-export function makeMint(canvas, config, brand, state, language, context) {
-  const { scene, camera, renderer, fit } = context ?? rendererFor(canvas);
+export function makeMint(canvas, config, brand, state, language) {
+  const { scene, camera, renderer, fit } = rendererFor(canvas);
   const engrave = lang => inscription(state.earnedAt, lang, brand.engraving.fontFamily);
   const clock = {
     uFill: { value: 1 },
@@ -266,37 +268,23 @@ export function makeMint(canvas, config, brand, state, language, context) {
   return { draw, fit, translate };
 }
 
-// 藏品在独立的近看视图中仍可翻动，隐藏款仅展示问号。
+// 开场的铸造特效只用于叙事。所有藏品近看时都和本机徽章墙使用同一枚实物。
 export function inspector(canvas) {
   const { scene, camera, renderer, resize: fit, applyEnvironment } = createStage(canvas);
   camera.position.z = 5.35;
-  let model, hero, focus;
-  const portrait = new PerspectiveCamera(22, 1, 0.1, 36);
-  portrait.position.z = 6;
-  function mount(config, brand, state, lang, special) {
+  let model;
+  function mount(config, brand, state, lang) {
     if (model) {
       scene.remove(model);
       disposeBadge(model);
       model = null;
     }
-    focus = special;
-    if (special) {
-      if (!hero)
-        hero = makeMint(canvas, config, brand, state, lang, { scene: new Scene(), camera: portrait, renderer, fit });
-      else hero.translate(lang);
-      fit();
-      return;
-    }
-    model = buildBadge(config, brand, state, { lang, engraving: 1024 });
+    model = buildBadge(config, brand, state, { lang, engraving: 1536 });
     applyEnvironment(model);
     scene.add(model);
     fit();
   }
   function draw(theta) {
-    if (focus) {
-      hero.draw(1, -0.08, theta, 0.025, -0.12);
-      return;
-    }
     model.rotation.set(-0.08, theta, 0.025);
     renderer.render(scene, camera);
   }

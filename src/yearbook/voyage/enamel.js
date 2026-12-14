@@ -1,6 +1,7 @@
 import { Fog, Vector3 } from 'three';
 import { badgeTitle } from '../../brands/shared/text.js';
 import { disposeBadge, setEngravingSize } from '../../engine/badge.js';
+import { addFinish } from '../../engine/finish.js';
 import { mountBadge } from '../../viewer/mount-badge.js';
 import { createStage } from '../../viewer/scene.js';
 
@@ -16,7 +17,7 @@ function softbox(shader) {
     float falloff = smoothstep(-.17,.17,deck.y + deck.x*.54);
     outgoingLight *= mix(vec3(.61,.70,.90),vec3(1.12,1.04,.94),falloff);
     outgoingLight += vec3(.24,.19,.13) * sparkle * (metalnessFactor + .07);
-    #ifdef USE_MAP
+    #if defined(USE_MAP) && defined(USE_ROUGHNESSMAP)
       outgoingLight *= mix(.18,1.,smoothstep(.22,.95,sampledDiffuseColor.r));
     #endif
     #include <opaque_fragment>
@@ -60,9 +61,13 @@ export function createEnamel(canvas) {
     node.front = [];
     node.back = [];
     node.engraving = 0;
+    const lit = new Set();
     for (const part of node.badge.children) {
       if (!part.isMesh) continue;
-      part.material.onBeforeCompile = softbox;
+      if (!lit.has(part.material)) {
+        addFinish(part.material, 'orbit', softbox);
+        lit.add(part.material);
+      }
       if (part.name==='rim' || part.name==='reeding') continue;
       if (part.name==='back' || part.userData.side==='back') node.back.push(part);
       else node.front.push(part);

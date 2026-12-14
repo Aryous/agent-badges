@@ -57,7 +57,7 @@ export function inspection({ lang, state, live, reduce, subject, items }) {
     const a = socket.querySelector('img').getBoundingClientRect();
     const b = seat.getBoundingClientRect();
     // 透视相机在正面时的章面占比，缩略图则按满幅出图。
-    const fill = model.firstChild === canvas && selected.badge === subject ? 0.87 : 0.83;
+    const fill = 0.83;
     origin = {
       x: a.left + a.width / 2 - (b.left + b.width / 2),
       y: a.top + a.height / 2 - (b.top + b.height / 2),
@@ -82,7 +82,7 @@ export function inspection({ lang, state, live, reduce, subject, items }) {
       try {
         model.replaceChildren(canvas);
         view ??= inspector(canvas);
-        view.mount(badge, brand, sample, lang(), badge === subject);
+        view.mount(badge, brand, sample, lang());
       } catch (error) {
         console.warn(error);
         webgl = false;

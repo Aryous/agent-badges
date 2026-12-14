@@ -154,6 +154,20 @@ for (const [tag, viewport] of viewports) {
   check(`[${tag}] 全景收藏墙显示全部 ${total} 枚徽章`, loaded === total && (await images.count()) === total, String(loaded));
   check(`[${tag}] 全景无横向溢出`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: `screenshots/site-vault-${tag}.png` });
+  // 开场的铸造模型只负责动画，点开收藏墙后要能看实物的两面并切换到另一枚。
+  await page.locator('#home').click({ timeout: NAV_TIMEOUT });
+  const model = page.locator('#model');
+  await page.locator('#model[aria-pressed="false"] canvas').waitFor({ timeout: NAV_TIMEOUT });
+  const firstName = await page.locator('#viewName').textContent();
+  await model.screenshot({ path: `screenshots/site-badge-${tag}.png` });
+  await model.click({ timeout: NAV_TIMEOUT });
+  await page.locator('#model[aria-pressed="true"]').waitFor({ timeout: NAV_TIMEOUT });
+  await model.screenshot({ path: `screenshots/site-engraving-${tag}.png` });
+  await page.keyboard.press('ArrowRight');
+  await page.locator('#model[aria-pressed="false"] canvas').waitFor({ timeout: NAV_TIMEOUT });
+  check(`[${tag}] 首枚徽章可翻面，切换藏品后回到正面`, firstName && firstName !== await page.locator('#viewName').textContent());
+  await page.keyboard.press('Escape');
+  await page.locator('#inspect').waitFor({ state: 'hidden', timeout: NAV_TIMEOUT });
   for (const [key, count] of [['0', CLAUDE_COUNT], ['1', CODEX_COUNT], ['all', total]]) {
     await page.locator(`#vault [data-tool="${key}"]`).click();
     check(`[${tag}] 切换 ${key} 后显示 ${count} 枚徽章`, await images.count() === count);

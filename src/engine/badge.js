@@ -7,6 +7,7 @@ import { createMaterial } from './materials.js';
 import { buildRelief, reliefGeometry } from './relief.js';
 import { createEngraving, placeholderEngraving } from './engraving.js';
 import { patternTexture } from './textures.js';
+import { finishBadge } from './finish.js';
 
 /** 珐琅底纹：只改底层的凹凸，清漆层仍是光滑的，像透明珐琅盖在雕花底纹上。 */
 function patternOverrides(pattern) {
@@ -208,6 +209,7 @@ export function buildBadge(rawConfig, brand, state, { lang = 'zh', engraving = 1
     });
     const engravingOpts = {
       lines,
+      frame: !locked && shape.type !== 'circle' ? { shape, inset } : null,
       fontFamily: brand.engraving.fontFamily,
       safeRadius: config.back.safeRadius ?? safeRadius(shape, inset),
       brushed: !locked && backType === 'brushed-metal',
@@ -277,6 +279,8 @@ export function buildBadge(rawConfig, brand, state, { lang = 'zh', engraving = 1
   // 先装背面，正面浮雕仍是最后几个子节点
   addRelief(config.backRelief, 'back');
   addRelief(config.relief, 'front');
+  // 月章和全解锁章有独立的双面浮雕，不套用成就章的刻印工艺。
+  if (!locked && config.back.engraving !== false) finishBadge(group, config, faceLayer);
 
   group.userData = {
     id: config.id,

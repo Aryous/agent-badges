@@ -1,4 +1,23 @@
 import { drawBrushedRings, canvasTexture, makeCanvas } from './textures.js';
+import { makeOutline, outlineSegments } from './shapes.js';
+
+// 异形背板沿自己的边缘刻两道细线。圆章同一位置由材质画玑镂纹。
+function engraveFrame(ctx, size, { shape, inset }) {
+  ctx.save();
+  ctx.translate(size / 2, size / 2);
+  ctx.scale(size / 2, -size / 2);
+  ctx.lineJoin = 'round';
+  for (const [gap, width, tone] of [[0.029, 0.006, '#d4d4d4'], [0.046, 0.003, '#e2e2e2']]) {
+    const points = makeOutline(shape, inset + gap).getPoints(outlineSegments(shape));
+    ctx.lineWidth = width;
+    ctx.strokeStyle = tone;
+    ctx.beginPath();
+    for (const { x, y } of points) ctx.lineTo(x, y);
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 
 // 背面刻字：用 Canvas 生成三张贴图（颜色、凹凸、粗糙度），
 // 让文字看起来像刻进金属或陶瓷里。
@@ -9,10 +28,11 @@ import { drawBrushedRings, canvasTexture, makeCanvas } from './textures.js';
  * @param {string}  opts.fontFamily
  * @param {number}  opts.safeRadius  文字可用区域半径（相对徽章外接半径，0~1）
  * @param {boolean} opts.brushed     底面是否带拉丝纹理
+ * @param {object} [opts.frame]      异形背板的轮廓及内缩量
  * @param {number}  opts.ink         刻字颜色深浅（0~1，越小越深）
  * @param {number}  opts.base        底面颜色（0~1）。ink > base 时文字比底面亮，用于深色的未解锁剪影
  */
-export function createEngraving({ lines, fontFamily, safeRadius = 0.7, brushed = false, ink = 0.55, base = 1, size = 1024 }) {
+export function createEngraving({ lines, fontFamily, safeRadius = 0.7, brushed = false, frame, ink = 0.55, base = 1, size = 1024 }) {
   const color = makeCanvas(size);
   const bump = makeCanvas(size);
   const rough = makeCanvas(size);
@@ -25,6 +45,7 @@ export function createEngraving({ lines, fontFamily, safeRadius = 0.7, brushed =
   cc.fillStyle = `rgb(${baseGray},${baseGray},${baseGray})`;
   cc.fillRect(0, 0, size, size);
   if (brushed) {
+    if (frame) engraveFrame(cc, size, frame);
     drawBrushedRings(bc, size);
     drawBrushedRings(rc, size, { base: 150, spread: 60 });
   } else {
@@ -76,12 +97,26 @@ export function createEngraving({ lines, fontFamily, safeRadius = 0.7, brushed =
       ctx.fillText(subtitle, cx, cx + unit * 0.12);
     }
 
-    // 分隔线
-    ctx.lineWidth = Math.max(2, unit * 0.008);
+    // 拉丝金属用两道短刻线夹一枚菱形印记。
+    ctx.lineWidth = brushed ? Math.max(1, unit * 0.007) : Math.max(2, unit * 0.008);
+    const gap = brushed ? unit * 0.05 : 0;
+    const span = unit * (brushed ? 0.25 : 0.22);
+    const y = cx + unit * 0.3;
     ctx.beginPath();
-    ctx.moveTo(cx - unit * 0.22, cx + unit * 0.3);
-    ctx.lineTo(cx + unit * 0.22, cx + unit * 0.3);
+    ctx.moveTo(cx - span, y);
+    ctx.lineTo(cx - gap, y);
+    ctx.moveTo(cx + gap, y);
+    ctx.lineTo(cx + span, y);
     ctx.stroke();
+    if (brushed) {
+      ctx.beginPath();
+      ctx.moveTo(cx, y - unit * 0.028);
+      ctx.lineTo(cx + unit * 0.022, y);
+      ctx.lineTo(cx, y + unit * 0.028);
+      ctx.lineTo(cx - unit * 0.022, y);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     if (footer) {
       ctx.letterSpacing = `${unit * 0.02}px`;
