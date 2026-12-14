@@ -16,12 +16,17 @@ export function spans(days){
   return runs;
 }
 
-export function bridgeWork(book,en=false){
+function select(book){
   const months=book.months.slice(book.months.findIndex(m=>m.activeDays),book.months.findLastIndex(m=>m.activeDays)+1);
   const days=months.flatMap(m=>m.days);
   const runs=spans(days);
   const peak=Math.max(0,...runs.map(r=>r.length));
   if(peak<7||runs.length<2||days.length<28)return null;
+  return {runs,peak,months,days:days.length};
+}
+
+function describe({runs,peak},locale){
+  const en=locale==='en';
   const leaders=runs.filter(r=>r.length===peak);
   const n=leaders.length;
   const distance=peak+(en?' days':' 天');
@@ -33,7 +38,14 @@ export function bridgeWork(book,en=false){
       ['最长的一段，','你连续聊了 '+distance+'。'];
   const description=(en?'Each bridge spans consecutive days in conversation. ':'一座桥连接一段连续对话的日子。')+
     leaders.map(r=>stamp(r.first)+' – '+stamp(r.last)).join(en?', ':'，')+' · '+distance;
-  return {kind:'bridges',title:en?'Bridges':'长桥',caption,description,runs,peak,months,days:days.length};
+  return {title:en?'Bridges':'长桥',caption,description};
+}
+
+export const bridges = {id:'bridges',select,describe,paint:paintBridges};
+
+export function bridgeWork(book,en=false){
+  const model=select(book);
+  return model && {kind:bridges.id,...model,...describe(model,en?'en':'zh')};
 }
 
 function dusk({c,w,h,rng,top},sea,xSun){

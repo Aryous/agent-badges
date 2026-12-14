@@ -4,16 +4,21 @@ import { clamp, tau } from '../voyage/calendar.js';
 const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 // 每个日期只留下一点星光。两款工具在同一天出现，仍然只是同一个星期几。
-export function weekWork(book, en = false) {
+function select(book) {
   const { days } = book;
   const first = days.findIndex(d => d.active);
   const active = days.filter(d => d.active);
   if (active.length < 14 || days.findLastIndex(d => d.active) - first < 27) return null;
-  const columns = names.map((name, i) => ({
-    name: en ? name : '周' + '一二三四五六日'[i],
+  const columns = names.map((_, i) => ({
     dates: active.filter(d => (d.weekday + 6) % 7 === i).map(d => d.date),
   }));
   const peak = Math.max(...columns.map(d => d.dates.length));
+  return {columns,peak};
+}
+
+function describe(model,locale) {
+  const en = locale === 'en', { peak } = model;
+  const columns = model.columns.map(({dates},i) => ({dates, name: en ? names[i] : '周' + '一二三四五六日'[i]}));
   const highs = columns.filter(d => d.dates.length === peak);
   const leaders = highs.map(d => d.name).join(en ? ' and ' : '和');
   let caption;
@@ -32,7 +37,14 @@ export function weekWork(book, en = false) {
   }
   const description = (en ? 'Days in conversation — ' : '有对话的天数，') +
     columns.map(d => d.name + ' ' + d.dates.length + (en ? '' : ' 天')).join(en ? ', ' : '，');
-  return { kind: 'week', title: en ? 'Seven Days' : '七日', caption, description, columns, peak };
+  return { title: en ? 'Seven Days' : '七日', caption, description, columns };
+}
+
+export const week = { id:'week', select, describe, paint:paintWeek };
+
+export function weekWork(book, en = false) {
+  const model=select(book);
+  return model && {kind:week.id,...model,...describe(model,en?'en':'zh')};
 }
 
 // 由远及近的三道山脊，水面是七列星光共用的零点。

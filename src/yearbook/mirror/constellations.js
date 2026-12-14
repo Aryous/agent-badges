@@ -2,7 +2,7 @@ import { monthTag, clamp } from '../voyage/calendar.js';
 import { bitmap, disc, fbm, gleam, glow, line, stops } from '../voyage/dawn.js';
 
 // 一枚章只入图一次。整月没有收章就保留空白，不能把无章的月份挤出星图。
-export function constellationWork({ badges }, en = false) {
+function select({ badges }) {
   if (badges.length < 6) return null;
   const dates = badges.map(b => b.date).sort();
   if (new Set(dates).size < 3) return null;
@@ -18,6 +18,11 @@ export function constellationWork({ badges }, en = false) {
   });
   for (const date of dates) months[Number(date.slice(5, 7)) - first].dates.push(date);
   const peak = Math.max(...months.map(m => m.dates.length));
+  return {months,peak,days};
+}
+
+function describe({months,peak},locale) {
+  const en = locale === 'en';
   const leaders = months.filter(m => m.dates.length === peak);
   const name = m => en ? monthTag(m.month) : m.month + ' 月';
   const span = months.filter(m => m.dates.length).length;
@@ -30,7 +35,14 @@ export function constellationWork({ badges }, en = false) {
   }
   const description = (en ? 'Badges by month. ' : '每月获得的徽章，') +
     months.map(m => name(m) + ' ' + m.dates.length + (en ? '' : ' 枚')).join(en ? ', ' : '，');
-  return { kind: 'constellations', title: en ? 'Star Atlas' : '星图', caption, description, months, peak, days };
+  return { title: en ? 'Star Atlas' : '星图', caption, description };
+}
+
+export const constellations = {id:'constellations',select,describe,paint:paintConstellations};
+
+export function constellationWork(book, en = false) {
+  const model=select(book);
+  return model && {kind:constellations.id,...model,...describe(model,en?'en':'zh')};
 }
 
 const curve = t => .27 + .43 * (2 * t - 1) ** 2;

@@ -2,10 +2,15 @@ import { monthTag, tau } from '../voyage/calendar.js';
 import { disc, fbm, gleam, glow, line, stops } from '../voyage/dawn.js';
 
 // 只有按月汇总的去重计划天数。每道金箔占一格，不为它指定某一天。
-export function blueprintWork(plans,en=false){
+function select({plans}){
   const peak=Math.max(...plans);
   if(peak<5||plans.filter(Boolean).length<3)return null;
   const months=plans.map((days,i)=>({month:i+1,days,high:days===peak}));
+  return {months,peak};
+}
+
+function describe({months,peak},locale){
+  const en=locale==='en';
   const leaders=months.filter(m=>m.high);
   const name=m=>en?monthTag(m):m+' 月';
   const caption=leaders.length===1?
@@ -17,8 +22,15 @@ export function blueprintWork(plans,en=false){
       (en?['Planning peaked at '+peak+' days ', 'in '+leaders.length+' months.']:
         ['有 '+leaders.length+' 个月，','各有 '+peak+' 天用到了计划功能。']));
   const description=(en?'Days using planning by month. ':'每月使用计划功能的天数。')+
-    months.map(m=>name(m.month)+' '+m.days+(en?'':' 天')).join(en?', ':'，');
-  return {kind:'blueprint',title:en?'Blueprint':'蓝图',months,peak,caption,description};
+    months.filter(m=>m.days!=null).map(m=>name(m.month)+' '+m.days+(en?'':' 天')).join(en?', ':'，');
+  return {title:en?'Blueprint':'蓝图',caption,description};
+}
+
+export const blueprint={id:'blueprint',select,describe,paint:paintBlueprint};
+
+export function blueprintWork(plans,en=false){
+  const model=select({plans});
+  return model && {kind:blueprint.id,...model,...describe(model,en?'en':'zh')};
 }
 
 // 以扇钉为圆心的十二面折扇。窄幅将整把扇子侧转，月份保持正立。

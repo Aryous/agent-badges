@@ -1,6 +1,7 @@
-import { BRANDS } from '../../brands/index.js';
 import { clamp, mix, monthTag, phase, tau } from '../voyage/calendar.js';
 import { disc, gleam, glow, line, stops } from '../voyage/dawn.js';
+import { brandById } from '../../brands/index.js';
+import { channelIds } from '../../data/annual/calendar.js';
 import { currents } from './scales.js';
 
 const blue=['#43ecee','#008cbf','#c5ffff'],amber=['#ffae52','#e55027','#ffefbc'];
@@ -73,9 +74,9 @@ function compass(c,x,y,r){
   }
 }
 
-export function paintRivers(view,book){
+function paintRivers(view,model){
   const {c,w,nodes,top,bottom,font,en,label,rng}=view;
-  const {marks,months,first,channels,knots,joined}=waterways(book);
+  const {marks,months,first,channels,knots,joined}=model;
   const n=marks.length,small=w<660,span=bottom-top;
   const left=w*(small?.064:.074),right=w-left,ww=right-left,step=ww/n;
   const x=i=>left+step*(i+.5);
@@ -114,7 +115,7 @@ export function paintRivers(view,book){
         xx+sign*swatch*.63,tagY+font*(.42+j*.18),xx+sign*swatch,tagY-font*.22);
       stroke(c,path,j?hue+'bb':pale,j?.73:1.23);
     }
-    label(BRANDS[1-s].brand.name,xx+sign*(swatch+font*.49),tagY,font*(small?1.17:1.29),hue,s?'right':'left',true);
+    label(brandById(s?channelIds.a:channelIds.b).brand.name,xx+sign*(swatch+font*.49),tagY,font*(small?1.17:1.29),hue,s?'right':'left',true);
   }
   const radius=Math.min(height*.47,ww*.267);
   compass(c,firstX,starY,radius);
@@ -292,3 +293,25 @@ export function paintRivers(view,book){
     ctx.restore();
   };
 }
+
+export const rivers = {
+  id:'rivers',
+  select(book,{meeting,busy}){
+    if(book.totals.both<2)return null;
+    return {...waterways(book),meeting,busy};
+  },
+  describe({meeting,busy},locale){
+    const en=locale==='en';
+    const date=meeting.month+' 月 '+meeting.day+' 日';
+    const caption=en
+      ? busy?['You used both tools on more days in '+monthTag(busy),' than in any other month.']:
+        ['First shared day · '+monthTag(meeting.month)+' '+meeting.day]
+      : busy?['两边都有对话的日子，',busy+' 月最多。']:[date+'，','第一次在同一天用到两款工具。'];
+    const a=brandById(channelIds.a).brand.name,b=brandById(channelIds.b).brand.name;
+    const description=en
+      ? `Blue for ${b}, amber for ${a}. River width follows seven days of conversations. The lower scale marks each day. Gold joins shared days from ${meeting.date}.`
+      : `蓝色是 ${b}，琥珀色是 ${a}。河宽取当天和前后三日的对话总量，下方逐日刻度同量等长，金线连接同日对话，首次在 ${meeting.date}。`;
+    return {title:en?'Confluence':'合流',caption,description};
+  },
+  paint:paintRivers,
+};
