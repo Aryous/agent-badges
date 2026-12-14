@@ -1,3 +1,4 @@
+import { mountTraces } from '../viewer/traces-link.js';
 import { createHeatmap } from '../viewer/heatmap.js';
 import { createProofSet } from '../viewer/proof-set.js';
 import { createProfile } from '../viewer/profile.js';
@@ -44,6 +45,7 @@ export function mount(ctx, { heatSeries, markers, currentDaily, medals }) {
     onMarker: (m) => ctx.emit('open', items.find((it) => it.config.id === m.id)),
     reducedMotion,
   });
+  if (ctx.localData && !PUBLIC && !ctx.task && !ctx.params.has('preview')) mountTraces(heatmap);
   // 年度铸币套装藏在热力图板子下面（落地页不挂）
   const proofSet = createProofSet({ heatmap, palette: ctx.brand.palette, reducedMotion, art: medals ?? null, onOpen: medals?.open ?? null });
   return { profile, heatmap, coinItem, proofSet };

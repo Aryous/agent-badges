@@ -3,8 +3,9 @@ import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 
 export function openBrowser(url) {
-  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
-  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
+  // 直接交给系统关联程序。含空格或多选项的网址不经过 Windows 命令解释器。
+  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'rundll32.exe' : 'xdg-open';
+  const args = process.platform === 'win32' ? ['url.dll,FileProtocolHandler', url] : [url];
   spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
 }
 
@@ -25,6 +26,6 @@ export function serve(html, port, { handle = null, tries = 10 } = {}) {
       else reject(e);
     });
     // 只监听本机回环地址，局域网里的其他设备访问不到
-    server.listen(port, '127.0.0.1', () => resolvePromise({ server, port }));
+    server.listen(port, '127.0.0.1', () => resolvePromise({ server, port: server.address().port }));
   });
 }

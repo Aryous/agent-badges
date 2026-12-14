@@ -55,7 +55,7 @@
     "dev": "vite",
     "build": "vite build && npm run build:year",
     "build:year": "vite build -c vite.year.config.js",
-    "check:year": "node scripts/check-year.mjs",
+    "check:year": "node scripts/check-year.mjs && node scripts/check-wall-year.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "collect": "node bin/agent-badges.mjs collect",

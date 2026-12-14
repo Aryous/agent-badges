@@ -13,7 +13,7 @@ describe('公开站点的数据边界', () => {
   });
 
   it('拦截徽章墙、身份、个人主页和年册的赋值，允许模板判断变量是否存在', () => {
-    for (const key of ['__AGENT_BADGES_DATA__', '__AGENT_BADGES_IDENTITY__', '__AGENT_BADGES_PUBLIC__', '__TRACES__']) {
+    for (const key of ['__AGENT_BADGES_DATA__', '__AGENT_BADGES_IDENTITY__', '__AGENT_BADGES_PUBLIC__', '__TRACES__', '__TRACES_SESSION__']) {
       expect(injectedGlobals).toContain(key);
       expect(personalDataIn(`window.${key}={}`)).not.toBeNull();
       expect(personalDataIn(`globalThis["${key}"] = null`)).not.toBeNull();

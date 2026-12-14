@@ -56,14 +56,29 @@ describe('Skill', () => {
     expect(meta.compatibility.length).toBeLessThanOrEqual(500);
   });
 
-  it('正文里的每条命令都在预先批准的范围内', () => {
-    // 只预先放行只读的命令；publish --yes 这类会改外部状态的命令照常弹出权限确认
+  it('年册生成保留命令授权及 npm 首次下载提示', () => {
+    // 只延续已有的采集与发布检查权限。保存私人年册及实际发布都不预先批准。
     expect(meta['allowed-tools']).toBe('Bash(npx -y agent-badges@latest collect *) Bash(npx -y agent-badges@latest publish)');
     // 只看代码（`行内` 和 ``` 代码块）里的命令，不看说明文字
     const code = [...body.matchAll(/```bash\n([\s\S]*?)```|`([^`\n]+)`/g)].map((m) => m[1] ?? m[2]).join('\n');
     const commands = code.match(/npx [^\n]*/g);
     expect(commands.length).toBeGreaterThan(3);
-    for (const c of commands) expect(c.startsWith('npx -y agent-badges@latest'), c).toBe(true);
+    expect(commands).toContain('npx agent-badges@latest year 2026');
+    for (const c of commands) {
+      if (/\byear\b/.test(c)) expect(c).toBe('npx agent-badges@latest year 2026');
+      else expect(c.startsWith('npx -y agent-badges@latest'), c).toBe(true);
+    }
+  });
+
+  it('中英文年报请求优先检测已安装的 CLI，明确区分今年、2026 专题和最近有记录的一年', () => {
+    for (const phrase of ['make my yearbook', '帮我生成今年的年度报告', '帮我生成一份 2026 年的年度报告']) {
+      expect(meta.description).toContain(phrase);
+    }
+    const section = body.split('## Create a private yearbook')[1].split('## Check badges')[0];
+    expect(section).toMatch(/agent-badges --help[\s\S]*agent-badges year 2026[\s\S]*npx agent-badges@latest/);
+    expect(section).toContain('current local calendar year');
+    expect(section).toContain('latest year with records');
+    expect(section).toContain('`--sample` only on explicit request');
   });
 
   it('正文里的 CLI 参数都是 CLI 认识的', () => {

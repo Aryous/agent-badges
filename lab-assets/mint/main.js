@@ -19,6 +19,7 @@ const text = {
     ctaText: '用本机的 Claude Code 与 Codex 记录，生成你的徽章。',
     demo: '示例收藏',
     traces: '留痕 · 2026',
+    yearbook: '2026 年度画册',
     guide: '插件安装',
     replay: '重新铸造',
     copied: '已复制 npx agent-badges',
@@ -36,6 +37,7 @@ const text = {
     ctaText: 'Turn your local Claude Code and Codex history into badges.',
     demo: 'Sample collection',
     traces: 'Traces · 2026',
+    yearbook: '2026 Yearbook',
     guide: 'Plugin setup',
     replay: 'Mint again',
     copied: 'Copied npx agent-badges',
@@ -115,6 +117,7 @@ function translate() {
   $('#lang').textContent = lang === 'zh' ? 'EN' : '中文';
   $('[data-demo-link]').href = import.meta.env.DEV ? `./?source=mock&lang=${lang}` : `${siteBase}demo/?lang=${lang}`;
   $('[data-year-link]').href = `${siteBase}year.html?lang=${lang}`;
+  $('[data-year-guide]').href = `${siteBase}guide.html?lang=${lang}#year`;
   $('[data-guide-link]').href = `${siteBase}guide.html?lang=${lang}#agent`;
   $$('[data-t]').forEach((el) => (el.innerHTML = words()[el.dataset.t]));
   describeBadge();

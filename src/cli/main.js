@@ -17,7 +17,7 @@ export async function main(argv = process.argv.slice(2)) {
   if (opts.command === 'year') return (await import('./commands/year.js')).runYearbook(opts);
 
   const { collectAndReport } = await import('./commands/collect.js');
-  const { data, failed } = await collectAndReport(opts);
+  const { data, failed, snapshot } = await collectAndReport(opts);
   if (opts.command === 'collect') return;
   if (failed.length && SHARING.includes(opts.command)) {
     const ids = failed.join(', ');
@@ -27,5 +27,5 @@ export async function main(argv = process.argv.slice(2)) {
   if (opts.command === 'profile') return (await import('./commands/profile.js')).writeProfile(data, opts);
   if (opts.command === 'publish') return (await import('./commands/publish.js')).writePublish(data, opts);
   if (opts.command === 'export') return (await import('./commands/open.js')).exportPage(opts, data);
-  return (await import('./commands/open.js')).open(opts, data);
+  return (await import('./commands/open.js')).open(opts, data, snapshot);
 }

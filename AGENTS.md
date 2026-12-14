@@ -73,6 +73,7 @@ CI runs `check:browser` and `check:site` on Linux with software rendering; `scri
 22. Rebuild immutable `AnnualFacts` v1 from the annual allowlist in `src/data/annual/`. Preserve unknown monthly dimensions, count plan days once, and use stable brand IDs for the two ink channels — `tests/annual-facts.test.js`, `tests/yearbook-data.test.js`.
 23. Story selection is independent of viewport and language. Each registered work selects evidence, describes its model and paints it with a stable seed. The star chart always closes the gallery when selected — `tests/yearbook-registry.test.js`, `tests/yearbook-story.test.js`.
 24. Paint the opening landscape before preparing the reader. Keep a single scene owner, share month medals, and retain a usable flat reader after WebGL loss. Pause motion on request — `tests/yearbook-runtime.test.js`, `scripts/check-year.mjs`.
+25. Only a successful local wall launch enables annual preview. Bind requests to loopback Host, exact Origin and an ephemeral session. Preview the selected year and tools from memory. Exclude the session from all files and demos. Download the same annual bytes as the CLI — `tests/yearbook-preview.test.js`, `tests/demo-guard.test.js`, `tests/plugin.test.js`, `scripts/check-wall-year.mjs`.
 
 ## Workflows
 

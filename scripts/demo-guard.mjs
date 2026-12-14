@@ -4,6 +4,7 @@ const fields = {
   __AGENT_BADGES_IDENTITY__: '头像或用户名',
   __AGENT_BADGES_PUBLIC__: '个人主页信息',
   __TRACES__: '年册数据',
+  __TRACES_SESSION__: '本机年册预览凭证',
 };
 export const injectedGlobals = Object.keys(fields);
 

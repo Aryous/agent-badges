@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>简体中文</b> · <a href="https://aryous.github.io/agent-badges/?lang=zh">官网</a> · <a href="https://aryous.github.io/agent-badges/demo/?lang=zh">在线演示</a>
+  <a href="README.md">English</a> · <b>简体中文</b> · <a href="https://aryous.github.io/agent-badges/?lang=zh">官网</a> · <a href="https://aryous.github.io/agent-badges/demo/?lang=zh">在线演示</a> · <a href="https://aryous.github.io/agent-badges/year.html?lang=zh">示例年册</a>
 </p>
 
 Agent Badges 根据 Claude Code 和 Codex 的本地使用记录生成可收藏的 3D 成就徽章。灵感来自 Apple Watch 的健身徽章。连续活跃、达到 Token 用量里程碑或使用特定工具，都可以解锁相应的徽章。
@@ -106,21 +106,31 @@ npx agent-badges avatar             # 确认后获取 GitHub 头像，用于分�
 
 ## 留痕
 
-可以对 Agent 说「帮我生成年度画册」，也可以在本地仓库运行 `npm run build` 后使用下列命令。已安装支持 `year` 的 CLI 时，可直接运行 `agent-badges year`。
+[翻开 2026 示例年册](https://aryous.github.io/agent-badges/year.html?lang=zh)。安装插件后，可以对 Claude Code 或 Codex 说「帮我生成一份 2026 年的年度报告」，也可以在终端运行下面的命令。
 
 ```bash
-node bin/agent-badges.mjs year                                    # 更新本机记录，打开最近有记录的一年
-node bin/agent-badges.mjs year 2025 --from-ledger --out 2025.html  # 仅使用已有账本，跳过日志采集
-node bin/agent-badges.mjs year --sample                            # 预览 2026 年示例，不读取个人记录
+npx agent-badges@latest year 2026
 ```
 
-画册取材于本机留存的记录。较早的日子可能只剩用量，无法还原对话次数。年历上的空白也可能是记录缺失。
+插件优先使用本机已支持 `year` 的 CLI。需要新版时，npm 可能提示下载软件包。说「帮我生成今年的年度报告」会使用电脑上的当前年份。跨年后想回看这一册，请明确说「2026 年」。
+
+```bash
+agent-badges year                                     # 最近有记录的一年
+agent-badges year 2025 --from-ledger                  # 仅读取已有账本，跳过日志采集
+agent-badges year 2026 --brand codex                   # 只使用 Codex 记录
+agent-badges year 2026 --out ./Traces.html --lang zh  # 指定新文件和中文
+agent-badges year --sample                             # 预览 2026 年合成示例
+```
+
+**从本机徽章墙打开**时，在热力图上选择年份和工具，点击**留痕**即可预览。预览使用徽章墙已有的记录，无需重新扫描，喜欢的话可以保存为 HTML。仅本机徽章墙提供此入口。
+
+`year` 只读本地记录，不更新账本、缓存或徽章进度。来源读取失败或所选年份没有记录时，命令会停止。你可以指定可用工具或选择已有账本。只有显式使用 `--sample` 才会打开合成示例，此时不读取个人记录。较早的日子可能只剩用量，无法还原对话次数。年历上的空白也可能是记录缺失。
 
 每本画册会根据记录选择画面。一座桥连起一段连续对话的日子，一颗星对应一枚徽章。在「合流」里，河宽随当天及前后各三天的对话总量变化，下方刻度保留每天的起伏。金线只连接两款工具同一天都有对话的记录。
 
 想分享风景时，点开场右下角的 **Traces**，将版画存为 PNG。图上只保留风景、题名与年份。
 
-**请妥善保管私人画册。** HTML 文件可离线打开，含每日用量、徽章日期，以及按月汇总的时段分布、计划天数与子代理调用次数。生成和阅读均不上传数据。文件默认保存在 `~/.agent-badges/yearbooks/`，同名时自动编号。使用 `--out` 时请指定未占用的文件名。加上 `--no-open` 可只保存文件。
+**请妥善保管私人画册。** HTML 文件可离线打开，含每日用量、徽章日期，以及按月汇总的时段分布、计划天数与子代理调用次数。生成和阅读均不上传数据。CLI 默认将文件保存到 `~/.agent-badges/yearbooks/`，设置了 `AGENT_BADGES_HOME` 时使用该目录下的 `yearbooks/`。同名时自动编号。使用 `--out` 时请指定未占用的文件名。加上 `--no-open` 可只保存文件。
 
 ## 在 Claude Code 和 Codex 里用
 
@@ -169,7 +179,7 @@ $skill-installer install https://github.com/Aryous/agent-badges/tree/main/skills
 
 - **调用方式。** 可以用自然语言查询，也可以在 Claude Code 中输入 `/agent-badges:badges`。在 Codex 中输入 `$` 后选择 `agent-badges:badges`。单独安装技能时，名称为 `$badges`。
 - **版本。** 查询时运行 `npx -y agent-badges@latest collect --json`，使用 npm 上发布的最新版本。新增徽章随 CLI 更新，无需重新安装技能。
-- **执行权限。** Claude Code 技能预先允许 `collect` 和不带 `--yes` 的 `publish` 命令。实际发布前仍需确认。Codex 在沙箱中运行命令，下载 npm 包或写入 `~/.agent-badges` 时可能需要授权。
+- **执行权限。** Claude Code 技能预先允许更新本机账本的 `collect` 和不带 `--yes` 的 `publish` 检查。生成年册沿用常规命令权限，实际发布前仍需确认。Codex 在沙箱中运行命令，下载 npm 包或写入 `~/.agent-badges` 时可能需要授权。
 - **查询与操作。** Agent 根据命令输出报告徽章名称、解锁日期和进度。打开徽章墙、生成图片或导出网页时，由用户选择是否执行。向 GitHub 主页仓库提交和推送前需要确认。
 
 ### JSON 输出
@@ -261,7 +271,7 @@ npx agent-badges shelf --out ./agent-badges-shelf.png --lang zh
 
 Agent Badges 在本机解析会话记录并计算徽章进度。采集器按字段筛选元数据，对话正文、代码、工具参数和返回结果不会写入账本或缓存。
 
-- **本地运行与联网。** 默认从 `~/.claude` 和 `~/.codex` 读取记录，将结果写入 `~/.agent-badges`。徽章墙仅监听 `127.0.0.1`，不含访问统计。默认采集和展示无需上传数据。`publish` 会连接 GitHub，`avatar` 会在获得授权后联网获取头像。
+- **本地运行与联网。** 默认从 `~/.claude` 和 `~/.codex` 读取记录，将结果写入 `~/.agent-badges`。徽章墙仅监听 `127.0.0.1`，仅向本机服务请求预览，已保存的年册可离线阅读，均不含访问统计。默认采集和展示无需上传数据。`publish` 会连接 GitHub，`avatar` 会在获得授权后联网获取头像。
 - **保留的字段。** 采集器从日志中提取时间戳、Token 数、工具名称和模式等统计字段。MCP 服务名和 Codex 模型名以哈希值保存。Claude 模型名只保留系列名，如 opus、sonnet、haiku、fable。
 - **排除的文件。** Claude Code 采集器不打开 `settings.json`、`.credentials.json`、MCP 配置、`history.jsonl`、`shell-snapshots`、`session-env`、`paste-cache` 和 `file-history`。Codex 采集器不打开 `auth.json`、`config.toml`、`*.env`、`history.jsonl`、`transcription-history.jsonl`、`thread_history*.sqlite`、`logs*.sqlite`、`memories*`、`shell_snapshots` 和 `chatgpt-meetings`。
 - **Codex 会话索引。** 采集器以只读方式打开 `state_*.sqlite`，仅查询创建时间、来源、会话类型、模型、推理强度和审批策略六列。标题、首条消息、预览、路径、Git 信息和账号 ID 均不在查询范围内。

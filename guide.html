@@ -42,14 +42,23 @@
         </div>
       </section>
 
-      <a class="year-invite" data-year-link>
-        <canvas aria-hidden="true"></canvas>
-        <span class="year-copy">
-          <span class="year-kicker" data-i18n="year.edition"></span>
-          <span class="year-title" data-i18n="year.title"></span>
-          <span class="year-action"><span data-i18n="year.open"></span> →</span>
-        </span>
-      </a>
+      <section id="year" aria-labelledby="year-title">
+        <a class="year-invite" data-year-link href="./year.html">
+          <canvas aria-hidden="true"></canvas>
+          <span class="year-copy">
+            <span class="year-kicker" data-i18n="year.edition"></span>
+            <span id="year-title" class="year-title" data-i18n="year.title"></span>
+            <span class="year-action"><span data-i18n="year.open"></span> →</span>
+          </span>
+        </a>
+        <div class="year-command">
+          <span data-i18n="year.create"></span>
+          <div class="snippet">
+            <pre>npx agent-badges@latest year 2026</pre>
+            <button class="cmd-copy" type="button" data-copy="npx agent-badges@latest year 2026" data-i18n="hero.copy"></button>
+          </div>
+        </div>
+      </section>
 
       <section class="block">
         <h2 class="block-title" data-i18n="gallery.title"></h2>

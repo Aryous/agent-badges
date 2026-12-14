@@ -28,7 +28,7 @@ export async function collectAndReport(opts) {
       before[id] = null;
     }
   }
-  const { home, results } = await collectAll({ only: opts.brand, onProgress });
+  const { home, results, ledgers, asOf } = await collectAll({ only: opts.brand, onProgress });
   const data = {};
   const summaries = [];
   const failed = [];
@@ -65,5 +65,8 @@ export async function collectAndReport(opts) {
   }
   if (opts.json) console.log(JSON.stringify({ home, brands: summaries, failed }, null, 2));
   else console.log(t(`\n数据保存在 ${home}（只含数字、日期和哈希）`, `\nSaved to ${home} (numbers, dates and hashes only)`));
-  return { data, failed };
+  // 未安装的历史工具不在墙的选择器中。失败时不提供缺一部分数据的年册。
+  const snapshot = opts.command === 'open' && !failed.length && Object.keys(data).length
+    ? { ledgers: Object.fromEntries(Object.keys(data).map(id => [id, ledgers[id]])), asOf } : null;
+  return { data, failed, snapshot };
 }

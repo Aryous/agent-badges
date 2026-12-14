@@ -537,6 +537,7 @@ body.site {
 }
 
 /* 以样册自身的风景作题图，整张邀请函可翻开。 */
+#year { scroll-margin-top: 68px; }
 .site .year-invite {
   position: relative;
   isolation: isolate;
@@ -547,8 +548,19 @@ body.site {
   color: #fff1c9;
   background: #081c32;
   min-height: clamp(295px, 39vw, 460px);
+}
+.year-command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 7%;
+  background: #081c32;
+  color: #fff1c9;
   margin-bottom: 48px;
 }
+.year-command .snippet { margin: 0; min-width: 0; }
 .year-invite canvas, .year-invite::after {
   position: absolute;
   z-index: -1;

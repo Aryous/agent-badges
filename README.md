@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://aryous.github.io/agent-badges/">Website</a> · <a href="https://aryous.github.io/agent-badges/demo/">Live demo</a>
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://aryous.github.io/agent-badges/">Website</a> · <a href="https://aryous.github.io/agent-badges/demo/">Live demo</a> · <a href="https://aryous.github.io/agent-badges/year.html?lang=en">Sample yearbook</a>
 </p>
 
 Turn your Claude Code and Codex history into collectible 3D achievement badges, Apple Watch style.
@@ -106,21 +106,31 @@ The first collection scans available session logs, which can take a while if you
 
 ## Traces
 
-Ask your agent to “make my yearbook” or run the following from a local checkout after `npm run build`. With a CLI that includes `year` installed, use `agent-badges year` directly.
+[Open the 2026 sample](https://aryous.github.io/agent-badges/year.html?lang=en) or ask Claude Code or Codex with the plugin installed, “Make my 2026 yearbook.” You can also run this in a terminal.
 
 ```bash
-node bin/agent-badges.mjs year                                    # refresh records and open the latest year with activity
-node bin/agent-badges.mjs year 2025 --from-ledger --out 2025.html  # use the saved ledger without scanning logs
-node bin/agent-badges.mjs year --sample                            # preview 2026 without reading personal records
+npx agent-badges@latest year 2026
 ```
 
-Traces uses the records still available on your machine. Older entries may show usage without enough detail to count conversations. A blank day can mean the record is missing.
+The plugin prefers an installed CLI that supports `year`. If you need a newer version, npm may prompt to download the package. “This year” means the current local year. To revisit 2026 later, ask for 2026 by name.
+
+```bash
+agent-badges year                                     # latest year with records
+agent-badges year 2025 --from-ledger                  # skip log scanning
+agent-badges year 2026 --brand codex                   # one tool only
+agent-badges year 2026 --out ./Traces.html --lang en  # new file, English
+agent-badges year --sample                             # synthetic 2026 sample
+```
+
+**On your local badge wall**, choose the year and tools on the heatmap and open **Traces**. Preview the same records without a new scan, then save the HTML if you like. Only the local wall offers this preview.
+
+The `year` command reads local records without updating your ledger, cache or badge progress. It stops if a source fails or there are no records for your year. You can select a working tool or use a saved ledger. Only `--sample` opens synthetic data, without reading your records. Older entries may show usage without enough detail to count conversations. A blank day can mean the record is missing.
 
 The scenes depend on your records. A bridge spans consecutive days of conversation. Each star in the Star Atlas marks one badge. In Confluence, river width follows the conversation total for each day and its three neighbors on either side. The ticks below show individual days. Gold threads connect dates with conversations in both tools.
 
 To share the landscape, select **Traces** on the opening page and save the print as a PNG. It contains only the artwork, title, and year.
 
-Keep the HTML file private. It opens offline and contains daily usage, badge dates and monthly summaries of activity by hour, planning and sub-agent calls. Nothing is uploaded. The default folder is `~/.agent-badges/yearbooks/`. New copies get a number if the name is taken. With `--out`, choose an unused filename. Add `--no-open` to save without opening a browser.
+Keep the HTML file private. It opens offline and contains daily usage, badge dates and monthly summaries of activity by hour, planning and sub-agent calls. Nothing is uploaded. The CLI saves to `~/.agent-badges/yearbooks/` by default, or to `yearbooks/` under `AGENT_BADGES_HOME` if set. New copies get a number if the name is taken. With `--out`, choose an unused filename. Add `--no-open` to save without opening a browser.
 
 ## Use it in Claude Code and Codex
 
@@ -169,7 +179,7 @@ The skill is a plain [Agent Skills](https://agentskills.io) folder, [`skills/bad
 
 - **Calling it.** Just ask about your badges. To call it by hand, run `/agent-badges:badges` in Claude Code, or type `$` and pick `agent-badges:badges` in Codex (`$badges` if you installed only the skill).
 - **What it runs.** `npx -y agent-badges@latest collect --json`. It always uses the latest version on npm, so new badges arrive without reinstalling anything.
-- **Permissions.** In Claude Code the skill pre-approves only read-only commands (`collect`, and `publish` without `--yes`); anything that changes something still asks you first. In Codex, commands run in the sandbox; npx needs the network and the CLI writes to `~/.agent-badges`, so Codex usually asks you to approve the command.
+- **Permissions.** The Claude Code skill pre-approves `collect`, which updates the local ledger, and the `publish` check without `--yes`. Generating a yearbook uses your usual command permissions. Publishing still requires confirmation. In Codex, the sandbox may request approval to download the npm package or write to `~/.agent-badges`.
 - **No guessing.** The agent only reports what the CLI prints and never makes up badges, dates or numbers. Opening the badge wall, making a profile image or exporting a page are offered, not done on its own, and it asks before committing or pushing your profile repository.
 
 ### JSON output
@@ -261,7 +271,7 @@ Reference it like this so visitors see the version that matches their theme:
 
 Agent Badges reads the logs Claude Code and Codex keep on your machine, so the rules are strict, and every one of them is covered by tests.
 
-- **Local only.** It reads `~/.claude` and `~/.codex` and writes to `~/.agent-badges`. The page is served on `127.0.0.1`, so nothing else on your network can reach it. The page makes no network calls and there are no analytics. The CLI goes online only for `publish` and, if you agree, to fetch your GitHub avatar for the share poster (`npx agent-badges avatar`).
+- **Local only.** It reads `~/.claude` and `~/.codex` and writes to `~/.agent-badges`. The page is served on `127.0.0.1`, so nothing else on your network can reach it. The wall requests previews only from this local server. Your saved yearbook opens offline. There are no analytics. The CLI goes online only for `publish` and, if you agree, to fetch your GitHub avatar for the share poster (`npx agent-badges avatar`).
 - **Metadata only.** Each log line is reduced to an allowlist of fields the moment it is parsed: timestamps, token counts, tool names, mode values. Prompts, code, tool inputs and outputs are dropped immediately and never stored. Names that could hint at what you work on (MCP server names, Codex model names) are hashed; Claude model names are reduced to the family (opus, sonnet, haiku, fable).
 - **Files it never opens.** Claude Code: `settings.json`, `.credentials.json`, MCP configs, `history.jsonl`, `shell-snapshots`, `session-env`, `paste-cache`, `file-history`. Codex: `auth.json`, `config.toml`, `*.env`, `history.jsonl`, `transcription-history.jsonl`, `thread_history*.sqlite`, `logs*.sqlite`, `memories*`, `shell_snapshots`, `chatgpt-meetings`.
 - **Codex thread index.** `state_*.sqlite` is opened read-only and only six columns are selected (created time, source, thread type, model, reasoning effort, approval mode). Titles, first messages, previews, paths, git info and account ids are never read.

@@ -13,8 +13,8 @@ npm install
 npm run collect          # collect local data into ~/.agent-badges (the dev server injects it)
 npm run dev              # http://localhost:5173 (the badge wall)
 npm test                 # unit, CLI end-to-end, contract and docs tests
-npm run build            # dist/index.html, a single file with no personal data
-npm run build:site       # dist-site/: the landing page, demo wall and sample yearbook
+npm run build            # dist/index.html and dist/year.html, both free of personal data
+npm run build:site       # dist-site/: Mint, guide, demo wall and sample yearbook
 npm run check:pack       # pack, install into a temp folder, and run the CLI
 npm run check:shelf      # shelf / profile end to end with fake logs (run build first)
 ```
@@ -25,7 +25,7 @@ Browser checks:
 
 - `npm run check:browser` drives the app in a real browser on sample data: every badge on both walls gets a thumbnail, plus drag snapping, PNG export, the profile view and phone layout, with no console errors. It saves screenshots of the walls, not of every badge (use `peek.mjs` for those). Start the dev server on port 5199 first: `npx vite --port 5199`.
 - `npm run check:year` opens the yearbook offline in Chrome. Run `npm run build` first. Use `/year.html` on the dev server for the sample only.
-- `npm run check:site` checks the built site (run `npm run build:site` first; it serves `dist-site/` itself).
+- `npm run check:site` serves `dist-site/` under `/agent-badges/` after `npm run build:site`. Check Mint at the root, the old `#agent` link, the command in `guide.html#year`, `demo/` and `year.html` in both languages.
 - `node scripts/assets.mjs` regenerates the README and landing-page images from sample data (dev server on 5199).
 - `node scripts/visual.mjs capture <dir>` saves every badge image the app renders (studio, wall thumbnails, shelf, landing gallery, badge backs from the inspector). Capture before and after a refactor, then `node scripts/visual.mjs compare <before> <after>`: any differing pixel fails. Needs the dev server on 5199; sample data follows today's date, so capture both on the same day. It needs a real GPU, so it runs only locally; CI runs `check:browser` and `check:site` with software rendering (`CHROME_GL=software` reproduces that locally).
 
@@ -46,8 +46,9 @@ src/
 ├─ app/       the wall page, one module per panel; src/main.js composes them
 ├─ styles/    wall CSS by component; src/style.css imports them in order
 ├─ yearbook/  Traces, the offline annual book and landscape print
-├─ site/      landing page
+├─ site/      installation guide, sample gallery and yearbook invitation
 └─ project/   the Agent Badges logo
+landing.html, lab-assets/mint/  Mint homepage
 bin/          the CLI entry (thin wrapper around src/cli/main.js)
 tools/        dev-only pages: studio.html and studio/ (asset studio)
 scripts/      build, check, screenshot and asset scripts
@@ -58,7 +59,19 @@ skills/       the user-facing agent skill, shipped with the plugin
 plugin.json, .agents/plugins/  Codex plugin and marketplace
 ```
 
-Layers only import downward: `engine` stands alone, `brands` imports nothing else, `data` reads `brands`, `collect`, `share` and `cli` build on those, `viewer` adds `engine` and three.js. `app`, `site`, `project` and `tools` are entry points and may import anything. The CLI side (`brands`, `data`, `collect`, `share`, `cli`) uses only Node built-ins, and the npm package ships only what `package.json` `files` lists. `tests/contracts.test.js` and `tests/package-files.test.js` enforce this.
+Layers only import downward: `engine` stands alone, `brands` imports nothing else, `data` reads `brands`, `collect`, `share` and `cli` build on those, `viewer` adds `engine` and three.js. `app`, `site`, `yearbook`, `project` and `tools` are entry points and may import anything. The CLI side (`brands`, `data`, `collect`, `share`, `cli`) uses only Node built-ins, and the npm package ships only what `package.json` `files` lists. `tests/contracts.test.js` and `tests/package-files.test.js` enforce this.
+
+## Traces yearbook
+
+To preview the synthetic 2026 edition without reading real records, run `npm run build` and then `node bin/agent-badges.mjs year --sample`. Use synthetic histories in tests and screenshots. Never check in a private HTML file.
+
+1. **Read a snapshot.** `src/collect/snapshot.js` scans logs or reads saved ledgers at a fixed local date. Ordinary collection and opening the local wall call `commitSnapshot`. The `year` command must leave ledgers, backups, caches and badge progress unchanged. Stop on a failed source. Only an explicit sample request may use synthetic data.
+2. **Build the private payload.** The CLI and wall share `buildYearbook(ledgers, year, asOf)` in `src/data/yearbook.js`. Preserve its allowlist in `src/data/annual/payload.js`. Recalculate tiers through the cutoff before selecting that year's badges. Export one year of daily token and turn counts, dated achievements, monthly aggregates and coverage. Keep paths, identities, raw ledgers and hashes out of the HTML.
+3. **Reconstruct facts.** `annualFacts` in `src/data/annual/facts.js` returns a read-only model keyed by tool ID. A record can exist without usage. Usage needs tokens or conversation turns. Streaks require turns and shared conversation days require turns in both tools. Count a planning date only once across tools. Check coverage before using incomplete months.
+4. **Select scenes.** `analyze` and `compose` in `src/yearbook/story/` turn facts into a reading sequence. Give each work in `mirror/` an `id`, `select`, `describe` and `paint`. Return no selection when evidence is insufficient. Register the work with a new stable plate number in `story/registry.js` and test its thresholds and ordering. Keep selection independent of locale, viewport and rendering. Let `runtime/` own scene transitions and resource cleanup.
+5. **Separate preview from publication.** Only the loopback wall gets a session credential. Its preview reuses the open wall's snapshot and accepts only the year, tools and language. Saving is optional and happens in the browser. Website templates, exported walls and public profiles must never receive local preview credentials. The shareable PNG renderer takes landscape pixels and a year only.
+
+Run `npm test`, `npm run build`, `npm run check:year` and the relevant entry checks below. Exercise a sparse history and a token-only history as well as the full sample. See `tests/yearbook-personas.test.js` for the synthetic acceptance cases.
 
 ## Extending agent-badges
 
@@ -112,8 +125,8 @@ Pass `3.14159` as the angle for the back; `hold:0.6` pins the badge at an angle 
    - `palette` needs `background` and `graphite` (checked by `validateBrand`), plus the keys the completionist badge uses: `pewter`, `bronze`, `silver`, `gold` (stage metals), `stage` (same value as `pewter`; only the live coin's animation recolours it), `midnight` (band and back), `sand` (disc), `ghost` (unlit mosaic), `dimBand` (stamps not reached yet), `primary` and `ivory` (sparks), and whatever the kit's own parts use (Claude Code: `primary`, `ink`; Codex: `ramp0`…`ramp15`, the mark's gradient keys and `snow`).
    - `completionist.js` is the completionist kit (layout in `src/brands/shared/completionist.js`): default export `{ id, name, tiles, crown, separator, hero, accent, eyes? }`. `tiles()` returns the mosaic pieces in reveal order, each `{ center, lit, ghost }` (relief items); `crown(look, y?)`, `separator(x, look)` and `hero()` return relief items; `accent` is `{ material, color }`; `eyes()` is optional. Copy one of the existing kits. Without it the overview fails to mount (`completionistItem` in `src/app/overview.js` reads it).
 2. `src/brands/index.js`: add `{ brand, badges, series, completionist }` to `BRANDS`.
-3. `src/collect/<id>.js`: exports `BRAND_ID`, `TURNS_FIELD` (the ledger field that counts the user's turns) and `collect({ env, home, now, onProgress })` (`onProgress(done, total)` is optional: call it after each log file with the count done so far and the total, as `src/collect/codex.js` does; a collector that doesn't report progress can ignore it. `collectAll` in `src/collect/index.js` wraps it to add the tool id), which reads the tool's logs, keeps only allowlisted metadata, and saves with `saveBrand(home, BRAND_ID, ledger, progress, { turnsField: TURNS_FIELD })`. Return `null` when the tool isn't installed.
-4. `src/collect/index.js`: add the module to `COLLECTORS`.
+3. `src/collect/<id>.js` exports `BRAND_ID`, `TURNS_FIELD` (the user's conversation count), `scan({ env, home, asOf, onProgress })` and the existing `collect` wrapper. A scan reads only allowlisted metadata and returns `{ brandId, ledger, progress, cache }` without writing. Return `null` if the tool is absent and propagate read errors. Optionally call `onProgress(done, total)` after each file.
+4. Add the module to `COLLECTORS` in `src/collect/snapshot.js`, re-exported by `src/collect/index.js`. Register the tool's turn field and badge computation in `annualRules` in `src/data/annual/payload.js`. Check the two-color artwork's `channelIds` in `src/data/annual/calendar.js` before changing any visual mapping.
 5. `src/data/<id>-metrics.js`: fact extraction (one function per log source, named after it), `aggregateDays` (facts into the daily ledger), `mergeLedger` (fresh days into the saved ledger), `RULES` (one per badge id, built from `COMMON_RULES` and `birthdayRule(brand.launchDate)` in `src/data/metrics-common.js`) and `computeProgress = createComputeProgress(RULES, isActive, '<this file>')`.
 6. `src/data/mock-<id>.js`: exports `BRAND_ID`, `MOCK_DAILY` (heatmap sample settings) and a default function returning sample progress.
 7. `src/data/progress.js`: add the mock module to the list `DATA_SOURCES` is built from.
@@ -135,7 +148,7 @@ Pull requests welcome.
 ## Before you open a pull request
 
 - [ ] `npm test` passes.
-- [ ] `npm run build` passes, and the checks for what you touched pass (see the table in [AGENTS.md](AGENTS.md#workflows)): `check:browser` for badges and the wall, `check:pack` for the CLI and `files`, `check:shelf` for `shelf` / `profile`, `build:site` + `check:site` for the landing page.
+- [ ] `npm run build` passes, and the checks for what you touched pass (see the table in [AGENTS.md](AGENTS.md#workflows)): `check:year` for Traces, `check:browser` for badges and the wall, `check:pack` for the CLI and `files`, `check:shelf` for `shelf` / `profile`, `build:site` + `check:site` for the landing page.
 - [ ] New or changed badges: screenshots front and back, reviewed by a human.
 - [ ] No new data leaves the allowlist: no prompts, arguments, paths, file contents or credentials. A new ledger field comes with a leak-test case.
 - [ ] README (English and Chinese) updated if users see the change. Code comments and test names follow the existing Chinese style.

@@ -6,7 +6,7 @@ import { injectedGlobals, personalDataIn } from './demo-guard.mjs';
 const NAV_TIMEOUT = 180000;
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 import { brandById } from '../src/brands/index.js';
 
 // 徽章数量从注册表读取，新增徽章后不用再改这里（脚本属于工具，可以直接点名这两个工具）
@@ -25,16 +25,20 @@ const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp',
   '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
+// 与 GitHub Pages 项目站点一致，避免根路径测试放过意外写成绝对路径的资源和跳转。
+const mount = '/agent-badges/';
 const server = createServer((req, res) => {
-  let p = normalize(join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
-  if (!p.startsWith(ROOT)) return res.writeHead(403).end();
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (!path.startsWith(mount)) return res.writeHead(404).end();
+  let p = normalize(join(ROOT, path.slice(mount.length)));
+  if (p !== ROOT && !p.startsWith(ROOT + sep)) return res.writeHead(403).end();
   if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
   if (!existsSync(p)) return res.writeHead(404).end();
   res.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream' });
   res.end(readFileSync(p));
 }).listen(0, '127.0.0.1');
 await new Promise((r) => server.once('listening', r));
-const base = `http://127.0.0.1:${server.address().port}/`;
+const base = `http://127.0.0.1:${server.address().port}${mount}`;
 
 const browser = await launchChrome();
 const results = [];
@@ -75,12 +79,14 @@ for (const [tag, viewport] of viewports) {
       lang: document.documentElement.lang,
       tag: document.querySelector('#hero [data-t="tag"]').textContent,
       demo: document.querySelector('#cta [data-demo-link]')?.getAttribute('href'),
+      yearGuide: document.querySelector('header [data-year-guide]')?.getAttribute('href'),
       year: document.querySelector('#cta [data-year-link]')?.getAttribute('href'),
       guide: document.querySelector('#cta [data-guide-link]')?.getAttribute('href'),
     }));
     check(
       `[${tag}] 首页文案、演示和安装入口同步为 ${lang}`,
       state.lang === (lang === 'zh' ? 'zh-CN' : 'en') && (lang === 'zh' ? /\p{Script=Han}/u : /^[A-Za-z]/).test(state.tag) &&
+        state.yearGuide === `./guide.html?lang=${lang}#year` && await page.locator('header [data-year-guide]').isVisible() &&
         state.year === `./year.html?lang=${lang}` && state.demo === `./demo/?lang=${lang}` && state.guide === `./guide.html?lang=${lang}#agent`,
       JSON.stringify(state),
     );
@@ -115,7 +121,7 @@ for (const [tag, viewport] of viewports) {
 
 for (const [tag, viewport] of viewports) {
   const lang = tag === 'desktop' ? 'en' : 'zh';
-  const path = tag === 'desktop' ? '?lang=en#agent' : 'guide.html?lang=zh';
+  const path = tag === 'desktop' ? '?lang=en#agent' : 'guide.html?lang=zh#year';
   const { page, errors } = await visit(path, viewport, () => window.__site?.ready);
   if (tag === 'desktop') check('旧首页安装链接仍能直达英文插件安装区', page.url() === base + 'guide.html?lang=en#agent');
   await page.waitForTimeout(800);
@@ -125,9 +131,23 @@ for (const [tag, viewport] of viewports) {
   });
   check(`[${tag}] 指南首屏 3D 画布已渲染`, heroPixels);
   const invitation = page.locator('[data-year-link]');
+  if (tag === 'mobile') check('手机年册入口直达指南的年册区', await invitation.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.top < innerHeight && rect.bottom > 0;
+  }));
   await invitation.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelector('[data-year-link] canvas').width > 300, null, { timeout: NAV_TIMEOUT });
-  await invitation.screenshot({ path: `screenshots/site-year-${tag}.png` });
+  const command = 'npx agent-badges@latest year 2026';
+  // 用替身接收复制操作，不读写测试机器的剪贴板。
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true, value: { writeText: async (text) => { window.__copied = text; } },
+    });
+  });
+  await page.locator('#year [data-copy]').click();
+  check(`[${tag}] 指南显示并复制 2026 年册命令`, (await page.locator('#year pre').textContent()) === command
+    && (await page.evaluate(() => window.__copied)) === command);
+  await page.locator('#year').screenshot({ path: `screenshots/site-year-${tag}.png` });
   await page.locator('[data-gallery]').scrollIntoViewIfNeeded();
   // 画廊逐帧画徽章：真实显卡几秒，软件渲染（CI）每枚要一两秒
   await page.waitForFunction((n) => document.querySelectorAll('.gallery-item.is-ready').length >= n, CLAUDE_COUNT, { timeout: 600000 });
@@ -171,6 +191,7 @@ for (const [tag, viewport] of viewports) {
 {
   const { page, errors } = await visit('demo/?lang=en', { width: 1440, height: 900 }, () => window.__badgeApp?.ready);
   const source = await page.locator('[data-source]').textContent();
+  check('演示墙没有本机年册入口', await page.locator('.heat-traces').count() === 0);
   check('演示页显示示例数据，并有回到首页的链接', source.startsWith('Sample data') && (await page.locator('.source-link').getAttribute('href')).startsWith('../'), source);
   check(`演示页 ${CLAUDE_COUNT} 枚徽章都有缩略图`, (await page.locator('.tile:not(.is-loading)').count()) === CLAUDE_COUNT);
   check('演示页控制台无报错', errors.length === 0, errors.join(' | '));

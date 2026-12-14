@@ -138,3 +138,5 @@ html[lang=en] #mirror p{font-family:var(--roman);letter-spacing:0}
 .printActions button:disabled{opacity:.4}
 body[data-still] #printDialog canvas{animation:none}
 @media(max-height:450px){#printDialog canvas{width:min(89vw,102dvh)}}
+
+.printActions #saveBook{width:auto;white-space:nowrap;font-size:16px}

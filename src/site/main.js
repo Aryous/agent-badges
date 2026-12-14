@@ -46,7 +46,7 @@ function setupText() {
   observer.observe(invite);
   const sw = $('[data-lang-switch]');
   const other = lang === 'zh' ? 'en' : 'zh';
-  sw.href = `?lang=${other}${location.hash === '#agent' ? '#agent' : ''}`;
+  sw.href = `?lang=${other}${['#agent', '#year'].includes(location.hash) ? location.hash : ''}`;
   sw.textContent = other === 'zh' ? '中文' : 'EN';
   // 复制按钮：data-copy 有值就复制它，没有就复制首屏命令
   document.querySelectorAll('[data-copy]').forEach((btn) => {

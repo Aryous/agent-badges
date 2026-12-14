@@ -114,15 +114,21 @@ it('丢失三维渲染时保留交互焦点与已绑定的键盘指针事件',()
   expect(flat.focus).toHaveBeenCalledWith({preventScroll:true});
 });
 
-it('本机预览切换语言只更新片段，保留对象网址',async()=>{
-  const location={protocol:'blob:',hash:'#lang=en',reload:vi.fn()};
+it('本机预览在关掉徽章墙后仍能用原始成品切换语言，不复制运行时 DOM',async()=>{
+  const location={protocol:'blob:',href:'blob:http://127.0.0.1:4747/123',replace:vi.fn()};
+  const source='<head><meta charset="utf-8"><script>window.__TRACES__ = {"book":{"year":2026},"lang":"zh"};</script></head>';
+  const read=fetch;
   vi.stubGlobal('location',location);
-  vi.stubGlobal('window',{__TRACES__:{lang:'zh'}});
+  vi.stubGlobal('document',{getElementById:()=>({textContent:JSON.stringify(source),remove:vi.fn()})});
+  vi.stubGlobal('window',{__TRACES__:{book:{year:2026},lang:'zh'}});
   const {en,switchLanguage}=await import('../src/yearbook/language.js');
-  expect(en).toBe(true);
-  switchLanguage();
-  expect(location.hash).toBe('lang=zh');
-  expect(location.reload).toHaveBeenCalledOnce();
+  expect(en).toBe(false);
+  await switchLanguage();
+  const url=location.replace.mock.calls[0][0];
+  const html=await (await read(url)).text();
+  const original=JSON.parse(html.split('id="traces-file">')[1].split('</script>')[0]);
+  expect(original).toBe(source.replace('"zh"','"en"'));
+  URL.revokeObjectURL(url);
 });
 
 it('离线年册切换语言保留路径、查询参数与片段',async()=>{

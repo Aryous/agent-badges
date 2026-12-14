@@ -1,8 +1,8 @@
 ---
 name: badges
-description: Check the user's Claude Code and Codex achievement badges with the agent-badges CLI — badges just unlocked, badges almost unlocked, and totals. Use when the user asks about their badges, achievements, streaks or usage milestones ("check my badges", "what did I unlock", "how close am I to 100M tokens", "我的徽章", "解锁了什么"). Create a private offline Traces yearbook for their AI activity ("make my yearbook", "my AI year in review", "生成年度画册", "我的 AI 年报"). Can also open the 3D badge wall, or put the user's badges on their GitHub profile with a public badge wall ("update my GitHub profile badges", "更新主页徽章"). Not for designing badges or editing this project's code.
+description: Check the user's Claude Code and Codex achievement badges with the agent-badges CLI — badges just unlocked, badges almost unlocked, and totals. Use when the user asks about their badges, achievements, streaks or usage milestones ("check my badges", "what did I unlock", "how close am I to 100M tokens", "我的徽章", "解锁了什么"). Create a private offline Traces yearbook for their AI activity ("make my yearbook", "my AI year in review", "生成年度画册", "我的 AI 年报", "帮我生成今年的年度报告", "帮我生成一份 2026 年的年度报告"). Can also open the 3D badge wall, or put the user's badges on their GitHub profile with a public badge wall ("update my GitHub profile badges", "更新主页徽章"). Not for designing badges or editing this project's code.
 license: MIT
-compatibility: Requires Node.js 22.15+ and network access the first time (npx downloads the agent-badges package from npm). Works in Claude Code, Codex and other agents that can run shell commands.
+compatibility: Requires Node.js 22.15+. An installed CLI can generate a yearbook offline. Fetching the package with npx requires access to npm. Works in Claude Code, Codex and other agents that can run shell commands.
 allowed-tools: Bash(npx -y agent-badges@latest collect *) Bash(npx -y agent-badges@latest publish)
 ---
 
@@ -12,11 +12,14 @@ allowed-tools: Bash(npx -y agent-badges@latest collect *) Bash(npx -y agent-badg
 
 ## Create a private yearbook
 
-For a yearbook request, skip the badge check and profile workflow. Run `agent-badges year` with a local installation that supports it, or `node bin/agent-badges.mjs year` in a built Agent Badges checkout. Use normal command permissions. Keep this workflow offline. If the command is unavailable, tell the user which local prerequisite is missing.
+For a yearbook request, skip the badge check and the GitHub workflow. Use normal command permissions throughout. Keep the user's records on this computer.
 
-- Use `--lang zh` for Chinese or `--lang en` for English. Add a four-digit year if requested. By default the command collects locally and picks the latest year with records. Missing dates may reflect incomplete history.
-- Use `--from-ledger` for saved records only. For a demo use `--sample` alone, which skips both collection and personal ledgers and shows the 2026 sample. Never silently substitute a sample for a missing year.
-- The command saves a standalone HTML file under the data folder's `yearbooks/` directory and opens it. Use `--out` for a requested new local `.html` path or `--no-open` to save only. Return the path it prints. The personal file contains daily counts, badge dates and monthly activity patterns. Keep it private. Never publish or upload it.
+1. Prefer an installed CLI. Check `agent-badges --help` for `year [YYYY]`. If supported, run `agent-badges year 2026` for the 2026 edition. For an explicit “this year” request, use the current local calendar year. Respect any other requested year. For an undated request, `agent-badges year` picks the latest year with records.
+2. If the CLI is missing or too old, explain that npm may need to download Agent Badges. Use `npx agent-badges@latest year 2026` with the same year selection as above. Keep the standard install prompt and any command approval. Stop if the user declines. A missing year or unreadable record does not require a new install.
+3. Use `--lang zh` for Chinese and `--lang en` for English. Add `--brand claude-code` or `--brand codex` only for a single-tool request. The scan leaves the ledger, cache and badge progress unchanged. Use `--from-ledger` to read saved records only. If a source fails, explain the failure and offer those options. Never silently omit a source. If no records exist, say so. Use `--sample` only on explicit request, without a year, brand or ledger flag. It reads no personal data.
+4. The command saves a standalone HTML file in the data folder's `yearbooks/` directory and opens it. Use `--out` for a requested new local `.html` path or `--no-open` to save only. Return the path it prints. Keep the HTML private. It contains daily counts, badge dates and monthly activity patterns. Never upload it or include it in a profile. If the user wants a picture to share, **Traces** on the opening page exports only the landscape, title and year as a PNG.
+
+The local badge wall can also preview the selected year and tools from its current snapshot. Saving that preview is optional. Public demos, published profiles and exported walls cannot generate personal yearbooks.
 
 ## Check badges
 

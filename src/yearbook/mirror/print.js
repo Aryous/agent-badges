@@ -1,5 +1,5 @@
 // 版画只有像素和年份。特意不让输出函数拿到年册对象、日期序列或徽章。
-import { t } from '../language.js';
+import { t,previewFile } from '../language.js';
 import { gleam, line, seeded } from '../voyage/dawn.js';
 
 function frame(canvas, picture, year) {
@@ -42,7 +42,20 @@ export function mountPrint(picture,year) {
   page.setAttribute('aria-label',title+' · '+year);
   save.setAttribute('aria-label',t('保存版画 PNG','Save print as PNG'));
   close.setAttribute('aria-label',t('关闭','Close'));
-  let url,disposed=false;
+  let url,archive,disposed=false;
+  if(location.protocol==='blob:'&&window.__TRACES__?.book){
+    const book=document.createElement('button');
+    book.id='saveBook';
+    book.textContent=t('保存年册','Save book');
+    archive=previewFile();
+    if(archive)save.before(book);
+    book.onclick=()=>{
+      const link=document.createElement('a');
+      link.download='traces-'+year+'.html';
+      link.href=archive;
+      link.click();
+    };
+  }
   for(const opener of document.querySelectorAll('#mark,#printBook')){
     opener.setAttribute('aria-label',title);
     opener.setAttribute('aria-haspopup','dialog');
@@ -72,6 +85,7 @@ export function mountPrint(picture,year) {
   return {dispose(){
     disposed=true;
     if(url)URL.revokeObjectURL(url);
+    if(archive)URL.revokeObjectURL(archive);
     page.width=page.height=0;
   }};
 }

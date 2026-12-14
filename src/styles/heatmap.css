@@ -526,3 +526,27 @@
   color: var(--muted);
   font-size: 11px;
 }
+
+/* 书口落在年份左侧，切换年份与工具时始终使用同一次采集。 */
+.heat-head:has(.heat-traces:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: clamp(5px, 1.6vw, 22px);
+}
+.heat-traces:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 5px;
+  color: var(--plate-ring);
+  font: 500 15px/1.2 Georgia, 'Songti SC', serif;
+  white-space: nowrap;
+}
+.heat-traces svg { fill: none; stroke: currentColor; stroke-width: 1.5; width: 19px; }
+.heat-traces:hover, .heat-traces:focus-visible { color: #fff4d8; }
+.heat-traces-error { color: var(--plate-ink); grid-column: 1 / -1; font-size: 13px; }
+.heat-traces-error:empty { display: none; }
+@media (max-width: 440px) {
+  .heat-traces:not([hidden]) { font-size: 13px; padding: 0; gap: 3px; }
+  .heat-head:has(.heat-traces:not([hidden])) .heat-title { font-size: 14px; letter-spacing: 0; }
+}
