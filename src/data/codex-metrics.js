@@ -97,7 +97,7 @@ export function extractRolloutFacts(rec, { hash }) {
       return {
         ts,
         kind: 'usage',
-        id: typeof p.response_id === 'string' ? p.response_id : null,
+        id: typeof p.response_id === 'string' && p.response_id ? hash('usage:' + p.response_id) : null,
         tokens: usageTokens(u),
       };
     }
@@ -157,7 +157,7 @@ const emptyDay = () => ({
  * @param {object[][]} sessions  每个会话记录文件的事实数组
  * @param {object[]}   threads   会话索引库的事实数组
  * @param {object} [opts]
- * @param {Array}  [opts.streamsOut]  传入时，旧版 token_count 用量不直接计入，而是以 [指纹, 日期, Token] 放进这里，
+ * @param {Array}  [opts.streamsOut]  传入时，有指纹的新旧用量不直接计入，而是以 [指纹, 日期, Token] 放进这里，
  *   由调用方合并所有文件后用 applyStreams 统一去重（采集时按文件缓存，跨文件去重只能放到最后做）
  * @param {Array}  [opts.segsOut]  传入时，自己发起的会话的活动段放进这里，由调用方合并所有文件后用
  *   applySessionSegments 统一计算协作时长、多线并行、跨日夜战（这三项要跨会话一起算）
@@ -196,7 +196,8 @@ export function aggregateDays(sessions, threads, { streamsOut = null, segsOut = 
       if (f.kind === 'usage') {
         if (f.id && seenUsage.has(f.id)) continue;
         if (f.id) seenUsage.add(f.id);
-        d.tokens += f.tokens;
+        if (streamsOut && f.id) streamsOut.push([f.id, localDate(f.ts), f.tokens]);
+        else d.tokens += f.tokens;
       }
       if (f.kind === 'usage-stream' && !hasRecords && f.total !== lastTotal) {
         lastTotal = f.total;
@@ -246,14 +247,15 @@ export function applyCodexSegments(days, segs) {
   return applySessionSegments(days, segs, emptyDay);
 }
 
-/** 把 aggregateDays 交出来的旧版用量按指纹去重后计入（就地修改 days）。 */
+/** 把 aggregateDays 交出来的用量按指纹去重后计入（就地修改 days）。 */
 export function applyStreams(days, streams) {
-  const seen = new Set();
-  for (const [key, date, tokens] of streams) {
-    if (seen.has(key)) continue;
-    seen.add(key);
-    (days[date] ??= emptyDay()).tokens += tokens;
+  // 归档目录可能先被遍历。复制到分叉会话的记录仍归最早的那一天。
+  const first = new Map();
+  for (const item of streams) {
+    const [key, date] = item;
+    if (!first.has(key) || date < first.get(key)[1]) first.set(key, item);
   }
+  for (const [, date, tokens] of first.values()) (days[date] ??= emptyDay()).tokens += tokens;
   return days;
 }
 
@@ -262,7 +264,11 @@ export function applyStreams(days, streams) {
  * 计数相加，标记取或，最长会话取最大，模型取并集。
  */
 export function mergeDays(a, b) {
-  const out = structuredClone(a);
+  return addDaysInto(structuredClone(a), b);
+}
+
+/** 每个文件累加到本轮私有结果，避免在每次遍历时复制全部历史。 */
+export function addDaysInto(out, b) {
   for (const [date, d] of Object.entries(b)) {
     const t = (out[date] ??= emptyDay());
     for (const k of ['threads', 'turns', 'tokens', 'patches', 'compactions', 'dispatches', 'activeMin']) t[k] += d[k] ?? 0;
@@ -275,10 +281,33 @@ export function mergeDays(a, b) {
   return out;
 }
 
-/** 账本合并：本次能看到的日期以本次为准，看不到的日期保留旧值。 */
-export function mergeLedger(ledger, freshDays) {
+/** 索引库与会话记录会分别清理。索引里的线程不能抹掉以前的对话与用量。 */
+export function mergeLedger(ledger, freshDays, usageDates = new Set()) {
   const days = { ...(ledger?.days ?? {}) };
-  for (const [date, d] of Object.entries(freshDays)) days[date] = d;
+  for (const [date, d] of Object.entries(freshDays)) {
+    const old = days[date];
+    if (!old) {
+      days[date] = d;
+      continue;
+    }
+    const merged = { ...d };
+    // 按来源成组选择，不跨快照累加。完整重扫的 Token 即使变少也应采用（如修正过重复计数）。
+    if (old.turns > d.turns) {
+      for (const key of ['turns', 'hours', 'tokens', 'longestSessionMin', 'activeMin', 'maxParallel']) {
+        if (old[key] !== undefined) merged[key] = old[key];
+      }
+    }
+    // 已经看到用量记录但跨文件去重后为零，旧账本中的重复副本不能再被补回来。
+    if (!d.tokens && old.tokens && !usageDates.has(date)) merged.tokens = old.tokens;
+    for (const key of ['threads', 'patches', 'compactions', 'dispatches']) {
+      if (!d[key] && old[key]) merged[key] = old[key];
+    }
+    for (const key of ['spawn', 'plan', 'highEffort', 'fullAuto', 'review', 'vscode', 'midnight']) {
+      if (old[key] === true) merged[key] = true;
+    }
+    merged.models = [...new Set([...(old.models ?? []), ...d.models])];
+    days[date] = merged;
+  }
   const firstSeen = [ledger?.firstSeen, Object.keys(days).sort()[0]].filter(Boolean).sort()[0] ?? null;
   return { version: 1, firstSeen, days };
 }

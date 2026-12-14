@@ -94,9 +94,25 @@ describe('年度画册命令', () => {
     await main(['year', '--no-open']);
     await main(['year', '--no-open']);
     expect(readdirSync(books).sort()).toEqual(['traces-2025-2.html', 'traces-2025.html']);
+    expect(readdirSync(home).sort()).toEqual(['identity.json', 'template.html', 'yearbooks']);
     const file = join(books, 'traces-2025.html');
     expect(payload(file).book.tools['claude-code'].daily).toEqual({ '2025-06-15': [0, 1] });
     for (const text of [secret, root, '__AGENT_BADGES_IDENTITY__']) expect(readFileSync(file, 'utf8')).not.toContain(text);
+  });
+
+  it('用实时会话更新年册，保留已有账本、备份、进度与缓存，下一次正常采集仍能报告新章', async () => {
+    const dir = join(claude, 'projects', 'p');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 's.jsonl'), JSON.stringify({
+      type: 'user', sessionId: 's', timestamp: new Date('2025-06-15T09:30:00').toISOString(), message: { content: 'hi' },
+    }));
+    const ledger = '{"days":{"2024-12-01":{"humanTurns":1}}}';
+    const keep = { 'claude-code.ledger.json': ledger, 'claude-code.ledger.json.bak': '{}', 'claude-code.json': '{"progress":{}}' };
+    for (const [name, contents] of Object.entries(keep)) writeFileSync(join(home, name), contents);
+    await main(['year', '2025', '--no-open']);
+    expect(payload(join(books, 'traces-2025.html')).book.tools['claude-code'].daily).toEqual({ '2025-06-15': [0, 1] });
+    for (const [name, contents] of Object.entries(keep)) expect(readFileSync(join(home, name), 'utf8')).toBe(contents);
+    expect(existsSync(join(home, 'cache'))).toBe(false);
   });
 
   it('无数据时仅提示示例，采集失败不写残缺的年册', async () => {

@@ -161,6 +161,13 @@ const AUTOPILOT_TOOLS = new Set(['ScheduleWakeup', 'CronCreate', 'Workflow']);
  * @returns {Record<string, object>} 按本地日期汇总的统计
  */
 export function aggregateDays(facts) {
+  const accumulator = createDayAccumulator();
+  for (const fact of facts) accumulator.add(fact);
+  return accumulator.finish();
+}
+
+/** 跨会话保留去重集合，读完一行就丢掉事实本身。 */
+export function createDayAccumulator() {
   const days = {};
   const day = (ts) => (days[localDate(ts)] ??= emptyDay());
   const replies = new Map(); // 消息 id → { ts, usage }
@@ -170,8 +177,8 @@ export function aggregateDays(facts) {
   const sessionTimes = new Map(); // sessionId → 主会话的活动时间点
   const seenAllTools = new Set(); // 含子代理：联网检索、文件编辑、自动驾驶
 
-  for (const f of facts) {
-    if (!f || f.ts === null) continue;
+  function add(f) {
+    if (!f || f.ts === null) return;
     const d = day(f.ts);
 
     if (f.sessionId && !f.sidechain) {
@@ -242,14 +249,17 @@ export function aggregateDays(facts) {
     if (f.kind === 'plan') d.plan = true;
   }
 
-  for (const r of replies.values()) day(r.ts).tokens += sum(r.usage);
-  for (const s of sessions.values()) day(s.first).sessions += 1;
-  for (const e of agentsPerMessage.values()) {
-    const d = day(e.ts);
-    d.maxParallelAgents = Math.max(d.maxParallelAgents, e.count);
+  function finish() {
+    for (const r of replies.values()) day(r.ts).tokens += sum(r.usage);
+    for (const s of sessions.values()) day(s.first).sessions += 1;
+    for (const e of agentsPerMessage.values()) {
+      const d = day(e.ts);
+      d.maxParallelAgents = Math.max(d.maxParallelAgents, e.count);
+    }
+    applySessionSegments(days, [...sessionTimes.values()].map((t) => segmentsOf(t)), emptyDay);
+    return days;
   }
-  applySessionSegments(days, [...sessionTimes.values()].map((t) => segmentsOf(t)), emptyDay);
-  return days;
+  return { add, finish };
 }
 
 // ---------- 3. 账本合并 ----------
@@ -265,11 +275,26 @@ function fromStats(d) {
 
 /**
  * 会话记录会被定期清理，所以把每次算出的按天汇总并入本地账本：
- * 本次能看到的日期以本次为准（重新计算），看不到的日期保留账本里的旧值。
+ * 完整重算能修正旧口径。只剩附件或一部分会话时保留更完整的对话组，不能把小时和轮次拆开。
  */
 export function mergeLedger(ledger, freshDays, extra = {}) {
   const days = { ...(ledger?.days ?? {}) };
-  for (const [date, d] of Object.entries(freshDays)) days[date] = d;
+  for (const [date, d] of Object.entries(freshDays)) {
+    const old = days[date];
+    if (!old || fromStats(old)) {
+      days[date] = d;
+      continue;
+    }
+    const reduced = old.humanTurns > d.humanTurns || old.sessions > d.sessions;
+    const richer = reduced ? old : d;
+    days[date] = {
+      ...d,
+      ...richer,
+      tokens: d.tokens && !reduced ? d.tokens : old.tokens || d.tokens,
+      hooks: old.hooks || d.hooks,
+      plan: old.plan || d.plan,
+    };
+  }
   // stats-cache 里有、但会话记录已经没有的日期，用它补上（只有粗粒度计数）。
   // 以前从 stats-cache 补进来的日期也用新的口径更新；会话记录算出的日期不动
   for (const [date, d] of Object.entries(extra.statsDays ?? {})) {

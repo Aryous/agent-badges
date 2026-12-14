@@ -12,7 +12,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import badges from '../brands/claude-code/index.js';
 import {
-  aggregateDays,
+  createDayAccumulator,
   computeProgress,
   daysFromStatsCache,
   extractFacts,
@@ -20,7 +20,8 @@ import {
   modelFamily,
 } from '../data/claude-code-metrics.js';
 import { localDate } from '../data/metrics-common.js';
-import { hash, readJSON, readLedger, saveBrand } from './common.js';
+import { calendarReplay } from './calendar.js';
+import { commitBrand, dataHome, hash, progressInput, readCache, readJSON, readLedger } from './common.js';
 
 export const BRAND_ID = 'claude-code';
 /** 账本里「对话轮数」的字段名。 */
@@ -62,38 +63,51 @@ export function transcriptFiles(dir) {
   return files;
 }
 
-/**
- * @returns {Promise<null | { brandId, files, facts, ledger, progress, data }>}
- *   本机没有 Claude Code 数据时返回 null
- */
-export async function collect({ env = process.env, home, now = Date.now() } = {}) {
+/** 读取本地快照，不创建任何目录或文件。 */
+export async function scan({ env = process.env, home = dataHome(env), asOf = localDate(Date.now()) } = {}) {
   const dir = sourceDir(env);
   if (!existsSync(dir)) return null;
+  const previous = readLedger(join(home, `${BRAND_ID}.ledger.json`));
+  const path = join(home, 'cache', `${BRAND_ID}-calendar.json`);
+  const replay = calendarReplay(previous, readCache(path));
   const files = transcriptFiles(dir);
-  const facts = [];
+  const accumulator = createDayAccumulator();
+  let facts = 0;
   for (const file of files) {
+    const dates = new Set();
+    const { size, mtimeMs } = statSync(file);
     const rl = createInterface({ input: createReadStream(file, 'utf8'), crlfDelay: Infinity });
     for await (const line of rl) {
       if (!line) continue;
+      let record;
       try {
-        // 解析后立刻只保留白名单事实，原始记录随即丢弃
-        const f = extractFacts(JSON.parse(line), { hash });
-        if (f) facts.push(f);
+        record = JSON.parse(line);
       } catch {
-        // 写到一半的行直接跳过
+        // 正在写入的最后一行可不完整，下一次再读。
+        continue;
+      }
+      const fact = extractFacts(record, { hash });
+      if (fact) {
+        if (fact.ts !== null) dates.add(localDate(fact.ts));
+        accumulator.add(fact);
+        facts++;
       }
     }
+    replay.record(hash(`${file}:${size}:${mtimeMs}`), dates);
   }
   const stats = readJSON(join(dir, 'stats-cache.json'));
-  const statsFirst = typeof stats?.firstSessionDate === 'string' ? localDate(Date.parse(stats.firstSessionDate)) : null;
-  const ledgerPath = join(home, `${BRAND_ID}.ledger.json`);
-  const ledger = mergeLedger(readLedger(ledgerPath), aggregateDays(facts), {
+  const first = typeof stats?.firstSessionDate === 'string' ? Date.parse(stats.firstSessionDate) : NaN;
+  const fresh = accumulator.finish();
+  const ledger = mergeLedger(replay.history(), fresh, {
     statsDays: daysFromStatsCache(stats),
-    firstSeen: statsFirst,
+    firstSeen: Number.isFinite(first) ? localDate(first) : null,
     undatedModels: Object.keys(stats?.modelUsage ?? {}).map(modelFamily).filter(Boolean),
   });
   if (!files.length && !Object.keys(ledger.days).length) return null;
-  const progress = computeProgress(ledger, badges, localDate(now));
-  const data = saveBrand(home, BRAND_ID, ledger, progress, { turnsField: TURNS_FIELD });
-  return { brandId: BRAND_ID, files: files.length, facts: facts.length, ledger, progress, data };
+  const progress = computeProgress(progressInput(ledger), badges, asOf);
+  return { brandId: BRAND_ID, files: files.length, facts, ledger, progress, cache: { path, payload: replay.proof(fresh, ledger) } };
+}
+
+export async function collect({ env = process.env, home = dataHome(env), now = Date.now() } = {}) {
+  return commitBrand(home, await scan({ env, home, asOf: localDate(now) }), TURNS_FIELD);
 }

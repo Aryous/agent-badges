@@ -3,8 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { constants, copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { BRAND_IDS } from '../../brands/index.js';
-import { dataHome, readLedger } from '../../collect/common.js';
+import { dataHome } from '../../collect/common.js';
 import { buildYearbook } from '../../data/yearbook.js';
 import { YEAR_SAMPLE } from '../args.js';
 import { lang, t } from '../i18n.js';
@@ -12,27 +11,19 @@ import { YEAR } from '../paths.js';
 import { openBrowser } from '../server.js';
 
 async function personalBook(opts) {
-  const home = dataHome();
-  const ledgers = {};
-  if (!opts.fromLedger) {
-    const { collectAll } = await import('../../collect/index.js');
-    const { results } = await collectAll({ home, only: opts.brand });
-    for (const r of results) {
-      if (r.error) throw new Error(t(`${r.brandId} 采集失败，未生成年册。`, `${r.brandId} collection failed. No yearbook was saved. `) + r.error.message);
-      if (r.ledger) ledgers[r.brandId] = r.ledger;
-    }
+  const { readSnapshot } = await import('../../collect/snapshot.js');
+  const { ledgers, results, asOf } = await readSnapshot({
+    source: opts.fromLedger ? 'ledger' : 'scan',
+    brands: opts.brand ? [opts.brand] : undefined,
+  });
+  for (const { brandId, error } of results) {
+    // 原始文件错误可能含有个人路径或 JSON 内容，只输出来源和恢复方式。
+    if (error) throw new Error(t(
+      `${brandId} 读取失败，未生成年册。请检查本机记录，或用 --brand 选择可用工具、--from-ledger 仅读账本。`,
+      `${brandId} could not be read. No yearbook was saved. Check local records, select an available tool with --brand or read saved records with --from-ledger.`,
+    ));
   }
-  // 工具已卸载也能找回当年保存的记录。
-  for (const id of opts.brand ? [opts.brand] : BRAND_IDS) {
-    if (ledgers[id]) continue;
-    const file = join(home, `${id}.ledger.json`);
-    if (!existsSync(file)) continue;
-    const ledger = readLedger(file);
-    if (!ledger?.days || typeof ledger.days !== 'object' || Array.isArray(ledger.days))
-      throw new Error(t(`${id} 的账本格式不正确，未生成年册。`, `Invalid ledger for ${id}. No yearbook was saved.`));
-    ledgers[id] = ledger;
-  }
-  const book = buildYearbook(ledgers, opts.year);
+  const book = buildYearbook(ledgers, opts.year, asOf);
   if (!book) {
     throw new Error(t(`${opts.year ? opts.year + ' 年' : ''}没有可用记录。预览示例可运行 ${YEAR_SAMPLE}`,
       `No records found${opts.year ? ' for ' + opts.year : ''}. Preview a sample with ${YEAR_SAMPLE}`));

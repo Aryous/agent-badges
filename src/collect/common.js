@@ -35,7 +35,7 @@ export function writeJSON(path, data) {
   replaceFile(path, (tmp) => writeFileSync(tmp, text));
 }
 
-/** 账本损坏（不是合法 JSON）。账本里有工具已经清理掉的旧日子，不能覆盖，交给用户从备份恢复。 */
+/** 账本损坏。账本里有工具已经清理掉的旧日子，不能覆盖，交给用户从备份恢复。 */
 export class CorruptLedgerError extends Error {
   constructor(path) {
     super(`账本文件损坏：${path}`);
@@ -48,11 +48,34 @@ export class CorruptLedgerError extends Error {
 /** 读账本：不存在返回 null；损坏时抛出 CorruptLedgerError，绝不当作空账本继续（那样会把旧数据覆盖掉）。 */
 export function readLedger(path) {
   try {
-    return readJSON(path);
+    if (!existsSync(path)) return null;
+    const ledger = readJSON(path);
+    const record = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+    if (!record(ledger?.days) || Object.values(ledger.days).some((v) => !record(v))) throw new CorruptLedgerError(path);
+    return ledger;
   } catch (e) {
     if (e instanceof SyntaxError) throw new CorruptLedgerError(path);
     throw e;
   }
+}
+
+/** 旧账本缺少新字段时，仅在进度计算期间补齐规则依赖的空数组，保留原始缺失信息。 */
+export function progressInput(ledger) {
+  const days = {};
+  for (const [date, day] of Object.entries(ledger.days)) {
+    const list = (v) => Array.isArray(v) ? v : [];
+    days[date] = { ...day, hours: list(day.hours), models: list(day.models), mcp: list(day.mcp) };
+  }
+  return { ...ledger, days };
+}
+
+/** 采集完成后才提交。仅读取快照时，延迟写入的缓存和进度都不接触磁盘。 */
+export function commitBrand(home, result, turnsField) {
+  if (!result) return null;
+  const { brandId, ledger, progress, cache, ...rest } = result;
+  const data = saveBrand(home, brandId, ledger, progress, { turnsField });
+  if (cache) writeJSON(cache.path, cache.payload);
+  return { ...rest, brandId, ledger, progress, data };
 }
 
 /** 读缓存：缓存随时可以重建，损坏时当作不存在。 */

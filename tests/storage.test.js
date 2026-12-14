@@ -188,7 +188,7 @@ describe('命令行', () => {
     realFs.writeFileSync(join(env.AGENT_BADGES_HOME, 'cache', 'codex-rollouts.json'), '{"version":4,"fi');
     const r = run(env);
     expect(r.status).toBe(0);
-    expect(JSON.parse(readFileSync(join(env.AGENT_BADGES_HOME, 'cache', 'codex-rollouts.json'), 'utf8')).version).toBe(4);
+    expect(JSON.parse(readFileSync(join(env.AGENT_BADGES_HOME, 'cache', 'codex-rollouts.json'), 'utf8')).version).toBe(5);
     expect(existsSync(join(env.AGENT_BADGES_HOME, 'codex.json'))).toBe(true);
   });
 });
