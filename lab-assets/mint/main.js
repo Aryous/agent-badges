@@ -1,5 +1,4 @@
 import './mint.css';
-import { createPrivacy } from './privacy.js';
 import { createEdition } from '../../src/site/invitation.js';
 import { installOptions } from './closing.js';
 import { lang as initialLang } from '../../src/viewer/i18n.js';
@@ -28,8 +27,9 @@ const text = {
     demo: '查看示例',
     traces: '翻阅示例',
     edition: '留痕 · 年度画册',
-    verse: '一年，',
-    verseEnd: '值得好好收藏。',
+    verse: '一枚枚徽章，',
+    verseEnd: '串起你和 AI 的这一年。',
+    privacy: '本机生成 · 无需上传 · 离线收藏',
     read: '翻阅示例画册',
     disclaimer: '独立开源项目，与 Anthropic 和 OpenAI 无关联。',
     close: '关闭',
@@ -61,8 +61,9 @@ const text = {
     demo: 'View sample',
     traces: 'Read sample',
     edition: 'Traces · Yearbook',
-    verse: 'A year ',
-    verseEnd: 'worth keeping.',
+    verse: 'Your year with AI, ',
+    verseEnd: 'badge by badge.',
+    privacy: 'Made on your device · No uploads · Yours offline',
     read: 'Read the sample',
     disclaimer: 'An independent project unaffiliated with Anthropic or OpenAI.',
     close: 'Close',
@@ -145,14 +146,11 @@ function say(s) {
   $('output').textContent = s;
   toast = setTimeout(() => ($('output').textContent = ''), 2500);
 }
-const translatePrivacy = createPrivacy($('#privacy'), lang);
-const edition = createEdition($('#traces'), request);
 function translate() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   document.title = lang === 'zh' ? 'Agent Badges · 3D 成就徽章与《留痕》年度画册' : 'Agent Badges · 3D achievement badges and your Traces yearbook';
   $('#lang').textContent = lang === 'zh' ? 'EN' : '中文';
   $('[data-demo-link]').href = import.meta.env.DEV ? `./?source=mock&lang=${lang}` : `${siteBase}demo/?lang=${lang}`;
-  translatePrivacy(lang);
   for (const link of $$('[data-read], [data-year-link]')) link.href = `${siteBase}year.html?lang=${lang}`;
   $$('[data-t]').forEach((el) => (el.textContent = words()[el.dataset.t]));
   describeBadge();
@@ -163,8 +161,8 @@ function locate() {
   measured.height = vault.offsetHeight;
   measured.head = header.offsetHeight;
   measured.traces = $('#traces').offsetTop;
-  measured.privacy = $('#privacy').offsetTop;
   measured.cta = $('#cta').offsetTop;
+  edition.measure();
   measured.lift = undefined;
   request();
 }
@@ -183,7 +181,6 @@ function layout() {
   etching($('#endprint'), w, $('#cta').offsetHeight, false, mobile, true);
   mint?.fit();
   gallery.fit(w, h, end);
-  edition.measure();
   parade.fit(w, h, gallery.panorama);
   describeBadge();
   target = p = mono(rate());
@@ -194,7 +191,7 @@ function paint() {
   const q = Math.min(p / 0.465, 1);
   const intro = 1 - phase(q, 0, 0.14),
     shade = phase(q, 0.049, 0.134);
-  const dark = q > 0.092 && scrollY < measured.privacy - measured.head * 0.5;
+  const dark = q > 0.092 && scrollY < measured.cta - edition.headerOffset(measured.head);
   const passage = scrollY - measured.traces;
   const lift = media.matches ? 0 : phase(passage / h, 0, .43);
   header.classList.toggle('in-traces', passage > h * .45);
@@ -404,6 +401,7 @@ function go(point) {
 translate();
 stardust($('.sample-stars'), 540, 204);
 await document.fonts.ready;
+const edition = createEdition($('#traces'), request);
 paperGrain();
 size = Math.round(Math.min(innerWidth, innerHeight) * 0.85);
 stage.style.width = stage.style.height = pixels(size);
@@ -418,7 +416,7 @@ if (!mint) {
   $('#story').classList.add('static');
   $('#still').hidden = false;
   $('#still').src = thumbnail(BRANDS[0].brand, subject);
-  say(words().fallback);
+  if (!location.hash) say(words().fallback);
 }
 gallery = collection({
   lang: () => lang,
@@ -459,6 +457,7 @@ window.addEventListener('resize', () => {
 });
 media.addEventListener('change', () => {
   stop();
+  edition.restorePosition();
   aim = [0, 0];
   mouse = [0, 0];
   turn = 0;
@@ -510,7 +509,7 @@ function restoreLink() {
     $('#cta').scrollIntoView();
     openSetup(hash === '#agent' ? 'plugin' : 'terminal');
   } else if (['#traces', '#year', '#privacy', '#cta'].includes(hash)) {
-    $(hash).scrollIntoView();
+    $(hash === '#privacy' ? '#cta' : hash).scrollIntoView();
   }
 }
 window.addEventListener('hashchange', restoreLink);
@@ -518,7 +517,7 @@ $('#setup').addEventListener('close', () => {
   if (['#agent', '#terminal'].includes(location.hash)) history.replaceState(history.state, '', '#cta');
 });
 const sections = new ResizeObserver(locate);
-sections.observe($('#privacy'));
+sections.observe($('#cta'));
 sections.observe($('#traces'));
 restoreLink();
 window.mintReady = true;

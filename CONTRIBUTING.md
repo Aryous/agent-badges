@@ -25,7 +25,7 @@ Browser checks:
 
 - `npm run check:browser` drives the app in a real browser on sample data: every badge on both walls gets a thumbnail, plus drag snapping, PNG export, the profile view and phone layout, with no console errors. It saves screenshots of the walls, not of every badge (use `peek.mjs` for those). Start the dev server on port 5199 first: `npx vite --port 5199`.
 - `npm run check:year` opens the yearbook offline in Chrome. Run `npm run build` first. Use `/year.html` on the dev server for the sample only.
-- `npm run check:site` serves `dist-site/` under `/agent-badges/` after `npm run build:site`. Check the Mint homepage, setup commands, privacy, `demo/` and `year.html` in both languages. The `#agent` link opens the plugin dialog and `#year` goes to the Traces section. Older `guide.html` links should reach those same destinations and keep the selected language.
+- `npm run check:site` serves `dist-site/` under `/agent-badges/` after `npm run build:site`. Check the Mint homepage, setup commands, privacy, `demo/` and `year.html` in both languages. The `#agent` link opens the plugin dialog, `#year` goes to the Traces cover and `#privacy` goes to the note below the setup buttons. Test the cover medal landing on the gold stamp and scrolling back. With reduced motion the cover and setup appear in sequence without the moving medal. Older `guide.html` links should reach those same destinations and keep the selected language.
 - `node scripts/assets.mjs` regenerates the README images from sample data (dev server on 5199). To refresh the Mint collection thumbnails, run `node lab-assets/mint/bake.mjs lab-assets/mint/plates <scratch-directory>` from the repository root.
 - `node scripts/visual.mjs capture <dir>` saves badge images from the studio, wall, shelf, Mint collection and inspector. The Mint captures use the decoded WebP thumbnails at their native size. Capture before and after a refactor, then run `node scripts/visual.mjs compare <before> <after>`. Any differing pixel fails. Use a real GPU and the dev server on 5199. Sample data follows today's date, so capture both on the same day. CI runs `check:browser` and `check:site` with software rendering (`CHROME_GL=software` reproduces that locally).
 
@@ -48,7 +48,7 @@ src/
 ├─ yearbook/  Traces, the offline annual book and landscape print
 ├─ site/      yearbook presentation and commands for the homepage
 └─ project/   the Agent Badges logo
-landing.html, lab-assets/mint/  Mint homepage, collection, Traces, privacy and setup
+landing.html, lab-assets/mint/  Mint homepage, collection, Traces and setup with inline privacy notes
 guide.html    redirect for older homepage links
 bin/          the CLI entry (thin wrapper around src/cli/main.js)
 tools/        dev-only pages: studio.html and studio/ (asset studio)

@@ -13,9 +13,10 @@ const help = {
     example: '对话示例',
     ask: '看看我的徽章，再帮我做一份 ',
     year: '2026 年度画册。',
-    reply: '你解锁了「夜猫子」。画册也已保存到本机。',
+    reply: '你解锁了「夜猫子」。画册也做好了。',
     permission: '首次运行时，可能需要确认下载或写入本机文件。',
-    local: '首次运行可能需要确认下载。画册包含个人统计，请妥善保管。',
+    download: '首次运行可能需要确认下载。',
+    privacy: '只保留使用统计，不收录对话原文和代码。画册保存在你的电脑上，可随时离线翻阅。',
   },
   en: {
     plugin: 'https://github.com/Aryous/agent-badges#use-it-in-claude-code-and-codex',
@@ -25,9 +26,10 @@ const help = {
     example: 'Example',
     ask: 'Show me my badges and make my ',
     year: '2026 yearbook.',
-    reply: 'You earned Night Owl! I saved your yearbook on this device.',
+    reply: 'You earned Night Owl! Your yearbook is ready.',
     permission: 'The first run may ask for permission to download or save files.',
-    local: 'You may need to approve the first download. Keep your yearbook private. It contains personal stats.',
+    download: 'You may need to approve the first download.',
+    privacy: 'Only usage stats are saved. Your conversations and code stay out of the yearbook. You can read it offline on your device.',
   },
 };
 
@@ -109,8 +111,12 @@ function openSetup(mode, text, t) {
     next.replaceChildren(...conversation(text));
   } else {
     list.replaceChildren(instruction('wall', t.wall, t), instruction('year', '2026 ' + t.yearbook, t));
-    next.replaceChildren(t.requirements, ' ', text.local);
+    next.replaceChildren(t.requirements, ' ', text.download);
   }
+  const privacy = document.createElement('span');
+  privacy.className = 'setup-privacy';
+  privacy.textContent = text.privacy;
+  next.append(privacy);
   setup.showModal();
   setup.scrollTop = 0;
 }

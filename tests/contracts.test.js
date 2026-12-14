@@ -141,9 +141,9 @@ describe('展示列表', () => {
     expect(marked.filter((f) => [...read(f).matchAll(LIST)].length === 0)).toEqual([]);
   });
 
-  it('首页示例卡片和安装、隐私插画选用的徽章都在注册表里', () => {
+  it('首页示例卡片和安装对话选用的徽章都在注册表里', () => {
     const plates = new Set(BRANDS.flatMap(({ brand, badges }) => badges.map(b => brand.id + '-' + b.id)));
-    for (const file of ['landing.html', 'lab-assets/mint/closing.js', 'lab-assets/mint/privacy.js']) {
+    for (const file of ['landing.html', 'lab-assets/mint/closing.js']) {
       const picks = [...read(file).matchAll(/plates\/([a-z0-9-]+)\.webp/g)].map(([, name]) => name);
       expect(picks.length, file).toBeGreaterThan(0);
       expect(picks.filter(name => !plates.has(name)), file).toEqual([]);

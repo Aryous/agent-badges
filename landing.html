@@ -102,6 +102,7 @@
         </div>
       </section>
       <section id="traces" aria-labelledby="edition-title">
+        <div id="year" tabindex="-1" role="group" aria-labelledby="edition-title"></div>
         <div class="edition-stage">
           <div class="edition-rivers">
             <canvas id="currents" role="img"></canvas>
@@ -116,7 +117,7 @@
                 <i class="ribbon"></i>
                 <canvas class="recto"></canvas>
                 <div class="hinge">
-                  <div class="gilt"><canvas class="board"></canvas></div>
+                  <div class="gilt"><canvas class="board"></canvas><i class="coin-bed"></i></div>
                   <canvas class="verso"></canvas>
                 </div>
               </a>
@@ -132,13 +133,15 @@
               </a>
             </div>
           </div>
+          <div class="impression" aria-hidden="true">
+            <canvas class="seal-lines"></canvas>
+            <canvas class="seal-coin"></canvas>
+          </div>
         </div>
-        <div id="year" tabindex="-1"></div>
       </section>
-      <section id="privacy"></section>
       <section id="cta" tabindex="-1" aria-labelledby="cta-title">
         <canvas id="endprint" aria-hidden="true"></canvas>
-        <span class="mark" aria-hidden="true"></span>
+        <span class="seal-stamp" aria-hidden="true"><span class="mark"></span></span>
         <h2 id="cta-title" data-t="ctaTitle"></h2>
         <p data-t="ctaText"></p>
         <div class="actions">
@@ -149,6 +152,7 @@
             <svg aria-hidden="true"><use href="#terminal-icon" /></svg><span data-t="terminal"></span>
           </button>
         </div>
+        <small id="privacy" data-t="privacy"></small>
         <div class="samples">
           <a href="./demo/" data-demo-link>
             <canvas class="sample-stars" aria-hidden="true"></canvas>

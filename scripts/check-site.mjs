@@ -133,7 +133,8 @@ for (const [tag, viewport] of viewports) {
   await page.locator('#traces[data-ready]').waitFor({ timeout: NAV_TIMEOUT });
   check(`[${tag}] 减少动态效果时河流和封面独立排版`, await page.evaluate(() => {
     const rect = s => document.querySelector(s).getBoundingClientRect();
-    return rect('#currents').bottom <= rect('.board').top && !document.querySelector('.invitation').inert;
+    return rect('#currents').bottom <= rect('.board').top && !document.querySelector('.invitation').inert &&
+      !rect('.impression').height && rect('#year').bottom <= rect('#cta').top + 1;
   }));
   await jump(0);
   await page.locator('header a[href="#cta"]').click({ timeout: NAV_TIMEOUT });
@@ -161,6 +162,10 @@ for (const [tag, viewport] of viewports) {
     const copies = dialog.locator('button.copy:visible');
     const guide = await dialog.locator('[data-guide-link]').getAttribute('href');
     const readme = 'https://github.com/Aryous/agent-badges' + (lang === 'zh' ? '/blob/main/README.zh-CN.md' : '');
+    const privacy = await dialog.locator('.setup-privacy').textContent();
+    check(`[${tag}] ${mode} 说明使用统计的范围和离线保存方式`,
+      (lang === 'zh' ? ['使用统计', '不收录对话原文和代码', '离线'] : ['usage stats', 'conversations and code', 'offline'])
+        .every(term => privacy.includes(term)));
     check(`[${tag}] ${mode} 使用本页弹窗，帮助直达对应语言的说明`,
       decodeURI(guide) === readme + '#' + section[lang] &&
       await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth), guide);
@@ -193,6 +198,8 @@ for (const [tag, viewport] of viewports) {
     () => window.mintReady && document.querySelector('#traces[data-ready]'), { deviceScaleFactor: 1, reducedMotion: 'no-preference' });
   await page.waitForFunction(() => !document.querySelector('.invitation').inert && document.querySelector('.board').width >= 500);
   const link = page.locator('.invitation [data-read]');
+  check(`[${tag}] 题字以徽章串起这一年`, await page.locator('#edition-title').textContent() ===
+    (lang === 'zh' ? '一枚枚徽章，串起你和 AI 的这一年。' : 'Your year with AI, badge by badge.'));
   check(`[${tag}] 旧指南深链直达同语种年册预览`, page.url() === base + '?lang=' + lang + '#year' &&
     await link.getAttribute('href') === './' + yearPath && await page.locator('.binding').getAttribute('href') === './' + yearPath, page.url());
   check(`[${tag}] 山景和两张内页都已印制，合书后封面和按钮可点击且不重叠`, await page.evaluate(() => {
@@ -208,9 +215,12 @@ for (const [tag, viewport] of viewports) {
       visible('.gilt') && visible('.invitation a') && (text.right <= book.left || book.bottom < text.top);
   }));
   await page.screenshot({ path: `screenshots/site-edition-${tag}.png` });
+  await page.keyboard.press('Tab');
+  check(`[${tag}] 从年册书签按 Tab 可直接翻阅示例`, await link.evaluate(el => document.activeElement === el));
+  await link.evaluate(el => el.blur());
   const seek = u => page.evaluate(u => {
     const el = document.querySelector('#traces');
-    scrollTo(0, el.offsetTop + (el.offsetHeight - document.querySelector('.edition-stage').offsetHeight) * u);
+    scrollTo(0, el.offsetTop + el.querySelector('#year').offsetTop * u);
   }, u);
   await seek(.68);
   await page.waitForFunction(() => !document.querySelector('.binding').inert &&
@@ -234,11 +244,48 @@ for (const [tag, viewport] of viewports) {
   await seek(0);
   await page.locator('#vault:not([inert])').waitFor({ timeout: NAV_TIMEOUT });
   check(`[${tag}] 反向滚动后徽章回到原尺寸`, await page.locator('#home').evaluate(el => !el.style.scale));
-  await page.evaluate(() => document.querySelector('#privacy').scrollIntoView());
-  await page.locator('#privacy.lit').waitFor();
-  check(`[${tag}] 隐私章节有本机说明且无横向溢出`, (await page.locator('#privacy').textContent()).includes(lang === 'zh' ? '本机' : 'device') &&
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.screenshot({ path: `screenshots/site-privacy-${tag}.png` });
+  const seal = t => page.evaluate(t => {
+    const from = document.querySelector('#traces').offsetTop + document.querySelector('#year').offsetTop;
+    scrollTo(0, from + (document.querySelector('#cta').offsetTop - from) * t);
+  }, t);
+  await seal(.45);
+  await page.locator('.seal-coin').waitFor();
+  check(`[${tag}] 封面章升到中央，合书入口退出点击区域`, await page.evaluate(() => {
+    const coin = document.querySelector('.seal-coin');
+    const r = coin.getBoundingClientRect();
+    return coin.width >= 500 && r.top > 0 && r.bottom < innerHeight && r.left > 0 && r.right < innerWidth &&
+      Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && document.querySelector('.binding').inert &&
+      document.querySelector('.invitation').inert;
+  }));
+  await page.screenshot({ path: `screenshots/site-seal-${tag}.png` });
+  await seal(.845);
+  await page.waitForFunction(() => Number(document.querySelector('.seal-stamp').style.opacity) > .5);
+  check(`[${tag}] 落印时纪念章和页尾金印同心`, await page.evaluate(() => {
+    const r = document.querySelector('.seal-coin').getBoundingClientRect();
+    const s = document.querySelector('.seal-stamp').getBoundingClientRect();
+    return Math.abs(r.x + r.width / 2 - s.x - s.width / 2) < 2 &&
+      Math.abs(r.y + r.height / 2 - s.y - s.height / 2) < 2;
+  }));
+  await seal(1);
+  await page.locator('.seal-coin').waitFor({ state: 'hidden' });
+  check(`[${tag}] 金印下的安装按钮可点击，隐私说明紧随按钮`, await page.evaluate(lang => {
+    const button = document.querySelector('#cta [data-setup]');
+    const privacy = document.querySelector('.actions + #privacy');
+    const r = button.getBoundingClientRect();
+    const p = privacy.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) &&
+      privacy.textContent.includes(lang === 'zh' ? '本机生成 · 无需上传 · 离线收藏' : 'Made on your device') &&
+      p.top > r.bottom && p.bottom < innerHeight && document.documentElement.scrollWidth <= innerWidth;
+  }, lang));
+  await seal(0);
+  await page.waitForFunction(() => !document.querySelector('.binding').inert);
+  check(`[${tag}] 回滚后章归封面，恢复画册入口`, await page.evaluate(() =>
+    !document.querySelector('.invitation').inert && getComputedStyle(document.querySelector('.coin-bed')).opacity === '0'));
+  await page.goto(base + 'guide.html?lang=' + lang + '#privacy', { timeout: NAV_TIMEOUT });
+  await page.waitForFunction(() => window.mintReady && !document.querySelector('#cta').inert);
+  check(`[${tag}] 旧隐私链接仍可看到安装入口和说明`, await page.evaluate(() =>
+    document.querySelector('.actions').getBoundingClientRect().top >= 0 &&
+    document.querySelector('#privacy').getBoundingClientRect().bottom <= innerHeight));
   const legacy = tag === 'desktop' ? '' : 'guide.html';
   await page.goto(base + legacy + '?lang=' + lang + '#agent', { timeout: NAV_TIMEOUT });
   await page.locator('#setup[open] .ask').waitFor({ timeout: NAV_TIMEOUT });

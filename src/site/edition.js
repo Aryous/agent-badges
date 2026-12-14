@@ -7,6 +7,7 @@ import { etch } from '../yearbook/mirror/etchings.js';
 import { makePlates, slips } from '../yearbook/traces/plates.js';
 import { mix, phase } from '../yearbook/voyage/calendar.js';
 import { gleam, glow } from '../yearbook/voyage/dawn.js';
+import { createSeal } from './seal.js';
 
 function copy(canvas, image, left = 0, width = image.width) {
   canvas.width = width;
@@ -32,6 +33,7 @@ function bind(root, book, en) {
     c.fillStyle = shadow;
     c.fillRect(0, 0, w, calendar.height);
   }
+  return plates.coin;
 }
 
 // 每颗光点从当前实际展位飞向一处共同对话日，筛选、展开再收起都与原来的徽章对齐。
@@ -82,12 +84,13 @@ export async function printEdition(root, preview) {
   const canvas = root.querySelector('#currents');
   const c = canvas.getContext('2d');
   const work = { kind: rivers.id, ...rivers.select(facts, insights) };
-  let language, chart;
+  let language, chart, face;
+  const seal = createSeal(root, book, data, () => face);
 
   function setLanguage(lang) {
     if (language === lang) return;
     language = lang;
-    bind(root, book, lang === 'en');
+    face = bind(root, book, lang === 'en');
     canvas.setAttribute('aria-label', rivers.describe(work, lang).description);
     chart = null;
   }
@@ -114,5 +117,5 @@ export async function printEdition(root, preview) {
     c.restore();
     sparkTrail(c, pieces, chart.nodes, u, h);
   }
-  return { setLanguage, current };
+  return { setLanguage, current, seal };
 }
