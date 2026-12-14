@@ -75,12 +75,13 @@ CI runs `check:browser` and `check:site` on Linux with software rendering; `scri
 24. Paint the opening landscape before preparing the reader. Keep a single scene owner, share month medals, and retain a usable flat reader after WebGL loss. Pause motion on request — `tests/yearbook-runtime.test.js`, `scripts/check-year.mjs`.
 25. Only a successful local wall launch enables annual preview. Bind requests to loopback Host, exact Origin and an ephemeral session. Preview the selected year and tools from memory. Exclude the session from all files and demos. Download the same annual bytes as the CLI — `tests/yearbook-preview.test.js`, `tests/demo-guard.test.js`, `tests/plugin.test.js`, `scripts/check-wall-year.mjs`.
 26. Cover high activity, single tools, sparse history, duplicate logs, damaged ledgers and empty users with isolated fixtures. Exercise every artwork in an offline browser, including the four-day tide fallback — `tests/yearbook-personas.test.js`, `scripts/check-year.mjs`.
+27. Both release triggers require the matching version tag. Test and publish the same SHA-512-verified npm archive. Verify Pages before uploading. Only the trusted publishing job may request an npm OIDC token — `tests/release.test.js`.
 
 ## Workflows
 
 - **Add a badge:** use the `add-badge` skill (`.agents/skills/add-badge/SKILL.md`). In short: badge file in `src/brands/<tool>/<series>/<id>.js` → line in the series `index.js` → rule in `src/data/<tool>-metrics.js` `RULES` → sample data in `src/data/mock-<tool>.js` → human design review → checks. Update the README counts (the docs test fails until you do).
 - **Add a tool:** follow CONTRIBUTING.md › Adding a tool. Every per-tool table is listed there; `tests/contracts.test.js` fails until all of them have the new id.
-- **Release:** bump the version in `package.json`, `package-lock.json` (two places), `plugin.json`, `.claude-plugin/plugin.json`; commit `release: X.Y.Z — summary`; tag `vX.Y.Z`; push branch and tag. `.github/workflows/release.yml` publishes to npm with provenance. Never run `npm publish` by hand.
+- **Release:** bump the version in `package.json`, `package-lock.json` (two places), `plugin.json`, `.claude-plugin/plugin.json`. Commit `release: X.Y.Z — summary`. Get explicit authorization for external actions. Run CI on the candidate branch before pushing the matching `vX.Y.Z` tag. The tag triggers trusted npm publishing with provenance. Verify the published package before merging the tested commit into main for Pages. Never run `npm publish` by hand.
 
 Which checks to run:
 

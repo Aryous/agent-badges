@@ -5,6 +5,7 @@ screenshots/
 *.local
 src/data/generated/
 dist-site/
+release-out/
 promo-out/
 
 # 宣传片只在本机制作，不进仓库（输出在 promo-out/）

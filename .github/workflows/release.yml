@@ -1,9 +1,6 @@
 name: Release
 
-# 发布到 npm：推送 v* 标签时自动运行，也可以在 Actions 页面手动触发（补发当前版本）。
-# 用 npm 的可信发布（OIDC）：npm 信任这个仓库的这个工作流，不需要令牌，也不需要两步验证码；
-# 公开仓库会自动附上来源证明（provenance）。在 npmjs.com 的包设置里登记的文件名必须是 release.yml。
-
+# npm 可信发布绑定 release.yml。手动补发须选已有版本标签，两种入口都重新验收。
 on:
   push:
     tags: ['v*']
@@ -11,44 +8,87 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  publish:
+  tag:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
         with:
-          # 需要 Node 内置的 zstd 解压和 SQLite（22.15+）；可信发布要求 Node 22.14+
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-          cache: npm
-      # 可信发布要求 npm 11.5.1+
-      - run: npm install -g npm@11
-      - run: npm ci
-
-      - name: 检查版本
-        id: version
+          persist-credentials: false
+      - name: 仅接受与清单版本一致的标签
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
-            echo "标签 $GITHUB_REF_NAME 和 package.json 的版本 $VERSION 不一致" >&2
+          if [[ "$GITHUB_REF_TYPE" != tag || "$GITHUB_REF_NAME" != "v$VERSION" || ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "请从对应 package.json 版本的标签触发发布" >&2
             exit 1
           fi
-          if npm view "agent-badges@$VERSION" version > /dev/null 2>&1; then
-            echo "agent-badges@$VERSION 已经在 npm 上，跳过发布"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
 
-      # 真正打包、安装、运行一次 CLI，防止发布包漏文件
-      - if: steps.version.outputs.skip != 'true'
-        run: npm run check:pack
-      # prepack 会再构建并跑一遍测试
-      - if: steps.version.outputs.skip != 'true'
-        run: npm publish
+  ci:
+    needs: tag
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    env:
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # 发布任务不检出仓库，也不执行项目中的生命周期脚本。
+      - run: npm install --global npm@11 --ignore-scripts --no-fund --no-audit
+      - uses: actions/download-artifact@v6
+        with:
+          artifact-ids: ${{ needs.ci.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - name: 核对已验收的包、发布并复核 npm 摘要
+        env:
+          EXPECTED_INTEGRITY: ${{ needs.ci.outputs.integrity }}
+        run: |
+          node <<'NODE'
+          const { createHash } = require('node:crypto');
+          const { readFileSync } = require('node:fs');
+          const { execFileSync, spawnSync } = require('node:child_process');
+          const tgz = process.env.RUNNER_TEMP + '/agent-badges.tgz';
+          const digest = 'sha512-' + createHash('sha512').update(readFileSync(tgz)).digest('base64');
+          if (digest !== process.env.EXPECTED_INTEGRITY) throw new Error('验收包摘要不匹配');
+          const pkg = JSON.parse(execFileSync('tar', ['-xOf', tgz, 'package/package.json']));
+          if (pkg.name !== 'agent-badges' || 'v' + pkg.version !== process.env.GITHUB_REF_NAME) {
+            throw new Error('验收包与发布标签不匹配');
+          }
+          const spec = pkg.name + '@' + pkg.version;
+          function alreadyPublished() {
+            const result = spawnSync('npm', ['view', spec, 'dist.integrity', '--json', '--prefer-online'], { encoding: 'utf8' });
+            if (result.error) throw result.error;
+            if (result.status !== 0) {
+              // 只有 npm 明确返回 E404 才表示版本不存在，网络、权限、输出格式异常都终止发布。
+              const code = JSON.parse(result.stdout.trim() || result.stderr.trim()).error?.code;
+              if (result.status === 1 && code === 'E404') return false;
+              throw new Error('npm 查询失败 ' + code);
+            }
+            if (JSON.parse(result.stdout) !== digest) throw new Error(spec + ' 的 npm 摘要与验收包不一致');
+            console.log(spec + ' · ' + digest);
+            return true;
+          }
+          async function publish() {
+            if (alreadyPublished()) return;
+            execFileSync('npm', ['publish', tgz, '--ignore-scripts', '--provenance'], { stdio: 'inherit' });
+            // 仅在新版本暂时还查不到时等待索引更新。
+            for (let n = 0; n < 6; n++) {
+              if (n) await new Promise(resolve => setTimeout(resolve, 5000));
+              if (alreadyPublished()) return;
+            }
+            throw new Error('发布后未查到 ' + spec);
+          }
+          publish();
+          NODE

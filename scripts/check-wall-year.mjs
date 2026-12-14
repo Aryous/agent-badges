@@ -6,12 +6,11 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { launchYearBrowser } from './year-browser.mjs';
+import { launchYearBrowser, yearBin as bin } from './year-browser.mjs';
 import { personalDataIn } from './demo-guard.mjs';
 
 const root = mkdtempSync(join(tmpdir(), 'traces-wall-'));
 const env = { ...process.env, CLAUDE_CONFIG_DIR: join(root,'cc'), CODEX_HOME: join(root,'cx'), AGENT_BADGES_HOME: join(root,'local') };
-const bin = 'bin/agent-badges.mjs';
 const cc = join(env.CLAUDE_CONFIG_DIR,'projects','test');
 const cx = join(env.CODEX_HOME,'sessions');
 const secret = 'SYNTHETIC-PRIVATE-1234';

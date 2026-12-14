@@ -153,3 +153,11 @@ Pull requests welcome.
 - [ ] No new data leaves the allowlist: no prompts, arguments, paths, file contents or credentials. A new ledger field comes with a leak-test case.
 - [ ] README (English and Chinese) updated if users see the change. Code comments and test names follow the existing Chinese style.
 - [ ] No videos or personal data committed.
+
+## Releasing a yearbook
+
+Keep the npm version, lockfile and both plugin manifests in sync. Run the checks above. For a candidate, run `npm pack --ignore-scripts --pack-destination release-out` after building and testing. Verify the resulting archive with `npm run check:pack -- <archive.tgz>`. Set `TRACES_PACKAGE` to the absolute path of its extracted `package` folder for `npm run check:year`. Use an installed browser with `TRACES_BROWSER=chrome`, `firefox` or `webkit`. Record the commit, SHA-512 integrity, platform results and any missing device checks outside the package.
+
+Push only with explicit authorization. Let the candidate branch finish CI before authorizing a release tag. A matching tag invokes the same CI for both automatic and manual releases. That run builds one archive, tests its exact bytes on each OS and in each browser, then publishes the verified archive with provenance. Never publish from a workstation.
+
+Install the published version in a clean directory and verify its integrity and offline reading before merging into main. Check the deployed root, guide, previous install links, demo, yearbook and both plugins on a clean install and an upgrade. Stop rollout on privacy, counting, packaging or rendering failures. Keep the previous site and stable npm version available for rollback.

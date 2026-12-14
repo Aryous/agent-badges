@@ -2,30 +2,121 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/yearbook-production]
   pull_request:
+  workflow_call:
+    outputs:
+      artifact_id:
+        value: ${{ jobs.package.outputs.artifact_id }}
+      integrity:
+        value: ${{ jobs.package.outputs.integrity }}
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  minimum-node:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        # 需要 Node 内置的 zstd 解压和 SQLite（22.15+）
-        node: [22, 24]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node }}
+          node-version: '22.15.0'
           cache: npm
       - run: npm ci
       - run: npm run build
       - run: npm test
-      # 真正打包、安装、运行一次 CLI，防止发布包漏文件
-      - run: npm run check:pack
+
+  # 只打包一次。校验矩阵和发布工作流都按产物 ID 取这份文件。
+  package:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      integrity: ${{ steps.pack.outputs.integrity }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - id: pack
+        run: |
+          archive=$(npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")
+          mv "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/agent-badges.tgz"
+          integrity="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/agent-badges.tgz" | openssl base64 -A)"
+          echo "integrity=$integrity" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA · $integrity" >> "$GITHUB_STEP_SUMMARY"
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-badges-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/agent-badges.tgz
+          if-no-files-found: error
+          compression-level: 0
+
+  install:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['22.15.0', '24']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@v6
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - run: npm run check:pack -- "${{ runner.temp }}/agent-badges.tgz"
+        env:
+          EXPECTED_INTEGRITY: ${{ needs.package.outputs.integrity }}
+          NPM_CONFIG_OFFLINE: 'true'
+
+  yearbook:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - if: matrix.browser != 'chrome'
+        run: node node_modules/playwright-core/cli.js install --with-deps "${{ matrix.browser }}"
+      - uses: actions/download-artifact@v6
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - name: 从同一份安装包启动 CLI、徽章墙和离线年册
+        env:
+          EXPECTED_INTEGRITY: ${{ needs.package.outputs.integrity }}
+          TRACES_BROWSER: ${{ matrix.browser }}
+          TRACES_PACKAGE: ${{ runner.temp }}/package
+        run: |
+          archive="$RUNNER_TEMP/agent-badges.tgz"
+          test "$EXPECTED_INTEGRITY" = "sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          npm run check:year
 
   browser:
     # 页面层的冒烟检查：示例数据、软件渲染。像素级的视觉回归依赖真实显卡，只在本机运行（scripts/visual.mjs）
@@ -42,10 +133,10 @@ jobs:
       - run: npm run build
       - name: check:browser
         run: |
-          npx vite --port 5199 --strictPort &
+          node_modules/.bin/vite --port 5199 --strictPort &
           for i in $(seq 1 60); do curl -sf http://localhost:5199/ > /dev/null && break; sleep 1; done
           curl -sf http://localhost:5199/ > /dev/null || { echo "vite did not start"; exit 1; }
           npm run check:browser
-      - run: npm run check:year
+      - run: npm run check:shelf
       - run: npm run build:site
       - run: npm run check:site

@@ -1,13 +1,13 @@
-// 真实 CLI → 独立 HTML → 断网 Chrome。所有目录都指向临时夹具，禁止借用本机个人记录。
+// 真实 CLI → 独立 HTML → 断网浏览器。所有目录都指向临时夹具，禁止借用本机个人记录。
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { launchYearBrowser } from './year-browser.mjs';
+import { launchYearBrowser, packageRoot, yearBin } from './year-browser.mjs';
 
-if (!existsSync('dist/year.html')) throw new Error('先运行 npm run build');
+if (!existsSync(join(packageRoot, 'dist/year.html'))) throw new Error('缺少年册模板，请检查安装包或运行 npm run build');
 const root = mkdtempSync(join(tmpdir(), 'traces-'));
 const env = { ...process.env, CLAUDE_CONFIG_DIR: join(root, 'cc'), CODEX_HOME: join(root, 'cx'), AGENT_BADGES_HOME: root };
 const secret = 'PRIVATE-FIXTURE-DO-NOT-EXPORT';
@@ -16,7 +16,7 @@ let browser;
 
 function generate(name, ...args) {
   const file = join(root, name + '.html');
-  execFileSync(process.execPath, ['bin/agent-badges.mjs', 'year', ...args, '--no-open', '--out', file], { env });
+  execFileSync(process.execPath, [yearBin, 'year', ...args, '--no-open', '--out', file], { env });
   const html = readFileSync(file, 'utf8');
   assert(!html.includes(secret) && !html.includes(root), '导出含有私人字段或本机路径');
   return pathToFileURL(file).href;
