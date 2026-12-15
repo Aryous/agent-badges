@@ -3,11 +3,10 @@ import { createEdition } from '../../src/site/invitation.js';
 import { installOptions } from './closing.js';
 import { lang as initialLang } from '../../src/viewer/i18n.js';
 import { flight } from './flight.js';
-import { BRANDS } from '../../src/brands/index.js';
 import sampleClaude from '../../src/data/mock-claude-code.js';
 import { makeMint, phase, mix, track } from './medal.js';
 import { etching, paperGrain, sparks, stardust } from './print.js';
-import { collection, subject, thumbnail } from './gallery.js';
+import { collection, opening, thumbnail } from './gallery.js';
 
 const text = {
   zh: {
@@ -84,7 +83,7 @@ const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)];
 let lang = initialLang;
 const siteBase = location.protocol === 'file:' ? 'https://aryous.github.io/agent-badges/' : './';
-const state = (await sampleClaude())[subject.id];
+const state = (await sampleClaude())[opening.badge.id];
 const pin = $('.pin'),
   stage = $('#stage'),
   metal = $('#metal'),
@@ -407,7 +406,7 @@ size = Math.round(Math.min(innerWidth, innerHeight) * 0.85);
 stage.style.width = stage.style.height = pixels(size);
 try {
   if (metal.getContext('webgl2', { antialias: true, alpha: true }))
-    mint = makeMint(metal, subject, BRANDS[0].brand, state, lang);
+    mint = makeMint(metal, opening.badge, opening.brand, state, lang);
 } catch (error) {
   console.warn(error);
 }
@@ -415,7 +414,7 @@ if (!mint) {
   metal.hidden = true;
   $('#story').classList.add('static');
   $('#still').hidden = false;
-  $('#still').src = thumbnail(BRANDS[0].brand, subject);
+  $('#still').src = thumbnail(opening.brand, opening.badge);
   if (!location.hash) say(words().fallback);
 }
 gallery = collection({

@@ -4,47 +4,15 @@ import { CLAWD } from '../../src/brands/claude-code/mascot.js';
 import { CODEX_MARK } from '../../src/brands/codex/mark.js';
 import { peakState } from '../../src/brands/shared/display-states.js';
 import { badgeTitle } from '../../src/brands/shared/text.js';
+import { destinations, mintCatalogue } from './catalogue.js';
 import { inspection } from './inspect.js';
 
 const plates = import.meta.glob('./plates/*.webp', { eager: true, import: 'default', query: '?url' });
 const $ = (s) => document.querySelector(s);
 export const thumbnail = (brand, badge) => plates['./plates/' + brand.id + '-' + badge.id + '.webp'];
-export const subject = BRANDS[0].badges.find((b) => b.id === 'first-session');
+const { items: catalogue, opening } = mintCatalogue(BRANDS);
+export { opening };
 
-// 两个系列的同名章不能共用标识。近景、远景、墙面和特写均指向同一份藏品。
-const priorities = [
-  'first-session',
-  'first-thread',
-  'marathon',
-  'night-owl',
-  'anniversary',
-  'programmers-day',
-  'midnight-crossing',
-  'new-year',
-  'seven-day-streak',
-  'tool-birthday',
-  'early-bird',
-  'christmas',
-  'tokens',
-  'perfect-month',
-  'spring-festival',
-  'productive-day',
-  'multitasker',
-  'weekend-warrior',
-];
-const catalogue = BRANDS.flatMap(({ brand, badges }, tool) =>
-  badges.map((badge, idx) => ({
-    brand,
-    badge,
-    tool: String(tool),
-    key: tool + '/' + badge.id,
-    priority: badge.hidden
-      ? 1000 + idx
-      : priorities.includes(badge.id)
-        ? priorities.indexOf(badge.id)
-        : 50 + ((idx * 13 + tool * 7) % 37),
-  })),
-).sort((a, b) => a.priority - b.priority);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const middle = (n) => (n - 1) / 2;
 
@@ -105,17 +73,9 @@ function layoutOf(w, h, list, full) {
   // 主章停在视觉中心，两组藏品向左右交织展开，隐藏款留在外环。
   const byDistance = [...slots].sort((a, b) => a.r - b.r || a.y - b.y || a.x - b.x);
   // 将特写的最后一帧投到中央相邻的窝位，主章之间不交叉换位。
-  if (!full && n === 62) {
-    const target = {
-      '1/night-owl': [0.294, 0.53],
-      '1/programmers-day': [0.378, 0.4],
-      '0/first-session': [0.46, 0.413],
-      '0/anniversary': [0.54, 0.58],
-      '1/first-thread': [0.62, 0.596],
-      '0/marathon': [0.707, 0.46],
-    };
+  if (!full && n === catalogue.length) {
     for (const [i, item] of list.entries()) {
-      const dest = target[item.key];
+      const dest = destinations.get(item.key);
       if (!dest) continue;
       const [tx, ty] = w / h < 0.92 ? [dest[1], dest[0]] : dest;
       const score = (slot) => Math.hypot(slot.x / w - tx, slot.y / h - ty);
@@ -133,8 +93,8 @@ function marks() {
   const mascot = CLAWD.map((row, y) =>
     [...row].map((c, x) => (c === '#' ? 'M' + x + ' ' + y + 'h1v1h-1z' : '')).join(''),
   ).join('');
-  $('[data-tool="0"]').innerHTML = '<svg viewBox="0 -3 16 16" aria-hidden="true"><path d="' + mascot + '"/></svg>';
-  $('[data-tool="1"]').innerHTML =
+  $('[data-tool="claude-code"]').innerHTML = '<svg viewBox="0 -3 16 16" aria-hidden="true"><path d="' + mascot + '"/></svg>';
+  $('[data-tool="codex"]').innerHTML =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + CODEX_MARK + '"/></svg>';
 }
 
@@ -152,7 +112,7 @@ export function collection({ lang, words, state, live, reduce, onChange }) {
   const items = catalogue.map((data) => {
     const node = document.createElement('button');
     node.className = 'piece';
-    if (data.badge === subject) node.id = 'home';
+    if (data === opening) node.id = 'home';
     node.dataset.key = data.key;
     const socket = document.createElement('span'),
       img = new Image();
@@ -179,12 +139,12 @@ export function collection({ lang, words, state, live, reduce, onChange }) {
     };
     return { ...data, node };
   });
-  const viewer = inspection({ lang, state, live, reduce, subject, items: () => shown });
+  const viewer = inspection({ lang, state, live, reduce, subject: opening.badge, items: () => shown });
   marks();
 
   function arrange(animate = false) {
     const previous = new Map(shown.map((a) => [a.key, a]));
-    const filtered = items.filter((a) => tool === 'all' || a.tool === tool);
+    const filtered = items.filter((a) => tool === 'all' || a.brand.id === tool);
     const whole = layoutOf(width, height, filtered, false).placed;
     const next = layoutOf(width, height, full ? whole : filtered, full);
     const positions = new Map(next.placed.map((s) => [s.key, s]));

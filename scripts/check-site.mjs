@@ -174,7 +174,7 @@ for (const [tag, viewport] of viewports) {
   check(`[${tag}] 首枚徽章可翻面，切换藏品后回到正面`, firstName && firstName !== await page.locator('#viewName').textContent());
   await page.keyboard.press('Escape');
   await page.locator('#inspect').waitFor({ state: 'hidden', timeout: NAV_TIMEOUT });
-  for (const [key, count] of [['0', CLAUDE_COUNT], ['1', CODEX_COUNT], ['all', total]]) {
+  for (const [key, count] of [['claude-code', CLAUDE_COUNT], ['codex', CODEX_COUNT], ['all', total]]) {
     await page.locator(`#vault [data-tool="${key}"]`).click();
     check(`[${tag}] 切换 ${key} 后显示 ${count} 枚徽章`, await images.count() === count);
   }

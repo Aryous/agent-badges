@@ -18,7 +18,7 @@ Docs and code are one thing: every contract below is enforced by a test. If you 
 | `node scripts/peek.mjs <url> <out.png> [badge-id] [angle\|hold:angle]` | One-off screenshot of a badge while designing |
 | `node scripts/bench-inspector.mjs [url] [badge-id...]` | What the inspector costs once a badge has settled: frames, renders and draw calls per second, main-thread and GPU-process time. Defaults to the 5199 dev server, `first-session` (renders stop once supersampling converges) and `bash-maniac` (breathing glow, keeps rendering) |
 
-`npm run dev` serves the wall on :5173 with data from `~/.agent-badges` (`npm run collect` fills it). Wall URL params: `?source=mock`, `?lang=en|zh`, `?brand=<tool>`, `#<badge-id>`, `?preview=unlocked&tier=N`.
+`npm run dev` serves the wall on :5173 with data from `~/.agent-badges` (`npm run collect` fills it). Wall URL params: `?source=mock`, `?lang=en|zh`, `?brand=<tool>`, `?theme=light|dark`, `#<badge-id>`, `?preview=unlocked&tier=N`.
 
 CI uses software rendering on Linux. Each wall suite in `scripts/wall/` runs once on its own runner. The default `npm run check:browser` runs all four suites. Keep the matrix and local coverage in sync — `tests/wall-ci.test.js`. Run `scripts/visual.mjs` locally on a real GPU for pixel comparisons.
 
@@ -52,7 +52,7 @@ CI uses software rendering on Linux. Each wall suite in `scripts/wall/` runs onc
 
 1. One tool list: `src/brands/index.js`. `COLLECTORS`, `DATA_SOURCES` and `BRAND_INFO` have exactly the same ids; every brand has `launchDate`; every collector exports `TURNS_FIELD` — `tests/contracts.test.js`
 2. No hand-written tool ids (`'claude-code'`, `'codex'`) in `src/`, `bin/`, `vite.config.js` outside tool-specific files (`brands/<id>/`, `collect/<id>.js`, `data/<id>-metrics.js`, `data/mock-<id>.js`, `brands/index.js`) and files marked `// showcase` — `tests/contracts.test.js`
-3. Homepage WebP selections and showcase lists (`{ brand, id }` in marked files and `scripts/`) name badges that exist. The Mint thumbnail set matches the badge registry — `tests/contracts.test.js`, `tests/docs.test.js`
+3. Homepage WebP selections and showcase lists (`{ brand, id }` in marked files and `scripts/`) name badges that exist. Mint selects the opening medal, six flight paths and gallery items by stable brand and badge IDs across registry reorderings. The Mint thumbnail set matches the badge registry — `tests/mint-catalogue.test.js`, `tests/contracts.test.js`, `tests/docs.test.js`
 4. Every badge has exactly one rule: `Object.keys(RULES)` equals the brand's badge ids, and `computeProgress` handles an empty ledger — `tests/contracts.test.js`
 5. Thresholds live only in the badge config (`criteria.target` / `tiers`). Rules read them; unlocking follows the config; the zh and en descriptions state the configured number — `tests/contracts.test.js`
 6. `criteria` is `{ target, unit?, dynamic? }` for one-time badges; tiered badges have no `criteria` — `tests/contracts.test.js`, `tests/validate.test.js`
@@ -78,7 +78,7 @@ CI uses software rendering on Linux. Each wall suite in `scripts/wall/` runs onc
 25. Only a successful local wall launch enables annual preview. Bind requests to loopback Host, exact Origin and an ephemeral session. Preview the selected year and tools from memory. Keep the local calendar and preview available without WebGL. Exclude the session from all files and demos. Download the same annual bytes as the CLI — `tests/yearbook-preview.test.js`, `tests/demo-guard.test.js`, `tests/plugin.test.js`, `scripts/check-wall-year.mjs`.
 26. Cover high activity, single tools, sparse history, duplicate logs, damaged ledgers and empty users with isolated fixtures. Exercise every artwork in an offline browser, including the four-day tide fallback — `tests/yearbook-personas.test.js`, `scripts/check-year.mjs`.
 27. Both release triggers require the matching version tag. Test and publish the same SHA-512-verified npm archive. Verify Pages before uploading. Only the trusted publishing job may request an npm OIDC token — `tests/release.test.js`.
-28. Load wall styles and resolve the theme before the first paint. Ordinary tool clicks and history navigation reuse the document and inspector. Keep real links for opening another tab. Pause inactive collections and preserve their thumbnails and filters. Reuse a short local mask URL per badge. Theme changes switch text and background together, keep only the center showcase glint and respect reduced motion — `tests/wall-boot.test.js`, `scripts/shoot.mjs`.
+28. Load wall styles and resolve the theme before the first paint. Ordinary tool clicks and history navigation reuse the document and inspector. Keep real links for opening another tab. Language links follow the current badge anchor. Tool links omit it. Cancel obsolete month trays before rendering the next medal and cache only complete trays. Pause inactive collections and preserve their thumbnails and filters. Reuse a short local mask URL per badge. Theme changes switch text and background together, keep only the center showcase glint and respect reduced motion — `tests/wall-boot.test.js`, `tests/wall-navigation.test.js`, `tests/medal-cancellation.test.js`, `scripts/shoot.mjs`.
 
 ## Workflows
 

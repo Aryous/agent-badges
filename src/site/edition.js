@@ -47,7 +47,7 @@ function sparkTrail(c, {items, offset}, nodes, u, h) {
     const to = nodes[(i * 17) % nodes.length];
     const t = phase(u, .014 + piece.r * .045, .159 + (i % 9) * .008);
     if (!t || t === 1) continue;
-    const color = piece.tool === '0' ? '#ffcc72' : '#5df3ff';
+    const color = piece.trail;
     const path = fraction => {
       const wave = Math.sin(Math.PI * fraction);
       return [mix(piece.x, to.x, fraction) + Math.sin(i * 7) * wave * h * .12,

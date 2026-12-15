@@ -195,7 +195,7 @@ export function slideDestination(open, fraction, velocity, travel) {
  * @param {Record<string, string>} opts.palette  品牌色板：取阶段金属（锡、铜、银、金）
  * @param {boolean} [opts.reducedMotion]
  * @param {{ request: (key: string, medals: { month: number, tier: number, data: object }[]) => Promise<(string|null)[] | null>, hurry: () => void }} [opts.art]
- *   3D 图片：request 按缓存键要一组图片地址，和 medals（按月份从小到大）一一对应，画不出来给 null；hurry 是抽屉打开时催一下
+ *   3D 图片：request 按缓存键要一组图片地址，和 medals（按月份从小到大）一一对应，空列表只取消旧任务，画不出来给 null；hurry 是抽屉打开时催一下
  * @param {(o: { slot: HTMLElement, medal: { month: number, tier: number, data: object }, viaKeyboard: boolean, art: boolean }) => void} [opts.onOpen]
  *   点开一枚月章（单枚查看）。art 表示当时托盘显示的是不是 3D 图片。不给时月章只是图片，不能点开
  */
@@ -303,12 +303,12 @@ export function createProofSet({ heatmap, palette, reducedMotion = false, art = 
   /** 要 3D 图片：全部画好、解码好以后一次换上；中途换了年份或工具就作废。画不出来就一直用 SVG。 */
   async function requestArt(enabled) {
     const token = ++artToken; // 先作废旧的请求，哪怕这次不要图片
-    if (!art || !medals.length) return;
+    if (!art) return;
     const list = medals;
     let imgs;
     try {
       const urls = await art.request(artKey(year, enabled), list);
-      if (token !== artToken) return;
+      if (!list.length || token !== artToken) return;
       // 缺一张就整盘不换：12 枚要么一起是 3D，要么一起是 SVG
       if (!urls || urls.length !== list.length || urls.some((src) => !src)) return;
       imgs = urls.map((src) => {

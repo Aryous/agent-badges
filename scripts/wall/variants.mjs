@@ -73,7 +73,23 @@ async function english(browser) {
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await openWall(page, '英文', { address: url.replace('lang=zh', 'lang=en'), layoutOnly: true });
+  // 直链会先进入详情，等整墙就绪反而会与缩略图暂停互相等待。
+  const entry = new URL(url);
+  entry.searchParams.set('brand', 'claude-code');
+  entry.searchParams.set('theme', 'light');
+  entry.hash = 'first-session';
+  await page.goto(entry.href, { timeout: NAV_TIMEOUT });
+  await page.locator('body.is-inspecting #overlay').waitFor({ timeout: NAV_TIMEOUT });
+  await page.keyboard.press('Escape');
+  await page.locator('#overlay').waitFor({ state: 'hidden' });
+  await page.locator('[data-lang-switch] a[lang="en"]').click({ timeout: NAV_TIMEOUT });
+  await waitUntil(page, '切换语言后进入英文展区', () =>
+    new URL(location.href).searchParams.get('lang') === 'en' && window.__badgeApp?.brand === 'claude-code');
+  check('从直链关闭详情再切换语言，保留工具和主题且不会重开旧徽章', await page.evaluate(() => {
+    const { searchParams, hash } = new URL(location.href);
+    return !hash && document.querySelector('#overlay').hidden && searchParams.get('source') === 'mock'
+      && searchParams.get('theme') === 'light' && searchParams.get('brand') === 'claude-code';
+  }));
   const en = await page.evaluate(() => {
     const box = document.querySelector('.proof');
     return {
@@ -141,6 +157,9 @@ async function codex(browser) {
   check('Codex 未解锁的隐藏徽章显示 ???', masked === '???', masked);
   await page.evaluate(() => window.__badgeApp.open('compactor', { award: false }));
   await page.locator('#overlay').waitFor({ state: 'visible' });
+  check('语言链接跟随当前徽章，切换工具不携带原徽章', await page.evaluate(() =>
+    [...document.querySelectorAll('[data-lang-switch] a')].every(a => a.hash === '#compactor') &&
+    [...document.querySelectorAll('[data-brands] a')].every(a => !a.hash)));
   const desc = await page.locator('[data-desc]').textContent();
   check('隐藏成就文案使用当前品牌名', desc.includes('Codex') && !desc.includes('Claude'), desc);
   // 详情仍在关闭动画中时快速前进、后退，最后的地址必须胜出。

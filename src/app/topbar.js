@@ -58,7 +58,7 @@ export function mountTopbar(ctx) {
     const a = document.createElement('a');
     const q = new URLSearchParams(location.search);
     q.set('lang', code);
-    a.href = `?${q}${location.hash}`;
+    a.href = `?${q}`;
     a.textContent = label;
     a.lang = hreflang;
     if (code === lang) a.setAttribute('aria-current', 'true');
@@ -76,7 +76,6 @@ export function mountTopbar(ctx) {
     for (const a of sw.children) {
       const url = new URL(a.href);
       url.searchParams.set('brand', brand.id);
-      url.hash = location.hash;
       a.href = url.href;
     }
     showSource(brand);

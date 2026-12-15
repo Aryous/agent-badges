@@ -75,9 +75,9 @@ async function capture() {
 
   // 官网收藏墙一次挂载全部预制的 WebP。按注册表逐枚查找，保留原图尺寸和透明边缘。
   const site = await open('/landing.html?lang=zh', () => window.mintReady);
-  for (const [i, { brand, badges }] of BRANDS.entries()) {
+  for (const { brand, badges } of BRANDS) {
     for (const { id } of badges) {
-      const plate = site.locator(`#grid .piece[data-key="${i}/${id}"] img`);
+      const plate = site.locator(`#grid .piece[data-key="${brand.id}/${id}"] img`);
       const png = await plate.evaluate(async (img) => {
         await img.decode();
         const canvas = document.createElement('canvas');
