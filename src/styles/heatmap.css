@@ -1,4 +1,4 @@
-/* 年度热力图：画面的纸色延伸进日历，数据点保留月章的珐琅与金边。 */
+/* 年度热力图：点阵与月章共用珐琅色阶与金边。 */
 
 .heat {
   /* 与深色主页图、月章共用 PLATE。 */
@@ -38,7 +38,7 @@
   --bead-light: rgba(255, 255, 255, 0.8);
 }
 
-/* 热力图也是抽屉滑盖。日常只留上下两条细线，抬起时由 .proof 加上不透光的底。 */
+/* 单独展示时只留上下细线。装入年度收藏匣时，由 proof-set.css 绘制珐琅盖。 */
 .heat-plate {
   display: flex;
   flex-direction: column;
@@ -615,6 +615,16 @@
   .heat-brand { gap: 6px; }
   .heat-traces:not([hidden]) { font-size: 13px; padding: 0; gap: 3px; }
   .heat-head:has(.heat-traces:not([hidden])) .heat-title { font-size: 14px; letter-spacing: 0; }
+}
+
+/* 小屏的标题、留痕入口和年份同排，给盒盖的金属包边留出空间。 */
+@media (max-width: 370px) {
+  .heat-head { column-gap: 4px; }
+  .heat-years { gap: 0; }
+  .heat-year { width: 2.65em; font-size: 15px; }
+  .heat-summary { column-gap: 0.55em; }
+  .heat-key { gap: 6px; }
+  .heat-legend-both, .heat-legend-unlock { gap: 5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

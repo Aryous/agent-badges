@@ -47,13 +47,6 @@
     animation: none;
   }
 
-  /* 铸币套装：不抬起、不滑动、不落定，直接切换（盒子的高度本来就不变） */
-  .proof-sheet,
-  .proof-sheet > .heat-plate,
-  .proof-pull {
-    transition: none;
-  }
-
   .proof.is-revealing .proof-medal,
   .proof.is-revealing .proof-art {
     animation: none;

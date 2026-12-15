@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLATE_MIN, artKey, caseLayout, isSealed, medalHitSvg, mintedMonths, monthStats, monthSums, monthTier, plaqueStatus } from '../src/viewer/proof-set.js';
+import { PLATE_MIN, artKey, caseLayout, isSealed, medalHitSvg, mintedMonths, monthStats, monthSums, monthTier, plaqueStatus, slideDestination } from '../src/viewer/proof-set.js';
 import { beadAt } from '../src/viewer/month-medal.js';
 import { t } from '../src/viewer/i18n.js';
 
@@ -14,6 +14,22 @@ const cx = {
   '2026-01-03': [50, 1],
   '2026-02-10': [400, 3],
 };
+
+describe('收藏匣滑盖松手', () => {
+  it('慢拉超过半程后开合，停在中线附近回到原来一侧', () => {
+    expect(slideDestination(false, 0.6, 0, 358)).toBe(true);
+    expect(slideDestination(true, 0.4, 0, 358)).toBe(false);
+    for (const open of [false, true]) expect(slideDestination(open, 0.5, 0, 358)).toBe(open);
+  });
+
+  it('短拉停住就回弹，甩动则顺势打开或收起，极小移动不会误触', () => {
+    expect(slideDestination(false, 0.2, 0, 358)).toBe(false);
+    expect(slideDestination(false, 0.2, 1, 358)).toBe(true);
+    expect(slideDestination(true, 0.8, -1, 358)).toBe(false);
+    expect(slideDestination(false, 0.04, 5, 358)).toBe(false);
+    expect(slideDestination(true, 0.97, -5, 358)).toBe(true);
+  });
+});
 
 describe('每个月的用量', () => {
   it('按月相加，只算这一年', () => {

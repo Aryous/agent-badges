@@ -241,6 +241,29 @@ async function proofCycle(page) {
   return { closed, mid, open, back };
 }
 
+/** 用真实指针拖拉环，停住再松手，避免把短距离拖动误测成快速甩动。 */
+async function dragProof(page, label, distance, open) {
+  const pull = await page.locator('.proof-pull').boundingBox();
+  const x = pull.x + pull.width / 2;
+  const y = pull.y + pull.height / 2;
+  const top = async () => (await page.locator('.proof-sheet').boundingBox()).y;
+  const start = await top();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + distance, { steps: 6 });
+  await page.waitForTimeout(250); // 模拟手停在半途；动画结束另按实际状态等
+  const travel = (await top()) - start;
+  await page.mouse.up();
+  await page.mouse.move(5, 5); // 移出拉环，消除悬停预抬
+  await waitProof(page, open);
+  const state = await proofState(page);
+  const end = (await top()) - start;
+  const target = open ? 6 - state.plateH : distance > 0 ? state.plateH - 6 : 0;
+  check(label,
+    Math.abs(travel - distance) < 12 && Math.abs(end - target) < 1 && state.expanded === String(open) && state.plateInert === open && state.caseInert !== open,
+    `指针 ${distance}px · 滑盖 ${travel.toFixed(1)}px · 松手后 ${end.toFixed(1)}px`);
+}
+
 // ---------- 桌面 ----------
 {
   const { page, errors } = await session({ width: 1440, height: 900 }, 'desktop');
@@ -766,6 +789,14 @@ async function proofCycle(page) {
   await waitUntil(page, '重新拉开后滑盖和托盘里的动画走完', () => ['.proof-sheet', '.proof-tray'].every((s) => document.querySelector(s).getAnimations({ subtree: true }).length === 0));
   await page.locator('.proof-pull').click();
   await waitUntil(page, '礼盒再次收起', () => !document.querySelector('.proof').classList.contains('is-shown'));
+
+  await page.mouse.move(5, 5);
+  await page.locator('.proof').evaluate((box) => box.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await waitProof(page, false);
+  const reach = Math.round(proofClosed.boxH * 0.7);
+  await dragProof(page, '拉环短拉时滑盖跟手，停住松手后回弹', -60, false);
+  await dragProof(page, '上拉过半时滑盖跟手，松手后托盘可操作', -reach, true);
+  await dragProof(page, '下拉过半时滑盖跟手，松手后热力图恢复可用', reach, false);
 
   await marker.click();
   await page.waitForTimeout(700);

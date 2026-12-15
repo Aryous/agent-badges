@@ -1,5 +1,5 @@
 // 年度铸币套装：藏在热力图珐琅板下面的一只礼盒。左边黄铜铭牌，右边丝绒托盘，每个月一枚「月章」。
-// 板子下沿正中一个皮质拉环：往上拖或点一下，板子先抬起，再滑进礼盒上沿；关上时原路返回。
+// 皮拉带连着整张珐琅盖：点按自动滑开，拖动则跟手，松开后顺着余速归位。
 // 取色、当前年份、开着的工具、悬停浮层都用热力图的，不另做一份。
 import { PLATE, enamelColor, escape, SUNK } from './heatmap.js';
 import { today } from '../data/calendar.js';
@@ -181,6 +181,12 @@ export function medalHitSvg(medal, fill) {
 
 let uid = 0;
 
+// 按最近的速度预估松手后还能滑多远。保留一段回差，轻触和短距离试拉不会误开。
+export function slideDestination(open, fraction, velocity, travel) {
+  const momentum = Math.max(-0.42, Math.min(0.42, velocity * 150 / travel));
+  return fraction + momentum >= (open ? 0.45 : 0.55);
+}
+
 /**
  * 把热力图的板子包进一个抽屉：板子在上（照常排版，决定盒子的高度），礼盒在下面。
  * 悬停浮层仍在 section.heat 里、抽屉外面，板子滑走时不会被裁掉。
@@ -211,13 +217,14 @@ export function createProofSet({ heatmap, palette, reducedMotion = false, art = 
       </div>
       <div class="proof-tray" data-tray></div>
     </div>
-    <div class="proof-sheet" data-sheet></div>`;
+    <div class="proof-guide"><div class="proof-sheet" data-sheet></div></div>`;
   const sheet = box.querySelector('[data-sheet]');
   const caseEl = box.querySelector('.proof-case');
   const tray = box.querySelector('[data-tray]');
   const pull = document.createElement('button');
   pull.type = 'button';
   pull.className = 'proof-pull';
+  pull.innerHTML = '<span class="proof-leather" aria-hidden="true"></span>';
   pull.setAttribute('aria-controls', id);
   pull.setAttribute('aria-expanded', 'false');
   // 搬动元素会把横向滚动清零（今年的点阵原本滚在最右边），搬完再放回去
@@ -236,9 +243,9 @@ export function createProofSet({ heatmap, palette, reducedMotion = false, art = 
 
   let open = false;
   let busy = false;
+  let drag = null;
+  let dragged = false;
   let year = heatmap.year;
-  const timers = [];
-  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
   const still = () => reducedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   let spoken = ''; // 读屏名字里的状态：铭牌上写英文，这里按界面语言写
@@ -368,87 +375,116 @@ export function createProofSet({ heatmap, palette, reducedMotion = false, art = 
   // 板子和盒子同宽：窗口宽度一变，板子的尺寸跟着变，这一个 ResizeObserver 就够了
   new ResizeObserver(fit).observe(plate);
 
-  // ---------- 滑盖：打开是 抬起 → 滑上去 → 铸币落定；关上倒过来，先滑回来再放下 ----------
-  function settle() {
-    box.classList.remove('is-revealing');
-    void tray.offsetWidth; // 重新触发落定动画
-    box.classList.add('is-revealing');
+  // 拉带首次完整进入视野时露出一线内衬。只演示一次，用户接手就让开。
+  let peek;
+  function stopPeek() {
+    peek?.disconnect();
+    box.classList.remove('is-peeking');
+  }
+  if (!still() && typeof IntersectionObserver !== 'undefined') {
+    peek = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < 0.95) return;
+      peek.disconnect();
+      if (open || busy || drag || still()) return;
+      box.classList.add('is-peeking');
+      setTimeout(stopPeek, 850);
+    }, { threshold: 0.95 });
+    peek.observe(pull);
+  }
+
+  // 先铺好内衬和月章，再移动滑盖。试拉时托盘仍然不可点、不可聚焦。
+  function reveal() {
+    heatmap.hideTip();
+    if (box.classList.contains('is-shown')) return;
+    box.classList.add('is-shown');
+    art?.hurry();
+    scrollToMonth();
+  }
+
+  function settle(next, byHand = false) {
+    busy = true;
+    stopPeek();
+    reveal();
+    open = next;
+    pull.setAttribute('aria-expanded', String(open));
+    labels();
+    plate.inert = open;
+    caseEl.inert = !open;
+    // 拖动时已经看见月章，松手不再让它们消失后重新入场。
+    if (open && !byHand && !still()) box.classList.add('is-revealing');
+    if (byHand) {
+      void sheet.offsetWidth; // 将最后一帧手势作为滑动起点，快速甩动时也保持连续
+      sheet.style.removeProperty('transform');
+      box.classList.remove('is-dragging');
+      box.classList.add('is-snapping');
+    }
+    box.classList.toggle('is-open', open);
+    function done() {
+      busy = false;
+      box.classList.remove('is-snapping');
+      if (open) return;
+      box.classList.remove('is-shown', 'is-revealing');
+      tray.classList.remove('is-fading');
+      for (const slot of tray.querySelectorAll('.proof-slot.is-settled')) slot.classList.remove('is-settled');
+    }
+    // 已到终点或系统关闭动画时没有过渡，直接交还交互。
+    const slide = sheet.getAnimations().find((a) => a.transitionProperty === 'transform');
+    if (slide) slide.finished.then(done, done);
+    else done();
   }
 
   function toggle() {
-    if (busy) return;
-    open = !open;
-    pull.setAttribute('aria-expanded', String(open));
-    labels();
-    heatmap.hideTip();
-    timers.splice(0).forEach(clearTimeout);
-    // 打开时板子上的控件被盖住：不能再用 Tab 走进去；礼盒关着时读屏也读不到里面
-    plate.inert = open;
-    if (open) {
-      art?.hurry();
-      caseEl.inert = false;
-      scrollToMonth();
-      box.classList.add('is-shown');
-      if (still()) {
-        box.classList.add('is-lifted', 'is-open');
-        return;
-      }
-      busy = true;
-      box.classList.add('is-lifted');
-      later(() => {
-        box.classList.add('is-open');
-        later(settle, 200);
-      }, 230);
-      later(() => (busy = false), 1000);
-    } else {
-      caseEl.inert = true;
-      // 下次打开时 3D 图片也跟着落定
-      const done = () => {
-        box.classList.remove('is-shown', 'is-revealing');
-        tray.classList.remove('is-fading');
-        for (const slot of tray.querySelectorAll('.proof-slot.is-settled')) slot.classList.remove('is-settled');
-      };
-      if (still()) {
-        box.classList.remove('is-open', 'is-lifted');
-        done();
-        return;
-      }
-      busy = true;
-      box.classList.remove('is-open');
-      later(() => box.classList.remove('is-lifted'), 760);
-      later(() => {
-        done();
-        busy = false;
-      }, 1000);
-    }
+    if (!busy && !drag) settle(!open);
   }
 
-  // 拖动：往上（关着时）或往下（开着时）超过 24px 就切换；按下后移动超过 6px 算拖动，之后的 click 不再算点击
-  let y0 = null;
-  let dragged = false;
   pull.addEventListener('pointerdown', (e) => {
-    y0 = e.clientY;
+    if (!e.isPrimary || e.button !== 0 || busy || drag) return;
+    const start = box.getBoundingClientRect().top - sheet.getBoundingClientRect().top;
+    stopPeek();
     dragged = false;
-    pull.setPointerCapture?.(e.pointerId);
+    drag = { id: e.pointerId, y: e.clientY, start, time: e.timeStamp, last: e.clientY, speed: 0, distance: start };
+    pull.setPointerCapture(e.pointerId);
   });
   pull.addEventListener('pointermove', (e) => {
-    if (y0 === null) return;
-    const dy = e.clientY - y0;
-    if (Math.abs(dy) > 6) dragged = true;
-    if ((!open && dy < -24) || (open && dy > 24)) {
-      y0 = null;
-      toggle();
+    if (e.pointerId !== drag?.id) return;
+    const dy = drag.y - e.clientY;
+    if (!dragged) {
+      if (Math.abs(dy) < 4) return;
+      dragged = true;
+      reveal();
+      plate.inert = true;
+      caseEl.inert = true;
+      box.classList.add('is-dragging');
     }
+    const dt = e.timeStamp - drag.time;
+    if (dt > 0) {
+      // 速度用短时间窗平滑，停顿再松手时不带入之前的惯性。
+      const blend = Math.min(1, dt / 45);
+      drag.speed = (1 - blend) * drag.speed + blend * (drag.last - e.clientY) / dt;
+      drag.last = e.clientY;
+      drag.time = e.timeStamp;
+    }
+    const travel = sheet.offsetHeight - 6;
+    drag.distance = Math.min(travel, Math.max(0, drag.start + dy));
+    sheet.style.transform = `translateY(${-drag.distance}px)`;
   });
-  const release = () => (y0 = null);
+  function release(e) {
+    if (e.pointerId !== drag?.id) return;
+    const end = drag;
+    drag = null;
+    if (!dragged) return;
+    const travel = sheet.offsetHeight - 6;
+    const speed = end.speed * Math.max(0, 1 - (e.timeStamp - end.time) / 100);
+    // 系统取消手势、触控中断时回到起点。
+    const next = e.type === 'pointerup' ? slideDestination(open, end.distance / travel, speed, travel) : open;
+    settle(next, true);
+  }
   pull.addEventListener('pointerup', release);
   pull.addEventListener('pointercancel', release);
-  // 点一下、Enter、Space 都走 click（键盘的 click 没有 detail，不受拖动影响）
+  pull.addEventListener('lostpointercapture', release);
   pull.addEventListener('click', (e) => {
-    if (dragged && e.detail !== 0) {
-      dragged = false;
-      return;
-    }
+    // 只吞掉本次拖动生成的点击，Enter 和空格照常开合。
+    if (dragged && e.detail !== 0) return;
     toggle();
   });
 

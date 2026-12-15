@@ -1,29 +1,72 @@
 /* 年度铸币套装：热力图下的礼盒，深色丝绒或浅色麂皮托盘。 */
 
-/* 抽屉：任何宽度下都和板子一样高，开关的过程中也不变；只裁上沿，滑上去的板子消失在礼盒上沿里，左右和下方的阴影保留。
-   礼盒的各个尺寸（--case-*）由 proof-set.js 从 CASE 写进来 */
+/* 木框和导轨固定，珐琅盖决定礼盒高度。外沿向上下延伸，不挤占月章的净空。 */
 .proof {
-  --slide: 0.75s cubic-bezier(0.45, 0.05, 0.25, 1);
+  --rail: 12px;
   --velvet: radial-gradient(120% 90% at 40% 0%, #1b304b, #0c172a 90%);
-  --wood: #433628;
+  --wood: #583728;
+  --wood-light: #906047;
+  --wood-edge: #392019;
   --hollow: #0a1221;
   --hollow-shade: rgba(0, 4, 15, 0.6);
-  --pull: #182842;
+  --pull: #223856;
+  --pull-edge: #0d1d31;
   --pull-trim: #c6a571;
-  --brass: linear-gradient(120deg, #bea069, #f2d9a4 42%, #dfbe83 65%, #b79760);
+  --lid: #112449;
+  --lid-sheen: #4366a148;
+  --lathe: #c3d9ff09;
+  --brass: linear-gradient(114deg, #8a6030, #e5bf7f 12%, #fff1c4 19%, #b18a50 35%, #f4d69a 58%, #bb8f55 74%, #ffe9b7 92%, #a77a3f);
+  /* 拉长的纤维构成木纹，细颗粒沿用展台的纸纹。 */
+  --timber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='350' height='114'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .36' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .06 0 0 0 0 0 .82 0 0 0 -.24'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
   position: relative;
+  isolation: isolate;
   height: var(--plate-h, auto);
-  clip-path: inset(0 -100px -100px -100px);
 }
 
 :root[data-theme='light'] .proof {
   --velvet: radial-gradient(120% 90% at 40% 0%, #f7efe0, #eaddc9 90%);
-  --wood: #ba9466;
+  --wood: #d5ab76;
+  --wood-light: #f1d3a4;
+  --wood-edge: #97623b;
   --hollow: #daccb6;
   --hollow-shade: rgba(95, 61, 25, 0.25);
-  --pull: #9c5a35;
-  --pull-trim: #ebc89a;
-  --brass: linear-gradient(120deg, #c39e5d, #fce9b6 42%, #edcc90 65%, #cba366);
+  --pull: #ab6034;
+  --pull-edge: #673013;
+  --pull-trim: #f6d8af;
+  --lid: #f8f3e6;
+  --lid-sheen: #fffdf7;
+  --lathe: #a4792c0c;
+}
+
+/* 固定外框：顶面抛光，厚度和接触阴影只出现在下沿。 */
+.proof::before {
+  content: '';
+  position: absolute;
+  inset: -11px 0 -16px;
+  border-radius: 19px;
+  background:
+    var(--timber), var(--grain),
+    linear-gradient(96deg, var(--wood) 2%, var(--wood-light) 27%, var(--wood) 68%, var(--wood-light) 96%, var(--wood));
+  box-shadow:
+    inset 0 0 0 1px #49280770,
+    inset 0 2px 1px #fff3cf99,
+    inset 0 -2px 2px #2b130b50,
+    0 1px var(--wood-edge),
+    0 2px #ffffff30,
+    0 5px var(--wood-edge),
+    0 7px 5px var(--shadow),
+    0 16px 26px -8px var(--shadow);
+}
+
+/* 滑槽露出一线背衬。闭合时也留住盒子的纵深，月章始终藏在不透光的盖子下。 */
+.proof::after {
+  content: '';
+  position: absolute;
+  inset: -3px calc(var(--rail) - 3px) -7px;
+  border-radius: 12px;
+  background: var(--grain), var(--velvet);
+  box-shadow: inset 0 2px 6px #140903a8, inset 0 0 0 1px #331b0eaa, 0 1px 1px #fff1cb99;
+  pointer-events: none;
 }
 
 /* ---------- 礼盒 ---------- */
@@ -38,14 +81,6 @@
   padding: var(--case-pad);
   box-sizing: border-box;
   border-radius: 12px;
-  background:
-    var(--grain),
-    linear-gradient(95deg, transparent, rgba(255, 227, 192, 0.13), transparent 70%),
-    var(--wood);
-  box-shadow:
-    inset 0 0 0 1px var(--hollow-shade),
-    inset 0 2px 0 rgba(255, 255, 255, 0.25),
-    0 6px 16px var(--bead-shade);
   overflow: hidden;
   visibility: hidden;
 }
@@ -232,60 +267,163 @@
   }
 }
 
-/* ---------- 滑盖：板子先抬起（0.22 秒），再滑进礼盒上沿（0.75 秒，慢—快—慢），最后只露一道边和拉环 ---------- */
+/* 导轨只裁顶部；拉带跟着盖子走，底部留足它的活动空间。 */
+.proof-guide {
+  position: relative;
+  z-index: 3;
+  margin-inline: var(--rail);
+  clip-path: inset(0 -3px -60px round 10px 10px 0 0);
+  pointer-events: none;
+}
 
 .proof-sheet {
   position: relative;
-  z-index: 3;
-  transition: transform var(--slide);
+  pointer-events: auto;
+  transition: transform .42s cubic-bezier(.23, .74, .27, 1);
 }
 
+/* 珐琅上的同心刻线、内外两道金属线和抛光下缘随滑盖一起移动。 */
 .proof-sheet > .heat-plate {
-  transition:
-    transform 0.22s ease,
-    box-shadow 0.22s ease;
+  position: relative;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 28px 28px 29px;
+  background:
+    var(--grain) padding-box,
+    repeating-radial-gradient(circle at 48% -36%, transparent 0 3px, var(--lathe) 3.5px 4px) padding-box,
+    linear-gradient(120deg, transparent, var(--lid-sheen) 34%, transparent 78%) padding-box,
+    linear-gradient(var(--lid), var(--lid)) padding-box,
+    var(--brass) border-box;
+  box-shadow:
+    inset 0 0 0 1px #36180644, inset 0 1px 3px #15100b26,
+    0 1px #735023, 0 2px 0 #e6c689, 0 3px 1px #352210aa,
+    0 5px 5px var(--shadow);
 }
 
-/* 礼盒显现的同一帧盖住托盘，合拢后再与页面融在一起。 */
-.proof.is-shown .heat-plate {
-  background: var(--grain), var(--surface);
+.proof-sheet > .heat-plate::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--plate-frame);
+  border-radius: 5px;
+  pointer-events: none;
 }
 
-.proof.is-lifted .proof-sheet > .heat-plate {
-  transform: scale(1.012) translateY(-3px);
-  box-shadow: 0 16px 24px var(--bead-shade);
+/* 盖下的光随首次轻启扫过缝隙，只闪一次。 */
+.proof-sheet::after {
+  content: '';
+  position: absolute;
+  inset: auto 10% -2px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 25%, #fffadc 50%, transparent 75%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .proof.is-peeking .proof-sheet {
+    transform: translateY(-13px);
+    transition-duration: .58s;
+  }
+
+  .proof.is-peeking .proof-sheet::after {
+    animation: proof-glint .82s ease-in-out;
+  }
+
+  @keyframes proof-glint {
+    from { transform: translateX(-38%); opacity: 0; }
+    55% { opacity: 1; }
+    to { transform: translateX(38%); opacity: 0; }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .proof:not(.is-shown) .proof-sheet:has(.proof-pull:hover) {
+    transform: translateY(-6px);
+  }
+
+  .proof-pull:hover .proof-leather {
+    transform: perspective(130px) rotateX(18deg);
+    box-shadow: 0 6px 7px var(--shadow);
+  }
+}
+
+.proof.is-shown .proof-sheet {
+  transition: transform .75s cubic-bezier(.42, .04, .23, 1);
 }
 
 .proof.is-open .proof-sheet {
   transform: translateY(calc(-100% + 6px));
 }
 
-/* 皮质拉环：金色明线、一颗铜铆钉；悬停时轻轻翘起 */
+.proof.is-snapping .proof-sheet {
+  transition: transform .38s cubic-bezier(.18, .76, .25, 1);
+}
+
+.proof.is-dragging .proof-sheet {
+  transition: none;
+}
+
+.proof.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* 拉带的上段压在黄铜扣下，下段搭在木框外。按钮与铆钉分层，翻起时不缩小触控区。 */
 .proof-pull {
   position: absolute;
   z-index: 4;
   left: 50%;
   bottom: -32px;
-  width: 40px;
-  height: 40px;
-  margin-left: -20px;
+  width: 62px;
+  height: 50px;
+  margin-left: -31px;
   padding: 0;
   border: 0;
-  border-radius: 0 0 12px 12px;
-  background:
-    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.08), transparent 60%),
-    var(--grain),
-    var(--pull);
-  box-shadow:
-    inset 0 0 0 1px var(--hollow-shade),
-    0 4px 5px var(--bead-shade);
+  border-radius: 6px 6px 14px 14px;
+  background: none;
   cursor: grab;
   touch-action: none;
-  transform-origin: 50% 0;
-  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .proof-pull::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 2px 0 auto;
+  height: 10px;
+  border-radius: 3px;
+  background:
+    radial-gradient(circle at 6px 5px, #fff2cd .6px, #966522 1.4px, #553914 1.9px, transparent 2.3px),
+    radial-gradient(circle at calc(100% - 6px) 5px, #fff2cd .6px, #966522 1.4px, #553914 1.9px, transparent 2.3px),
+    var(--brass);
+  box-shadow: inset 0 1px 0 #fff7dba3, inset 0 -1px 0 #6340169e, 0 1px 2px #281007a3;
+}
+
+/* 向上预抬时仍能命中原先的下缘，避免反复触发悬停。 */
+.proof-pull:hover::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 -8px;
+}
+
+.proof-leather {
+  position: absolute;
+  inset: 7px 9px 0;
+  border-radius: 0 0 14px 14px;
+  background:
+    var(--grain),
+    linear-gradient(#0006, transparent 32%),
+    linear-gradient(104deg, #fff1d01f, transparent 75%, #28120930),
+    var(--pull);
+  border: 1px solid var(--pull-edge);
+  box-shadow: inset 0 -2px 1px #42190044, inset 1px 0 2px #fff7de33, 0 2px var(--pull-edge), 0 5px 5px var(--shadow);
+  transform-origin: top;
+  transition: transform .3s, box-shadow .3s;
+}
+
+.proof-leather::before {
   content: '';
   position: absolute;
   inset: 4px;
@@ -294,30 +432,28 @@
   border-radius: 0 0 9px 9px;
 }
 
-.proof-pull::after {
+.proof-leather::after {
   content: '';
   position: absolute;
-  left: 50%;
-  bottom: 11px;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
+  inset: 16px 0 auto;
+  margin: auto;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f3dca2, #9c7d45);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+  background: radial-gradient(circle at 34% 23%, #fff7d7, #e7bd72 47%, #9b672d 78%, #664216);
+  box-shadow: 0 0 0 1px #512a1199, 0 2px 2px #160a0366;
 }
 
-.proof-pull:hover {
-  transform: rotateX(-18deg) translateY(1px);
-}
-
-.proof-pull:active {
-  cursor: grabbing;
-}
+.proof-pull:active { cursor: grabbing; }
 
 .proof-pull:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .proof { --rail: 8px; }
+  .proof-sheet > .heat-plate { padding: 20px 13px 24px; }
 }
 
 /* ---------- 窄版（礼盒窄于 700px）：铭牌栏收成约 54px 的竖条，铭牌竖排写年份和 PROOF SET；状态那一行不显示（写进了礼盒的读屏名字） ---------- */
@@ -358,7 +494,7 @@
  * .proof-slot.is-lifting  点开前原位抬起。medals.js 加，open() 的 finally 里一定摘
  * .proof-slot.is-out      飞出去后留空凹槽。item.away(true) 加（只在飞出时），inspect.js 的 release 里 away(false) 摘
  * .overlay.is-tile        遮罩不整体淡入、只淡背景，月章从原位起飞时一直看得见。inspect.js 加和摘（样式在 inspector.css）
- * 落定动画本身挂在 .proof.is-revealing 上，由 settle() 加、done() 摘
+ * 落定动画本身挂在 .proof.is-revealing 上，点击打开时加、合拢后摘
  */
 
 /* SVG 和 3D 图片叠在同一格 */
@@ -465,7 +601,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .proof-tray.has-art .proof-art,
-  .proof-tray.has-art .proof-medal {
+  .proof-tray.has-art .proof-medal,
+  .proof-sheet,
+  .proof.is-shown .proof-sheet,
+  .proof-leather {
     transition: none;
   }
 
