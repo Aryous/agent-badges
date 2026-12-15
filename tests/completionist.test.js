@@ -129,6 +129,18 @@ describe('配置', () => {
       }
     });
 
+    it(`${brand.id}：静态与动画的亮片和底片均不在浅色盘面烘焙投影`, () => {
+      const unlocked = Math.floor(n / 2);
+      const { config: still } = completionistConfig(kit, { unlocked, total: n });
+      const { config: moving, parts } = completionistConfig(kit, { unlocked, total: n, anim: true });
+      // 两版的拼片从相同位置开始，静态每格一片，动画每格有亮片和底片两层。
+      const start = parts.lit[0];
+      const tiles = still.relief.slice(start, start + T);
+      expect(tiles.map(t => t.center)).toEqual(kit.tiles().map(t => t.center));
+      expect(tiles.every(t => t.castShadow === false)).toBe(true);
+      expect([...parts.lit, ...parts.ghost].every(i => moving.relief[i].castShadow === false)).toBe(true);
+    });
+
     it(`${brand.id}：静态版亮片数 = round(T × k / n)，其余是残影`, () => {
       for (const k of samples) {
         const { config, parts } = completionistConfig(kit, { unlocked: k, total: n });

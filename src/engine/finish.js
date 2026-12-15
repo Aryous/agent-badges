@@ -31,6 +31,8 @@ const light = /* glsl */ `
   float lit = dot(R.xy, vec2(.82, .57)) + dot(p, vec2(.49,.22));
   float soft = stripLight(lit+.48,.24) + .75*stripLight(lit-.43,.17);
   float edge = 1.-smoothstep(.69,.997,abs(vDie.z));
+  // 用光滑面的法线控制细纹。正视时露出底色，转到斜面再显出纹理。
+  float tilt = smoothstep(.015,.36,1.-abs(nonPerturbedNormal.z));
 `;
 
 // 压印的字面保持缎光，滚边的亮暗交替沿倒角连续移动。圆章的珠边用极坐标
@@ -40,8 +42,8 @@ const metal = /* glsl */ `
   float glint = stripLight(R.y-.42*R.x-.84,.14) + stripLight(R.y+.32*R.x+.72,.12);
   vec3 tint = diffuseColor.rgb;
   vec3 hot = mix(tint, vec3(1.), .46);
-  vec3 satin = tint*(.79 + .63*soft) + hot*(.32*rail+.07*glint);
-  vec3 polish = tint*(.056 + .96*soft) + hot*(1.41*rail + 2.25*glint);
+  vec3 satin = tint*(.79 + .63*soft) + hot*(.52*rail+.07*glint);
+  vec3 polish = tint*(.12 + .87*soft) + hot*(1.62*rail + 2.25*glint);
   float bevel = 1.-smoothstep(.86,.998,abs(vDie.z));
   vec3 finish = mix(satin, polish, max(uDie.x,bevel));
   outgoingLight = outgoingLight*.31 + finish*.88;
@@ -51,7 +53,7 @@ const metal = /* glsl */ `
   outgoingLight *= mix(1.,.49,onPorcelain*(1.-bevel));
   // 两道窄抛光面之间留一道暗槽，截面随外轮廓变化。
   float roll = abs(vDie.z);
-  outgoingLight *= 1.-.80*stripLight(roll-.82,.094);
+  outgoingLight *= 1.-.65*stripLight(roll-.82,.067);
   outgoingLight += hot*1.23*stripLight(roll-.93,.042);
   outgoingLight += hot*.82*stripLight(roll-.36,.09);
   if (uDie.y>0.) {
@@ -91,33 +93,34 @@ const enamel = /* glsl */ `
   float cut = silk(290.*r+3.3*sin(42.*a))*silk(290.*r-3.3*sin(42.*a));
   float wave = silk(120.*a+17.*r);
   float lathe = silk(890.*r);
-  float engineTurn = .088*cut+.036*lathe;
-  float depth = .54 + glow*.76 + R.y*.20;
+  float detail = mix(.42,1.,tilt);
+  float engineTurn = .065*cut+.022*lathe;
+  float depth = .89 + glow*.70*detail + R.y*.085;
   float well = 1.;
   if (uDie.w>=0.) {
     vec2 corner = abs(q)-uDie.z+uDie.w;
     float sd = length(max(corner,0.))+min(max(corner.x,corner.y),0.)-uDie.w;
-    well = .39+.61*smoothstep(0.,.076,-sd);
-    engineTurn += .115*wave+.044*silk(77.*r-1.6*cos(36.*a));
-    depth = .66+glow+.16*R.y;
+    well = .68+.32*smoothstep(0.,.037,-sd);
+    engineTurn += .092*wave+.028*silk(77.*r-1.6*cos(36.*a));
+    depth = .98+glow*detail+.08*R.y;
   } else if (uDie.z>0.) {
-    well = .56+.44*smoothstep(0.,.054,uDie.z-r);
+    well = .81+.19*smoothstep(0.,.026,uDie.z-r);
   }
   // 高亮的白珐琅保留层次，深色釉面仍能映出一线天空。
   float pale = smoothstep(.23,.95,dot(diffuse,vec3(.21,.72,.07)));
-  vec3 base = .36*outgoingLight + .64*diffuseColor.rgb;
-  vec3 glaze = base*(mix(depth,.83,.43*pale)+engineTurn*(1.-.64*pale));
-  float sheen = stripLight(p.y-.32*p.x-.42-R.y*.56,.17);
-  outgoingLight = (glaze + vec3(.086,.115,.16)*(.75*sheen+.15*soft+.12*edge))*well;
+  vec3 base = mix(diffuseColor.rgb,outgoingLight,.52);
+  vec3 glaze = base*(mix(depth,1.09,.68*pale)+engineTurn*detail*(1.-.62*pale));
+  float sheen = stripLight(p.y-.32*p.x-.42-R.y*.56,.12);
+  outgoingLight = (glaze + vec3(.08,.094,.12)*((.38+.52*tilt)*sheen+.07*soft+.1*edge))*well;
 `;
 
-// 月章日珠的托圈。压低镜面反射间的亮度，保留细同心车纹。
+// 月章日珠的托圈保留浅缎光，车纹随倾角浮现。
 const satinTrack = /* glsl */ `
   float r = length(p);
   float a = atan(p.y,p.x+.000001);
   float spoke = cos(a*2.-1.1+R.x-R.y);
-  float brush = .67+.22*spoke+.15*cos(a*4.+1.5+R.y)+.045*silk(956.*r);
-  vec3 brushed = tint*brush+hot*(.30*rail+.18*soft);
+  float brush = .94+(.13+.09*tilt)*spoke+.08*cos(a*4.+1.5+R.y)+(.012+.03*tilt)*silk(956.*r);
+  vec3 brushed = tint*brush+hot*(.51*rail+.23*soft);
   outgoingLight = mix(outgoingLight, brushed, smoothstep(.62,.65,r)*smoothstep(.95,.999,vDie.z));
 `;
 
@@ -127,10 +130,10 @@ const dial = /* glsl */ `
   float braid = silk(a*64. + t*116.)*silk(a*64. - t*116.);
   float band = smoothstep(.845,.86,t)*(1.-smoothstep(.932,.948,t));
   float rule = stripLight(t-.842,.004)+stripLight(t-.95,.005);
-  vec3 pearl = diffuseColor.rgb*(1.13+.12*radial+.05*wave+.05*soft);
-  outgoingLight = mix(outgoingLight,pearl*mix(.83,1.,well),.69*pale);
-  outgoingLight *= 1. + (.22*braid-.09)*band - .32*rule;
-  outgoingLight += vec3(.008,.018,.06)*(.75+.25*radial+wave*.32)*(1.-pale);
+  vec3 pearl = diffuseColor.rgb*(1.47+(.17*radial+.08*wave)*detail+.08*soft);
+  outgoingLight = mix(outgoingLight,pearl*well,pale);
+  outgoingLight *= 1. + (.21*braid-.04)*detail*band - .18*rule;
+  outgoingLight += vec3(.008,.018,.06)*(.60+(.25*radial+wave*.25)*detail)*(1.-pale);
   outgoingLight += vec3(.24,.18,.095)*stripLight(t-.852,.004);
 `;
 
@@ -138,7 +141,7 @@ const dial = /* glsl */ `
 const matteDial = /* glsl */ `
   float rays = .5+.5*silk(144.*a+7.*r);
   float reach = smoothstep(.08,.54,r);
-  outgoingLight += vec3(.012,.028,.075)*(.85+radial*.42+rays*.42)*reach;
+  outgoingLight += vec3(.012,.028,.075)*(.58+detail*(radial*.35+rays*.36))*reach;
   outgoingLight *= 1.-.36*stripLight(r-.588,.012);
   outgoingLight += vec3(.04,.045,.055)*stripLight(r-.575,.0025);
 `;
@@ -150,7 +153,7 @@ const mosaic = /* glsl */ `
   float facet = max(0.,dot(nonPerturbedNormal,vec3(-.64,.76,.15)));
   float lightBar = stripLight(R.y-.42*R.x-.08,.055);
   float sheen = .53*shoulder*facet+.15*edge*facet+.024*lightBar;
-  outgoingLight = (.45*outgoingLight+.65*diffuseColor.rgb)*(1.-.42*edge);
+  outgoingLight = (.56*outgoingLight+.58*diffuseColor.rgb)*(1.-.23*edge);
   outgoingLight += sheen * smoothstep(.02,.22,max(diffuseColor.r,diffuseColor.b));
 `;
 
@@ -162,7 +165,7 @@ const jewel = /* glsl */ `
   float gloss = stripLight(length((p-sun)*vec2(.8,1.)),.16);
   float reflection = stripLight(length(p-sun),.48);
   float caustic = stripLight(length(p+sun*.38)-.58,.18)*smoothstep(.04,.6,-p.y);
-  float shade = (.49+.79*z+.54*caustic)*(1.-.5*smoothstep(.78,1.,radius));
+  float shade = (.68+.64*z+.46*caustic)*(1.-.31*smoothstep(.86,1.,radius));
   outgoingLight = diffuseColor.rgb*shade + vec3(.95,.98,1.)*(.58*gloss+.115*reflection);
 `;
 
@@ -172,7 +175,10 @@ const reliefGlaze = /* glsl */ `
   float catchLight = max(0.,dot(nonPerturbedNormal,vec3(-.6,.75,.21)));
   float reflectance = smoothstep(.012,.18,max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b));
   float shine = stripLight(p.y-.24*p.x-.26-R.y*.48,.14);
-  outgoingLight *= .93+.12*p.y-.23*edge;
+  // 浅色字面的漫反射保留瓷白，暗部只留在侧面和倒角。
+  float porcelain = smoothstep(.34,.76,dot(diffuseColor.rgb,vec3(.21,.72,.07)));
+  outgoingLight = mix(outgoingLight,1.24*diffuseColor.rgb,.64*porcelain*(1.-edge));
+  outgoingLight *= 1.+.06*p.y-.17*edge;
   outgoingLight += vec3(.95,.95,1.)*(shoulder*.44*catchLight+.075*shine)*reflectance;
 `;
 
@@ -182,18 +188,19 @@ const reverse = /* glsl */ `
   #ifdef USE_MAP
     float r = length(p);
     float a = atan(p.y,p.x+.000001);
-    float brush = .8+.32*cos(2.*a+1.33+1.7*R.x)+.11*cos(4.*a+3.1+R.y);
-    float turn = .034*silk(1330.*r)+.023*silk(590.*r);
+    float axis = cos(2.*a+1.33+1.7*R.x);
+    float brush = .93+(.26+.06*tilt)*axis+.09*cos(4.*a+3.1+R.y);
+    float turn = (.45+.55*tilt)*(.034*silk(1330.*r)+.023*silk(590.*r));
     float lip = 0.;
     if (uDie.x>0.) {
       float d = uDie.x-r;
       float band = smoothstep(.019,.024,d)*(1.-smoothstep(.071,.076,d));
-      lip = band*(.32+.20*silk(132.*a+3.2*sin(66.*r)));
+      lip = band*(.19+.14*silk(132.*a+3.2*sin(66.*r)));
       lip += .44*stripLight(d-.015,.0026)+.4*stripLight(d-.080,.0028)+.27*stripLight(d-.094,.0015);
     }
     vec2 bevelUV = vec2(.0017,.0021);
     float slope = texture2D(map,vMapUv+bevelUV).r - texture2D(map,vMapUv-bevelUV).r;
-    vec3 base = diffuse*(brush+.11*soft+turn)+vec3(.12,.11,.084)*soft;
+    vec3 base = diffuse*(brush+.11*soft+turn)+vec3(.12,.11,.084)*(soft+1.55*smoothstep(.84,1.,axis));
     // 全息背板沿用自身的薄膜干涉色，只共用切口。
     vec3 plate = uDie.y>0. ? outgoingLight : (.24*outgoingLight+.83*base)*(1.-lip);
     float ink = 1.-sampledDiffuseColor.r;
@@ -217,8 +224,7 @@ function finish(material, name, fragment, dimensions, coords = 'position.xy') {
 // 低分辨率阴影图里，翻转、导出均无需阴影渲染通道。顶点已在章面坐标系中。
 function contactMap(art, items, panel, { back, duplex }) {
   if (typeof document === 'undefined' || typeof Path2D === 'undefined') return null;
-  const letters = new Path2D();
-  const icons = new Path2D();
+  const path = new Path2D();
   const sign = back ? -1 : 1;
   let count = 0;
   for (const [i, item] of items.entries()) {
@@ -226,7 +232,6 @@ function contactMap(art, items, panel, { back, duplex }) {
     const lettering = item.kind === 'text-arc' || (duplex && item.kind === 'text');
     const onDial = panel && (item.z ?? 0) >= (panel.height ?? 0.04);
     if (!lettering && !onDial && !(back && item.kind === 'path')) continue;
-    const path = lettering ? letters : icons;
     const { geometry, position: offset } = art[i];
     const { position, normal } = geometry.attributes;
     for (let v = 0; v < position.count; v += 3) {
@@ -244,18 +249,13 @@ function contactMap(art, items, panel, { back, duplex }) {
   c.fillStyle = 'white';
   c.fillRect(0, 0, 256, 256);
   c.setTransform(128, 0, 0, -128, 128, 128);
-  c.fillStyle = '#505050';
-  c.shadowColor = 'rgba(0,0,0,.72)';
-  c.shadowOffsetX = back ? -1.8 : 1.8;
-  c.shadowOffsetY = 4;
-  c.shadowBlur = 10;
-  c.fill(icons);
-  c.shadowColor = 'rgba(0,0,0,.52)';
-  c.shadowOffsetX = back ? -0.5 : 0.5;
-  c.shadowOffsetY = 1;
-  c.shadowBlur = 3;
-  c.fill(icons);
-  c.fill(letters);
+  // 只在浮雕根部留一条接触阴影，图案叠放处也只投影一次。
+  c.fillStyle = '#adadad';
+  c.shadowColor = 'rgba(0,0,0,.34)';
+  c.shadowOffsetX = back ? -.4 : .4;
+  c.shadowOffsetY = .85;
+  c.shadowBlur = 2;
+  c.fill(path);
   return canvasTexture(canvas);
 }
 

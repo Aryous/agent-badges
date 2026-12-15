@@ -227,20 +227,22 @@ export function completionistConfig(kit, { unlocked: rawUnlocked, total: rawTota
     backRelief: backRelief(kit, unlocked, total, look),
     back: { material: 'enamel', color: 'midnight', engraving: false },
   };
-  const place = (t) => ({ ...t.lit, center: t.center });
+  // 亮片和底片之间的缝比阴影贴图的一个像素还窄。只让各自的倒角表现厚度，
+  // 避免烘焙时阴影连成一片，或进场结束后盘面突然变暗。
+  const place = (t, lit) => ({ ...(lit ? t.lit : t.ghost), center: t.center, castShadow: false });
 
   if (!anim) {
     const m = litCount(tiles.length, unlocked, total);
-    config.relief = [...head, ...tiles.map((t, i) => (i < m ? place(t) : t.ghost)), arc(countText(unlocked, total), 'bottom', look)];
+    config.relief = [...head, ...tiles.map((t, i) => place(t, i < m)), arc(countText(unlocked, total), 'bottom', look)];
     return { config };
   }
 
   const range = (from, n) => Array.from({ length: n }, (_, i) => from + i);
   const T = tiles.length;
   // 下弧文字在进场里要换几十次：只在概览里画（字高十几个像素），曲线 4 段就够
-  // 数字不断替换，只让固定的底座投影，避免在盘上留下起始数字和未亮拼片的影子。
+  // 数字不断替换，避免在盘上留下起始数字的影子。
   const counter = { ...arc(countText(0, total), 'bottom', look), segments: { curve: 4 }, castShadow: false };
-  config.relief = [...head, ...tiles.map((t) => ({ ...place(t), share: true, castShadow: false })), ...tiles.map((t) => t.ghost), counter];
+  config.relief = [...head, ...tiles.map((t) => ({ ...place(t, true), share: true })), ...tiles.map((t) => place(t, false)), counter];
   const parts = {
     lit: range(head.length, T),
     ghost: range(head.length + T, T),
