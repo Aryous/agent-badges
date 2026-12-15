@@ -887,6 +887,18 @@ async function dragProof(page, label, distance, open) {
   const { page, errors } = await session({ width: 390, height: 844 }, 'mobile');
   const wallOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   check('手机端陈列墙（含热力图）无横向溢出', !wallOverflow);
+  for (const name of ['Claude Code', 'Codex']) {
+    const tab = page.locator('[data-brands]').getByRole('link', { name, exact: true });
+    check(`手机顶栏：${name} 链接保留可访问名称并显示伙伴图标`,
+      await tab.count() === 1 && await tab.locator('svg[aria-hidden="true"]').isVisible());
+  }
+  const targets = await page.locator('.brand-tab').evaluateAll((tabs) => {
+    const rects = tabs.map((a) => a.getBoundingClientRect());
+    const left = document.querySelector('.topbar .brand').getBoundingClientRect().right;
+    const right = document.querySelector('.topbar-right').getBoundingClientRect().left;
+    return rects.every((r, i) => r.width >= 44 && r.height >= 44 && r.left >= (rects[i - 1]?.right ?? left) && r.right <= right);
+  });
+  check('手机顶栏：工具切换热区至少 44 × 44 且与相邻控件不重叠', targets);
   // 手机：礼盒和板子一样高，托盘仍是 6 × 2，在礼盒里横向滑动
   const m = await proofCycle(page);
   check(
@@ -1099,8 +1111,9 @@ async function dragProof(page, label, distance, open) {
   const ids = await page.evaluate(() => window.__badgeApp.ids);
   const loaded = await page.locator('.tile:not(.is-loading) img[src^="data:image/png"]').count();
   check('Codex 陈列墙每枚徽章都有缩略图', loaded === ids.length && ids.length >= 20, `${loaded}/${ids.length}`);
-  const active = await page.locator('.brand-tab.is-active').textContent();
-  check('品牌切换器高亮 Codex', active === 'Codex', active);
+  const active = page.locator('.brand-tab.is-active');
+  const activeName = (await active.textContent()).trim();
+  check('品牌切换器高亮 Codex 并标明当前页', activeName === 'Codex' && await active.getAttribute('aria-current') === 'page', activeName);
   const masked = await page.locator('.tile[data-id="compactor"] .tile-title').textContent();
   check('Codex 未解锁的隐藏徽章显示 ???', masked === '???', masked);
   await page.evaluate(() => window.__badgeApp.open('compactor', { award: false }));

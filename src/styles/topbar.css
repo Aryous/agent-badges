@@ -30,33 +30,69 @@
 }
 
 .brand-tabs {
-  gap: clamp(24px, 3vw, 44px);
-  align-self: stretch;
+  gap: 22px;
 }
 
 .brand-tab {
   position: relative;
   display: grid;
   place-items: center;
-  color: var(--dim);
-  font-size: 17px;
-  font-weight: 500;
-  padding: 10px 0;
+  min-width: 48px;
+  height: 48px;
+  border-radius: 50%;
   text-decoration: none;
-  transition: color .2s;
-}
-
-.brand-tab:hover, .brand-tab.is-active {
   color: var(--text);
 }
+
+/* 保留完整工具名供读屏使用；未配置伙伴图案的工具直接显示名称。 */
+.brand-tab svg + span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.brand-tab svg {
+  display: block;
+  width: 28px;
+  opacity: .78;
+  filter: drop-shadow(0 1px 1px var(--shadow));
+}
+
+.brand-tab svg[shape-rendering="crispEdges"] { width: 32px; }
+
+.brand-tab:is(:hover, :focus-visible, .is-active) svg { opacity: 1; }
+
+/* 当前工具嵌进一道金边，六点钟方向留一颗与展台呼应的四角星。 */
+.brand-tab::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  border: 1px solid var(--edge);
+  background: radial-gradient(circle at 48% 10%, #fff2, transparent 65%), var(--surface);
+  box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--line), 0 2px 4px var(--shadow);
+  opacity: 0;
+}
+
+.brand-tab.is-active::before { opacity: 1; }
 
 .brand-tab.is-active::after {
   content: '';
   position: absolute;
-  width: 22px;
-  height: 2px;
-  bottom: 3px;
-  background: var(--edge);
+  bottom: -3px;
+  width: 9px;
+  height: 9px;
+  background: var(--gold);
+  mask: var(--star-mask) center / contain no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand-tab svg { transition: opacity .18s, transform .24s ease; }
+  .brand-tab:hover svg { transform: translateY(-2px); }
+  .brand-tab:active svg { transform: scale(.93); }
 }
 
 .topbar :focus-visible,
@@ -173,11 +209,12 @@
 }
 
 @media (max-width: 640px) {
-  .topbar { min-height: 60px; grid-template-columns: auto 1fr auto; gap: 18px; }
+  .topbar { min-height: 60px; }
   .brand span { display: none; }
   .brand-mark { width: 27px; height: 27px; }
-  .brand-tab { font-size: 15px; }
-  .brand-tabs { gap: 18px; }
+  .brand-tab { min-width: 44px; height: 44px; }
+  .brand-tab svg { width: 25px; }
+  .brand-tabs { gap: 12px; }
   .topbar-right { gap: 5px; }
   .light-coin { width: 30px; height: 30px; }
   .lang-seg a { font-size: 12px; padding-inline: 3px; }
@@ -185,7 +222,6 @@
 }
 
 @media (max-width: 374px) {
-  .topbar { gap: 10px; padding-inline: 10px; }
-  .brand-tabs { gap: 12px; }
+  .topbar { padding-inline: 10px; }
   .lang-seg a[aria-current], .lang-seg a + a::before { display: none; }
 }

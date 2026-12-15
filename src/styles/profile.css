@@ -4,6 +4,9 @@
   --spacing: min(25vw, 306px);
   padding: 22px 0 24px;
   text-align: center;
+  /* 横竖屏切换时，仍在换位的徽章不能撑宽视口、带偏居中的工具图标。 */
+  overflow-x: clip;
+  overflow-clip-margin: var(--gutter);
 }
 
 .showcase-label.label {
