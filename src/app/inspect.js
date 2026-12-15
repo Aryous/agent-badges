@@ -24,11 +24,16 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
   const overlay = $('#overlay');
   const inspectorEl = $('#inspector');
   let mode = 'wall';
+  let returnFocus = null;
   let awardRunning = false;
   let closeTimer = null;
   let closing = null; // 正在播关闭动画的那一枚，动画结束后移出场景
   let onClosed = []; // whenClosed 的等待者，完全关上（徽章移出场景）时放行
   let landHome = null; // 飞回托盘的补间：收尾时还没落定就直接落到终点
+
+  document.addEventListener('wall-theme', ({ detail }) => {
+    if (mode === 'inspect') stage.lights.setTheme(detail.theme, detail.animate && !reducedMotion);
+  });
 
   async function runAward() {
     if (awardRunning || !awardable(inspector.current)) return;
@@ -163,7 +168,7 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
     item.dispose?.();
   }
 
-  function open(item, { award = true, viaKeyboard = false, from = null } = {}) {
+  function open(item, { award = true, viaKeyboard = false, from = null, trigger = null } = {}) {
     if (mode === 'inspect' && inspector.current === item) return;
     clearTimeout(closeTimer);
     tweens.cancel('home');
@@ -176,6 +181,8 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
     // 打开时才生成刻字，停稳后渲染循环再换成 2048；关闭动画里又打开同一枚时它还留着刻字，不用重做
     if (!item.badge.getObjectByName('back').userData.engravingSize) setEngravingSize(item.badge, 1024);
     mode = 'inspect';
+    // 同一枚章在概览和陈列墙上都能打开，关闭后回到实际触发的位置。
+    returnFocus = trigger ?? item.tile;
     ctx.emit('inspecting', true);
     document.body.classList.add('is-inspecting');
     overlay.hidden = false;
@@ -199,8 +206,9 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
     // 飞出去时托盘里才留空凹槽；不飞（减少动态效果、SVG）时那一格一直在，遮罩淡入盖住它
     if (start) item.away?.(true);
     stage.scene.add(item.holder);
+    stage.lights.setTheme(document.documentElement.dataset.theme);
     // 托盘里那一格这一刻已经藏起来了：马上画一帧，不等渲染循环的下一帧，免得空一帧
-    if (start) stage.renderer.render(stage.scene, stage.camera);
+    if (start) stage.lights.draw(() => stage.renderer.render(stage.scene, stage.camera));
     inspector.open(item);
     exportPanel.set(false);
     loop.start();
@@ -246,7 +254,8 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
       onClosed.forEach((resolve) => resolve());
       onClosed = [];
     }, 320);
-    item?.tile.focus({ preventScroll: true });
+    returnFocus?.focus({ preventScroll: true });
+    returnFocus = null;
   }
 
   /** 飞回托盘：翻回正面、回正，落到原位置。0.3 秒，在 320 毫秒的收尾之前落定。 */

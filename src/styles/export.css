@@ -16,10 +16,9 @@
   gap: 12px;
   border: 1px solid var(--pewter-line);
   border-radius: 12px;
-  /* 面板底色是 --bg-lift，留 8% 透出后面的模糊 */
-  background: color-mix(in srgb, var(--bg-lift) 92%, transparent);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
   backdrop-filter: blur(14px);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 14px 38px var(--shadow);
   text-align: left;
   z-index: 4;
 }
@@ -62,13 +61,12 @@
 }
 
 .export-frame[data-bg='transparent'] {
-  background-color: #1d1c1a;
-  background-image: conic-gradient(#272522 0 25%, transparent 0 50%, #272522 0 75%, transparent 0);
-  background-size: 28px 28px;
+  background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 28px 28px var(--surface);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
+/* 墨色由导出文件决定，页面切到日光时也要预览同一块深色底。 */
 .export-frame[data-bg='ink'] {
-  background-color: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background-color: var(--export-ink);
+  box-shadow: inset 0 0 0 1px var(--pewter-line);
 }

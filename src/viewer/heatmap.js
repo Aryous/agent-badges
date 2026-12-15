@@ -1,4 +1,4 @@
-// 年度热力图：一块午夜蓝珐琅板，一年 365 个凹点，每点是一天的 Token 用量。
+// 年度热力图：每点是一天的 Token 用量，跟随陈列馆的昼夜光线。
 // 两个工具叠在一起看：只用了一个就填它的品牌色珐琅，同一天两个都用了就左右各半。
 // 那天解锁了徽章，圆点外加一圈细金边；悬停看详情，点金边圆点打开对应徽章。
 import { dailyStats, dailyYears } from '../data/daily.js';
@@ -7,7 +7,7 @@ import { formatDay, lang, t } from './i18n.js';
 import { formatCount } from '../data/format.js';
 import { describeState } from './describe.js';
 
-import { PLATE, SUNK, enamelColor } from '../brands/shared/enamel.js';
+import { IVORY, SUNK, enamelColor } from '../brands/shared/enamel.js';
 export { PLATE, SUNK, STEP, enamelColor } from '../brands/shared/enamel.js';
 
 /** 拼进 HTML 的文字转义（热力图和铸币套装共用）。 */
@@ -68,12 +68,12 @@ const ROLL = { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' };
 
 /**
  * 结构：section.heat 里一块珐琅板 .heat-plate 和一个悬停浮层。
- * 板上从上到下：标题行（标题、年份步进、统计行），点阵，图例（同时是工具开关）。
+ * 板上从上到下：标题行（标题、年份步进、统计行），图例（同时是工具开关），点阵。
  * 板是单独的一个元素，以后可以整体包起来或移动；浮层不在板里，跟着 section 定位。
  * 切换工具只改圆点的颜色变量和类名，不重建；换年份才重建点阵，并淡出淡入。
  * @param {object} opts
  * @param {HTMLElement} opts.root
- * @param {{ id, name, color, daily }[]} opts.series  每个工具的按天用量
+ * @param {{ id: string, name: string, color: string, colorLight?: string, daily: object }[]} opts.series  每个工具的按天用量
  * @param {Record<string, { brandId, brandName, id, title }[]>} opts.markers  每天解锁的徽章
  * @param {(marker) => void} [opts.onMarker]  点击解锁标记
  * @param {boolean} [opts.reducedMotion]  减少动态效果：不淡入淡出、不滚动数字，直接切换
@@ -90,7 +90,23 @@ export function createHeatmap({ root, series, markers = {}, onMarker, reducedMot
   // 默认看有数据的最近一年
   let year = withData.at(-1) ?? thisYear;
   const still = () => reducedMotion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const sunk = enamelColor(SUNK, 0);
+
+  // 两套色阶共用相同的用量分档。切换主题只更改样式，不重建点阵，也不触发月章重绘。
+  const inks = new Map();
+  for (const s of series) {
+    const ramp = [0, 1, 2, 3, 4].map((level) => ({
+      dark: enamelColor(s.color, level),
+      light: enamelColor(s.colorLight ?? s.color, level, IVORY.sunk),
+    }));
+    inks.set(s.id, ramp);
+  }
+  function tint(node, parts) {
+    const [a, b = a] = parts.map(({ id, level }) => inks.get(id)[level]);
+    for (const mode of ['dark', 'light']) {
+      node.style.setProperty(`--a-${mode}`, a?.[mode] ?? 'var(--plate-sunk)');
+      node.style.setProperty(`--b-${mode}`, b?.[mode] ?? 'var(--plate-sunk)');
+    }
+  }
 
   const el = document.createElement('section');
   el.className = 'heat';
@@ -98,13 +114,20 @@ export function createHeatmap({ root, series, markers = {}, onMarker, reducedMot
     <div class="heat-plate" data-plate>
       <header class="heat-head">
         <h2 class="section-title heat-title">${t('heat.title')}</h2>
+        <p class="heat-summary" data-summary></p>
         <div class="heat-years" role="group" aria-label="${t('heat.year')}" data-years>
           <button type="button" class="heat-step" data-d="-1" aria-label="${t('heat.prevYear')}">${chevron(-1)}</button>
           <span class="heat-year" data-year aria-live="polite"></span>
           <button type="button" class="heat-step" data-d="1" aria-label="${t('heat.nextYear')}">${chevron(1)}</button>
         </div>
-        <p class="heat-summary" data-summary></p>
       </header>
+      <div class="heat-legend">
+        <div class="heat-toggles" role="group" aria-label="${t('heat.tools')}" data-legend></div>
+        <div class="heat-key">
+          <span class="heat-legend-both" data-both><i></i>${t('heat.both')}</span>
+          <span class="heat-legend-unlock"><i></i>${t('heat.unlock')}</span>
+        </div>
+      </div>
       <div class="heat-mid">
         <div class="heat-scroll" data-scroll>
           <div class="heat-body">
@@ -114,14 +137,6 @@ export function createHeatmap({ root, series, markers = {}, onMarker, reducedMot
           </div>
         </div>
       </div>
-      <div class="rule heat-rule" aria-hidden="true"></div>
-      <footer class="heat-legend">
-        <div class="heat-legend-tools">
-          <div class="heat-toggles" role="group" aria-label="${t('heat.tools')}" data-legend></div>
-          <span class="heat-legend-both" data-both><i></i>${t('heat.both')}</span>
-        </div>
-        <span class="heat-legend-unlock"><i></i>${t('heat.unlock')}</span>
-      </footer>
     </div>
     <div class="heat-tip" data-tip role="tooltip" hidden></div>`;
   root.appendChild(el);
@@ -149,10 +164,10 @@ export function createHeatmap({ root, series, markers = {}, onMarker, reducedMot
     for (const fn of listeners) fn(state);
   };
 
-  // ---------- 年份步进：‹ 2026 ›，只有一年时不显示 ----------
+  // ---------- 年份步进：‹ 2026 ›，只有一年时保留年份、隐藏箭头 ----------
   const yearsEl = $('[data-years]');
   const yearWin = $('[data-year]');
-  yearsEl.hidden = years.length < 2;
+  if (years.length < 2) yearsEl.querySelectorAll('button').forEach((button) => (button.hidden = true));
 
   /** 年份数字：去年往下滚、明年往上滚，像计数器；到头的一侧变淡、aria-disabled。 */
   function renderYear(dir = 0) {
@@ -194,13 +209,13 @@ export function createHeatmap({ root, series, markers = {}, onMarker, reducedMot
     b.dataset.id = s.id;
     b.setAttribute('aria-pressed', 'true');
     b.setAttribute('aria-label', t('heat.toggle', { name: s.name }));
-    b.innerHTML = `<b class="heat-brand-name">${escape(s.name)}</b><span class="heat-ramp">${[1, 2, 3, 4]
-      .map((l, k) => `<i style="--k:${k};--c:${enamelColor(s.color, l)}"></i>`)
+    b.innerHTML = `<b class="heat-brand-name">${escape(s.name)}</b><span class="heat-ramp">${inks.get(s.id).slice(1)
+      .map(({ dark, light }, k) => `<i style="--k:${k};--a-dark:${dark};--a-light:${light}"></i>`)
       .join('')}</span>`;
     legendEl.appendChild(b);
   }
   // 两个工具同一天都用：左右各半的点；只在两个都开着时出现
-  bothEl.querySelector('i').style.background = cellBackground(series.slice(0, 2).map((s) => ({ color: s.color, level: 4 })));
+  tint(bothEl.querySelector('i'), series.slice(0, 2).map(({ id }) => ({ id, level: 4 })));
   const both = series.length >= 2;
   bothEl.hidden = !both;
 
@@ -268,9 +283,7 @@ export function createHeatmap({ root, series, markers = {}, onMarker, reducedMot
       const date = cell.dataset.date;
       if (!cell.classList.contains('is-future')) {
         const parts = partsOf(date);
-        const [a, b] = parts.map((p) => enamelColor(p.color, p.level));
-        cell.style.setProperty('--a', a ?? sunk);
-        cell.style.setProperty('--b', b ?? a ?? sunk);
+        tint(cell, parts);
         cell.classList.toggle('is-lit', parts.length > 0);
       }
       if (cell.classList.contains('has-ring')) {
@@ -288,12 +301,12 @@ export function createHeatmap({ root, series, markers = {}, onMarker, reducedMot
     const on = series.filter((s) => enabled.has(s.id));
     const all = dailyStats(combineDaily(on.map((s) => s.daily)), { from: `${year}-01-01`, to: `${year}-12-31` });
     const vars = { tokens: formatCount(all.tokens), days: all.activeDays, streak: all.longestStreak };
-    grid.setAttribute('aria-label', t('heat.label', { year, summary: t('heat.summary', vars) }));
+    grid.setAttribute('aria-label', `${on.map((s) => s.name).join(' + ')} · ${t('heat.label', { year, summary: t('heat.summary', vars) })}`);
     // 数字单独提亮；每一段不在中间折行，窄屏上整段换到下一行
     const html = t('heat.summary', Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, `<b>${v}</b>`])))
       .split(' · ')
       .map((part) => `<span>${part}</span>`)
-      .join(' · ');
+      .join('<i aria-hidden="true"> · </i>');
     clearTimeout(summaryTimer);
     const swap = () => {
       summaryEl.innerHTML = html;
@@ -335,7 +348,7 @@ export function createHeatmap({ root, series, markers = {}, onMarker, reducedMot
       .filter((s) => enabled.has(s.id) && s.daily?.[date])
       .map((s) => {
         const [tokens, turns] = s.daily[date];
-        return `<li><i style="background:${s.color}"></i><b>${escape(s.name)}</b><span>${formatCount(tokens)} Token${turns ? ` · ${t('heat.turns', { n: turns })}` : ''}</span></li>`;
+        return `<li><i style="--a-dark:${s.color};--a-light:${s.colorLight ?? s.color}"></i><b>${escape(s.name)}</b><span>${formatCount(tokens)} Token${turns ? ` · ${t('heat.turns', { n: turns })}` : ''}</span></li>`;
       });
     const ms = markersOn(date);
     tip.innerHTML = `
@@ -346,7 +359,7 @@ export function createHeatmap({ root, series, markers = {}, onMarker, reducedMot
     const host = el.getBoundingClientRect();
     const r = anchor.getBoundingClientRect();
     const w = tip.offsetWidth;
-    // 左右限制在板子的内容区里（板子的左右内边距：电脑 30px、手机 18px），不贴板框
+    // 左右限制在板子的内容区里
     const p = plate.getBoundingClientRect();
     const cs = getComputedStyle(plate);
     const lo = p.left - host.left + parseFloat(cs.paddingLeft);

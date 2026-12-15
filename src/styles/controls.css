@@ -62,7 +62,7 @@
   border-color: var(--gold-rim);
   background: var(--enamel);
   box-shadow: var(--relief), 0 0 0 2px var(--bg), 0 0 0 3px var(--pewter-line);
-  color: var(--text);
+  color: #fff9ea;
   font-weight: 700;
 }
 
@@ -131,7 +131,7 @@
 
 .seg button[aria-checked='true'],
 .seg a[aria-current] {
-  color: var(--text);
+  color: #fff9ea;
   font-weight: 700;
 }
 
@@ -144,7 +144,7 @@
   border-color: var(--gold-rim);
   background: var(--enamel);
   box-shadow: var(--relief);
-  color: var(--text); /* 压过落地页 .gallery-tabs 的选中样式 */
+  color: #fff9ea; /* 压过落地页 .gallery-tabs 的选中样式 */
 }
 
 /* 按钮里的小色块：棋盘格 = 透明，墨色方块 = 墨色 */
@@ -160,7 +160,7 @@
 }
 
 [data-bg='ink'] > .swatch {
-  background: var(--bg);
+  background: var(--export-ink);
 }
 
 .btn:focus-visible,
@@ -248,7 +248,7 @@
   height: 3px;
   border-radius: 3px;
   background: var(--track);
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: var(--sunk);
   overflow: hidden;
 }
 

@@ -1,112 +1,191 @@
-/* 顶栏：品牌标签、语言切换、来源链接 */
-
+/* 导航与陈列台共用一条中轴线。 */
 .topbar {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  /* 实色到 80%（品牌标签的下划线以下），往下滚的内容不会透到导航后面 */
-  background: linear-gradient(var(--bg) 80%, rgba(20, 19, 18, 0));
-  display: flex;
+  inset: 0 0 auto;
+  padding: 0 clamp(20px, 4vw, 84px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  padding: 20px var(--gutter);
-  pointer-events: none;
+  min-height: 72px;
+  background-color: color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--line);
   z-index: 12;
 }
 
-.brand {
+.brand, .brand-tabs, .topbar-right {
   display: flex;
   align-items: center;
-  gap: 14px;
 }
 
-.brand-mark {
-  width: 14px;
-  height: 14px;
-  align-self: center;
+.brand {
+  justify-self: start;
+  gap: 10px;
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  text-decoration: none;
 }
 
 .brand-tabs {
-  display: flex;
-  gap: 18px;
-  pointer-events: auto;
+  gap: clamp(24px, 3vw, 44px);
+  align-self: stretch;
 }
 
 .brand-tab {
   position: relative;
-  padding: 2px 0 7px;
-  font-family: var(--font);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  display: grid;
+  place-items: center;
   color: var(--dim);
+  font-size: 17px;
+  font-weight: 500;
+  padding: 10px 0;
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color .2s;
 }
 
-.brand-tab:hover {
-  color: var(--muted);
-}
-
-.brand-tab.is-active {
+.brand-tab:hover, .brand-tab.is-active {
   color: var(--text);
 }
 
-/* 当前工具：下面一道短金线 */
 .brand-tab.is-active::after {
   content: '';
   position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 18px;
-  height: 1px;
-  background: var(--gold);
-  transform: translateX(-50%);
+  width: 22px;
+  height: 2px;
+  bottom: 3px;
+  background: var(--edge);
 }
 
-.brand-tab:focus-visible {
+.topbar :focus-visible,
+.profile button:focus-visible,
+.profile a:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 4px;
-}
-
-.brand-sub {
-  align-self: center;
+  outline-offset: 3px;
 }
 
 .topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  justify-self: end;
+  gap: 21px;
+  max-width: 100%;
 }
 
-.source {
-  color: var(--muted);
-}
-
-/* 页面里的语言切换已换成 .lang-seg 胶囊；这两条留给落地页（landing.html）的语言链接 */
-.lang-switch {
-  pointer-events: auto;
-  padding: 4px 9px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+.topbar .source {
+  min-width: 0;
   font-size: 12px;
-  color: var(--muted);
-  text-decoration: none;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.lang-switch:hover {
-  color: var(--text);
-  border-color: var(--pewter);
+  text-transform: none;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .source-link {
-  pointer-events: auto;
-  color: var(--accent);
+  color: var(--gold);
   text-decoration: none;
 }
 
-.source-link:hover {
-  text-decoration: underline;
+.source-link:hover { text-decoration: underline; }
+
+.lang-seg {
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  flex: none;
+}
+
+.lang-seg::before { display: none; }
+
+.lang-seg a {
+  padding: 0 5px;
+  font-size: 13px;
+}
+
+.lang-seg a[aria-current] { color: var(--text); }
+
+.lang-seg a + a::before {
+  content: '';
+  height: 12px;
+  width: 1px;
+  margin-right: 5px;
+  background: var(--pewter-line);
+}
+
+/* 两面分别以金色和午夜蓝珐琅做底，按当前光线展示正面。 */
+.light-switch {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  flex: none;
+  cursor: pointer;
+  background: none;
+  perspective: 280px;
+}
+
+.light-coin {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+}
+
+[data-theme='light'] .light-coin { transform: rotateY(0deg); }
+
+.light-coin svg {
+  position: absolute;
+  inset: 0;
+  fill: currentColor;
+  background: linear-gradient(125deg, #ffeac2, #ffda85 50%, #e4ab54);
+  color: #734717;
+  backface-visibility: hidden;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #cd9945, inset 1px 2px 1px #fff8, 0 2px 4px var(--shadow);
+}
+
+.light-coin .moon {
+  transform: rotateY(180deg);
+  background: linear-gradient(120deg, #315483, #10233d 60%, #17365c);
+  color: #ffe4a3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .light-coin { transition: transform .78s cubic-bezier(.25,.7,.2,1.18); }
+  .light-switch:hover .light-coin { scale: 1.06; }
+}
+
+@media (max-width: 1050px) {
+  .topbar { padding-inline: var(--gutter); }
+  .topbar-right { gap: 10px; }
+}
+
+@media (max-width: 840px) {
+  .topbar .source { display: none; }
+  .brand { font-size: 18px; }
+}
+
+@media (max-width: 640px) {
+  .topbar { min-height: 60px; grid-template-columns: auto 1fr auto; gap: 18px; }
+  .brand span { display: none; }
+  .brand-mark { width: 27px; height: 27px; }
+  .brand-tab { font-size: 15px; }
+  .brand-tabs { gap: 18px; }
+  .topbar-right { gap: 5px; }
+  .light-coin { width: 30px; height: 30px; }
+  .lang-seg a { font-size: 12px; padding-inline: 3px; }
+  .lang-seg a + a::before { margin: 0 2px 0 0; }
+}
+
+@media (max-width: 374px) {
+  .topbar { gap: 10px; padding-inline: 10px; }
+  .brand-tabs { gap: 12px; }
+  .lang-seg a[aria-current], .lang-seg a + a::before { display: none; }
 }

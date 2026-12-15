@@ -3,6 +3,7 @@ import { applyStatic, t } from './viewer/i18n.js';
 import { supportsWebGL } from './viewer/scene.js';
 import { createInspector } from './viewer/inspector.js';
 import { createContext, fatal, showNotice } from './app/context.js';
+import { mountTheme } from './app/theme.js';
 import { mountTopbar } from './app/topbar.js';
 import { mountColophon } from './app/colophon.js';
 import { loadAll } from './app/load.js';
@@ -22,6 +23,7 @@ import { idle } from './viewer/frame.js';
 // 页面入口：按顺序挂好各面板。面板之间不互相引用，通过 ctx 的事件通信。
 async function main() {
   const ctx = createContext();
+  mountTheme(ctx);
   applyStatic();
   const topbar = mountTopbar(ctx);
   mountColophon(ctx);

@@ -1,38 +1,213 @@
-/* 成就档案：一块铭牌。上下细双线，三栏用竖向细线隔开；左栏是全解锁徽章和三个数字 */
+/* 展台：光线、刻纹和表盘围绕中央徽章。*/
+.showcase {
+  --piece: clamp(175px, min(22vw, 28vh), 285px);
+  --spacing: min(25vw, 306px);
+  padding: 22px 0 24px;
+  text-align: center;
+}
 
-.profile {
-  margin-bottom: 64px;
+.showcase-label.label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  font-size: 12px;
+  letter-spacing: .23em;
+  color: var(--gold);
+  margin: 0 0 14px;
+}
+
+.showcase-label::before, .showcase-label::after {
+  content: '';
+  height: 1px;
+  width: 51px;
+  background: linear-gradient(to right, transparent, var(--edge));
+}
+.showcase-label::after { transform: scaleX(-1); }
+
+.display-stage {
+  height: calc(var(--piece) * 1.14);
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+.filigree, .setting {
+  pointer-events: none;
+  position: absolute;
+  color: var(--etch);
+  transition: color .65s;
+}
+
+.filigree {
+  width: 100%;
+  height: 100%;
+  opacity: .74;
+  mask-image: linear-gradient(to right, transparent, #000 13%, #000 36%, transparent 43% 57%, #000 64%, #000 87%, transparent);
+}
+
+.setting {
+  height: 100%;
+  opacity: .85;
+}
+
+.showcase-step,
+.profile-item {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.showcase-step {
+  position: absolute;
+  z-index: 2;
+  left: 5%;
+  color: var(--muted);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.showcase-step[data-step='1'] { left: auto; right: 5%; transform: rotate(180deg); }
+.showcase-step:hover { background: var(--line); color: var(--gold); }
+
+[data-recent] {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y pinch-zoom;
+  display: grid;
+  place-items: center;
+  perspective: 1000px;
+}
+
+[data-recent] .profile-item {
+  position: absolute;
+  width: var(--piece);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translateX(var(--position, 0)) rotateY(var(--turn, 0deg)) scale(var(--scale, 1));
+  z-index: 1;
+}
+
+[data-recent] [data-place='left'],
+[data-recent] [data-place='right'] {
+  --scale: .64;
+  z-index: 0;
+}
+
+[data-place='left'] { --position: calc(-1 * var(--spacing)); --turn: 17deg; }
+[data-place='right'] { --position: var(--spacing); --turn: -17deg; }
+
+.showpiece, .showpiece img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.profile-item img:not([src]) { visibility: hidden; }
+.showpiece img { filter: drop-shadow(0 2px 1px var(--shadow)) drop-shadow(0 10px 9px var(--shadow)); }
+
+.showpiece::after, .tile-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask: var(--mask) center / contain no-repeat;
+  background: linear-gradient(110deg, transparent 42%, #fff3 48%, #fffa 50%, #fff3 52%, transparent 58%) 100% 50% / 300% 100%;
+  opacity: 0;
+}
+
+.showcase-caption { margin-top: 13px; }
+.showcase-caption h3 { font-size: 25px; font-weight: 600; margin: 0; }
+:lang(zh) .showcase-caption h3 { letter-spacing: .09em; }
+.showcase-caption p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 5px 0 0;
+  letter-spacing: .12em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-recent] .profile-item {
+    transition: transform .55s cubic-bezier(.22,.75,.18,1);
+  }
+  .showpiece { transition: transform .35s ease; }
+  .showpiece img { transition: filter .55s; }
+  .showpiece img[src] { animation: coin-in .35s ease both; }
+  .relighting .showpiece:has(img[src])::after,
+  .relighting .tile:not(.is-locked,.is-loading) .tile-art::after {
+    animation: light-sweep .74s both;
+  }
+  @keyframes light-sweep {
+    from { opacity: 0; background-position: 100% 50%; }
+    40%, 55% { opacity: .6; }
+    to { opacity: 0; background-position: 0% 50%; }
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-recent] .profile-item:hover .showpiece { transform: translateY(-5px) scale(1.04); }
+  [data-recent] [data-place='center']:hover .showpiece { transform: translateY(-3px) scale(1.025); }
+}
+
+/* 馆藏铭牌。左侧为当前工具的历史累计，右侧为即将解锁的徽章。 */
+.profile-plate, .profile-main, .profile-next, .profile-list, .profile-list .profile-item {
+  display: flex;
+  align-items: center;
 }
 
 .profile-plate {
-  display: grid;
-  /* 第一栏按内容定宽（全解锁徽章 + 三个不折行的数字 + 一行按钮），两栏列表平分剩下的 */
-  grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
-  padding: 28px 0;
+  padding: 11px 0;
+  border-block: 1px solid var(--pewter-line);
+  justify-content: space-around;
+  gap: 18px;
 }
 
-.profile-plate > * {
-  min-width: 0;
-  padding: 0 32px;
+.profile-main { gap: 14px; }
+.profile-summary { display: grid; gap: 4px; }
+.profile-scope, .profile-stats dt, .profile-next h3, .profile-total span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  margin: 0;
+  white-space: nowrap;
 }
 
-.profile-plate > :first-child {
-  padding-left: 4px;
+.profile-total, .profile-stats dd {
+  white-space: nowrap;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
 }
+.profile-total b { font-size: 24px; }
+.profile-total span { margin-left: 3px; }
 
-.profile-plate > * + * {
-  border-left: 1px solid var(--pewter-line);
-}
-
-.profile-main {
+.profile-stats {
   display: flex;
-  align-items: center;
-  gap: 28px;
+  margin: 0 0 0 clamp(4px, 1.65vw, 24px);
+  gap: clamp(20px, 3vw, 46px);
 }
 
-/* 全解锁徽章：实时 3D 画布。画好前位置空着，拿不到 WebGL 才显示兜底刻度环，数字叠在环中间；画好后币面自己写着进度，下方只留「已解锁徽章」的说明 */
+.profile-stats dd { margin: 6px 0 0; font-weight: 500; }
+.profile-next { border-left: 1px solid var(--pewter-line); gap: 18px; padding-left: clamp(14px, 2vw, 32px); }
+.profile-list { --small-medal: 44px; list-style: none; margin: 0; padding: 0; gap: clamp(8px,1.6vw,24px); }
+.profile-list .profile-item { gap: 7px; text-align: left; }
+.profile-list .profile-item:hover { color: var(--gold); }
+.profile-list img { width: var(--small-medal); height: var(--small-medal); filter: drop-shadow(0 2px 2px var(--shadow)); }
+.profile-item-text { display: grid; gap: 5px; }
+.profile-item-title { font-size: 12px; max-width: 86px; text-wrap: balance; }
+.profile-item-meta { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.profile-item-text .meter-track { min-width: 44px; height: 2px; }
+
+/* 全解锁徽章：实时 3D 画布。画好前位置空着，拿不到 WebGL 才显示兜底刻度环，数字叠在环中间；画好后币面自己写着进度 */
 .profile-coin {
-  --coin: 184px;
+  --coin: 78px;
   position: relative;
   cursor: pointer;
   flex: none;
@@ -72,11 +247,6 @@
   cursor: grabbing;
 }
 
-/* 点开看单枚；按在说明文字上不转铸币，只点开 */
-.profile-coin.has-coin .profile-caption {
-  cursor: pointer;
-}
-
 .profile-coin:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -111,7 +281,7 @@
 }
 
 .profile-ticks line {
-  stroke: rgba(239, 236, 228, 0.14);
+  stroke: var(--line);
   stroke-width: 1.2;
   stroke-linecap: round;
 }
@@ -120,10 +290,7 @@
   stroke: var(--gold);
 }
 
-.profile-caption {
-  margin: 0;
-  white-space: nowrap;
-}
+
 
 /* 兜底状态：数字叠在刻度环正中 */
 .profile-count {
@@ -142,7 +309,7 @@
 }
 
 .profile-count b {
-  font-size: 44px;
+  font-size: 22px;
   font-weight: 700;
 }
 
@@ -163,127 +330,67 @@
   white-space: nowrap;
 }
 
-.profile-facts {
-  min-width: 0;
+
+@media (max-width: 1140px) {
+  .profile-next { display: grid; padding-inline: 15px; gap: 6px; }
+  .profile-main { gap: 9px; }
+  .profile-list { --small-medal: 37px; }
+  .profile-coin { --coin: 66px; }
+  .profile-stats { gap: 18px; }
 }
 
-/* 三个数字固定三列，英文也不折行 */
-.profile-stats {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: start;
-  gap: 14px 28px;
-  margin: 0 0 22px;
+@media (max-width: 970px) {
+  .profile-plate { justify-content: center; flex-direction: column; gap: 16px; }
+  .profile-next { border: 0; display: flex; gap: 22px; }
+  .profile-list { gap: clamp(14px, 3vw, 30px); }
+  .profile-stats { gap: 5vw; margin-left: 4vw; }
+  .showcase-step { left: 1%; }
+  .showcase-step[data-step='1'] { right: 1%; }
 }
 
-.profile-stats dt,
-.profile-stats dd {
-  white-space: nowrap;
+@media (max-width: 640px) {
+  .showcase { --piece: clamp(122px, 36vw, 175px); --spacing: 32vw; padding: 22px 0; position: relative; }
+  .showcase-label.label { font-size: 11px; }
+  .display-stage { position: static; }
+  .setting { width: calc(var(--piece) * 1.14); height: auto; }
+  [data-recent], .filigree { inset: auto; width: 100%; height: calc(var(--piece) * 1.14); }
+  .showcase-step { bottom: 25px; left: 8%; }
+  .showcase-step[data-step='1'] { right: 8%; }
+  .showcase-caption { margin-inline: auto; max-width: 58%; }
+  .showcase-caption h3 { font-size: 20px; }
+  .showcase-caption p { font-size: 11px; }
+  .profile-plate { padding-block: 12px 16px; }
+  .profile-main { width: 100%; gap: 8px; }
+  .profile-coin { --coin: 56px; }
+  .filigree { opacity: .45; }
+  .profile-summary, .profile-stats { gap: 1px; }
+  .profile-scope, .profile-total span, .profile-stats dt, .profile-next h3 { font-size: 10px; }
+  .profile-total, .profile-stats dd { font-size: 15px; }
+  .profile-total b { font-size: 18px; }
+  .profile-stats dd { margin-top: 4px; }
+  .profile-stats { flex: 1; justify-content: space-around; margin: 0; }
+  .profile-next { width: 100%; gap: 12px; padding: 0; }
+  .profile-list { flex: 1; gap: 6px; justify-content: space-around; }
+  .profile-list { --small-medal: 34px; }
+  .profile-item-title, .profile-item-meta { font-size: 10px; }
+  .profile-item-text { gap: 3px; }
+  .profile-list .profile-item { gap: 4px; }
 }
 
-.profile-stats dd {
-  margin: 6px 0 0;
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
+@media (max-width: 470px) {
+  .profile-plate { gap: 14px; }
+  .profile-main { display: grid; grid-template-columns: 56px auto; column-gap: 14px; justify-content: center; }
+  .profile-summary { gap: 3px; }
+  .profile-total, .profile-stats dd { font-size: 17px; }
+  .profile-scope, .profile-total span, .profile-stats dt, .profile-next h3 { font-size: 11px; }
+  .profile-stats { grid-column: 1/-1; text-align: center; gap: 10vw; }
+  .profile-next { display: grid; gap: 8px; text-align: center; }
+  .profile-next h3 { font-size: 12px; letter-spacing: .08em; }
+  .profile-list .profile-item { text-align: left; }
+  .profile-list { --small-medal: 39px; }
+  .profile-list li { flex: 1; display: grid; justify-content: center; }
 }
-
-.profile-head {
-  margin: 0 0 12px;
-}
-
-.profile-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.profile-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 6px 8px 6px 4px;
-  margin-left: -4px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.profile-item:hover {
-  background: rgba(239, 236, 228, 0.05);
-}
-
-.profile-item:focus-visible {
-  outline: 2px solid var(--accent);
-}
-
-.profile-item img {
-  flex: none;
-  width: 46px;
-  height: 46px;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
-}
-
-.profile-item img:not([src]) {
-  visibility: hidden;
-}
-
-.profile-item.is-locked img {
-  opacity: 0.55;
-}
-
-.profile-item-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.profile-item-title {
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.profile-item-meta {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.profile-item-meter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.profile-item-meter .meter-track {
-  width: 64px;
-}
-
-.profile-empty {
-  padding: 8px 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-/* 两个按钮保持一行；主按钮外面套着锡灰外框，间距留宽一点 */
-.profile-actions {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 14px;
-  padding-left: 3px;
-}
-
-.profile-actions .btn {
-  flex: none;
-  white-space: nowrap;
+@media (max-width: 359px) {
+  .profile-stats { gap: 7vw; }
+  .profile-list .profile-item { flex-direction: column; text-align: center; }
 }

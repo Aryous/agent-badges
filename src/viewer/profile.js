@@ -1,4 +1,4 @@
-// 成就档案：一块铭牌。左栏是全解锁徽章（实时 3D，兜底刻度环，下方写「已解锁徽章」；点开看单枚）和三个关键数字，旁边是「最近获得」和「即将解锁」。
+import { mountShowcase } from './showcase.js';
 import { highlights } from '../data/highlights.js';
 import { dailyStats } from '../data/daily.js';
 import { lang, t } from './i18n.js';
@@ -24,10 +24,8 @@ function tickRing(ratio, n = 120) {
  * @param {object} opts.daily    当前工具的按天用量
  * @param {(item) => void} opts.onSelect
  * @param {(viaKeyboard: boolean) => void} [opts.onCoin]  点开全解锁徽章；不给时铸币不是按钮（没有徽章时）
- * @param {() => void} opts.onShare
- * @param {() => void} opts.onShelf   生成 GitHub 主页徽章图
  */
-export function createProfile({ root, items, daily, onSelect, onCoin, onShare, onShelf }) {
+export function createProfile({ root, items, daily, brandName, onSelect, onCoin }) {
   const badges = items.map((it) => it.config);
   const progress = Object.fromEntries(items.map((it) => [it.config.id, it.state]));
   const h = highlights(badges, progress);
@@ -38,38 +36,33 @@ export function createProfile({ root, items, daily, onSelect, onCoin, onShare, o
   const el = document.createElement('section');
   el.className = 'profile';
   el.innerHTML = `
-    <div class="rule has-star"><i class="star"></i></div>
+    <div class="showcase"></div>
     <div class="profile-plate">
       <div class="profile-main">
         <figure class="profile-coin is-pending" data-coin${onCoin ? ' role="button" tabindex="0"' : ''}>
           ${tickRing(total ? h.unlocked.length / total : 0)}
           <canvas aria-hidden="true" hidden></canvas>
           <div class="profile-count"><b>${h.unlocked.length}</b><span>/ ${total}</span></div>
-          <figcaption class="profile-caption label">${t('profile.unlocked')}</figcaption>
         </figure>
-        <div class="profile-facts">
-          <dl class="profile-stats">
-            <div><dt class="label">${t('profile.tokens')}</dt><dd>${formatCount(stats.tokens)}</dd></div>
-            <div><dt class="label">${t('profile.activeDays')}</dt><dd>${stats.activeDays}</dd></div>
-            <div><dt class="label">${t('profile.streak')}</dt><dd>${t('profile.days', { n: stats.longestStreak })}</dd></div>
-          </dl>
-          <div class="profile-actions">
-            <button class="btn btn-primary profile-share" type="button" data-share>${t('profile.share')}</button>
-            <button class="btn" type="button" data-shelf>${t('profile.shelf')}</button>
-          </div>
+        <div class="profile-summary">
+          <span class="profile-scope"></span>
+          <span class="profile-total"><b>${h.unlocked.length}</b> / ${total} <span>${t('profile.totals')}</span></span>
         </div>
+        <dl class="profile-stats">
+          <div><dt>${t('profile.tokens')}</dt><dd>${formatCount(stats.tokens)}</dd></div>
+          <div><dt>${t('profile.activeDays')}</dt><dd>${stats.activeDays}</dd></div>
+          <div><dt>${t('profile.streak')}</dt><dd>${t('profile.days', { n: stats.longestStreak })}</dd></div>
+        </dl>
       </div>
-      <div class="profile-col">
-        <h3 class="profile-head label">${t('profile.recent')}</h3>
-        <ul class="profile-list" data-recent></ul>
-      </div>
-      <div class="profile-col">
-        <h3 class="profile-head label">${t('profile.next')}</h3>
+      <div class="profile-next" ${h.nearMiss.length ? '' : 'hidden'}>
+        <h3>${t('profile.next')}</h3>
         <ul class="profile-list" data-next></ul>
       </div>
-    </div>
-    <div class="rule"></div>`;
+    </div>`;
   root.appendChild(el);
+  el.querySelector('.profile-scope').textContent = t('profile.scope', { brand: brandName });
+  const recent = h.recent.map(({ badge }) => byId.get(badge.id));
+  mountShowcase(el.querySelector('.showcase'), recent, onSelect);
 
   // 读屏只读 figure 的说明：解锁数和当前阶段（兜底刻度环也适用）
   const fig = el.querySelector('[data-coin]');
@@ -97,45 +90,39 @@ export function createProfile({ root, items, daily, onSelect, onCoin, onShare, o
     onCoin?.(true);
   });
 
-  const row = (entry, kind) => {
-    const item = byId.get(entry.badge.id);
+  for (const { badge, state, ratio } of h.nearMiss) {
+    const item = byId.get(badge.id);
     const d = describeState(item.config, item.state);
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'profile-item' + (kind === 'next' && !entry.state.unlocked ? ' is-locked' : '');
-    btn.dataset.id = entry.badge.id;
-    const meta =
-      kind === 'recent'
-        ? `<span class="profile-item-meta">${d.tier ? `${d.meta} · ` : ''}${fmtDate(entry.state.earnedAt)}</span>`
-        : `<span class="profile-item-meter"><span class="meter-track"><span class="meter-fill" style="width:${Math.round(entry.ratio * 100)}%"></span></span>
-           <span class="profile-item-meta">${formatCount(entry.state.progress.current)} / ${formatCount(entry.state.progress.target)}</span></span>`;
-    btn.innerHTML = `<img alt="" draggable="false" /><span class="profile-item-text"><span class="profile-item-title"></span>${meta}</span>`;
-    // 即将解锁说的是下一级：已是 10M、正在冲 100M，就写 100M Tokens
-    const title = kind === 'next' && !d.masked && item.config.tiers ? badgeTitle(item.config, lang, (item.state.tier ?? -1) + 1) : d.title;
+    btn.className = 'profile-item' + (!state.unlocked ? ' is-locked' : '');
+    btn.dataset.id = badge.id;
+    // 分级徽章写下一个目标，隐藏成就在解锁之前不能出现在这里。
+    const title = !d.masked && badge.tiers ? badgeTitle(badge, lang, (state.tier ?? -1) + 1) : d.title;
+    btn.innerHTML = `<img alt="" draggable="false"/><span class="profile-item-text">
+      <span class="profile-item-title"></span>
+      <span class="meter-track"><span class="meter-fill" style="width:${Math.round(ratio * 100)}%"></span></span>
+      <span class="profile-item-meta">${formatCount(state.progress.current)} / ${formatCount(state.progress.target)}</span></span>`;
     btn.querySelector('.profile-item-title').textContent = title;
-    btn.addEventListener('click', (e) => onSelect(item, e.detail === 0));
+    btn.addEventListener('click', (e) => onSelect(item, e.detail === 0, btn));
     li.appendChild(btn);
-    return li;
-  };
-  const fill = (sel, list, kind, empty) => {
-    const ul = el.querySelector(sel);
-    if (!list.length) ul.innerHTML = `<li class="profile-empty">${empty}</li>`;
-    for (const entry of list) ul.appendChild(row(entry, kind));
-  };
-  fill('[data-recent]', h.recent, 'recent', t('profile.noneRecent'));
-  fill('[data-next]', h.nearMiss, 'next', t('profile.noneNext'));
-  el.querySelector('[data-share]').addEventListener('click', onShare);
-  el.querySelector('[data-shelf]').addEventListener('click', onShelf);
-
+    el.querySelector('[data-next]').appendChild(li);
+  }
   return {
     el,
+    recent,
     /** 全解锁徽章所在的 figure：单枚查看关上后焦点回到这里。 */
     coinEl: fig,
     unlocked: h.unlocked.length,
     total,
     setThumbnail(id, src) {
-      el.querySelectorAll(`.profile-item[data-id="${id}"] img`).forEach((img) => (img.src = src));
+      el.querySelectorAll(`.profile-item[data-id="${id}"] img`).forEach((img) => {
+        img.src = src;
+        if (img.closest('.is-locked') || img.parentNode.classList.contains('showpiece')) {
+          img.parentNode.style.setProperty('--mask', `url(${src})`);
+        }
+      });
     },
     /**
      * 挂上实时的全解锁徽章。挂之前位置空着（is-pending），不先露刻度环，免得打开时闪一下。create({ canvas, target, onLost }) 返回 { pause, resume, dispose }；

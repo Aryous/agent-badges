@@ -1,6 +1,5 @@
 import { sourceInfo } from '../data/progress.js';
 import { t } from '../viewer/i18n.js';
-import { trackSegThumb } from '../viewer/seg.js';
 
 /**
  * 顶栏：品牌切换、语言切换和品牌色立即渲染；页面标题和数据来源要等数据加载完再调 showSource()。
@@ -9,6 +8,10 @@ export function mountTopbar(ctx) {
   const { $, available, brand, lang, PUBLIC, forceMock } = ctx;
   // 品牌切换：切换时保留其他参数（如 preview），去掉锚点
   const nav = $('[data-brands]');
+  // 查看单枚时，点站标收起详情并回到展台。
+  $('.brand').addEventListener('click', () => {
+    if (document.body.classList.contains('is-inspecting')) $('[data-close]').click();
+  });
   for (const b of available) {
     const a = document.createElement('a');
     const p = new URLSearchParams(location.search);
@@ -20,7 +23,7 @@ export function mountTopbar(ctx) {
     if (b.brand.id === brand.id) a.setAttribute('aria-current', 'page');
     nav.appendChild(a);
   }
-  // 语言切换：胶囊里并排「中」和「EN」，当前语言垫金属滑块；点另一侧跳到同一页面的另一种语言
+  // 语言切换：并排显示「中」和「EN」；点另一侧跳到同一页面的另一种语言
   const sw = $('[data-lang-switch]');
   sw.setAttribute('aria-label', t('nav.lang'));
   for (const [code, label, hreflang] of [['zh', '中', 'zh-CN'], ['en', 'EN', 'en']]) {
@@ -33,7 +36,7 @@ export function mountTopbar(ctx) {
     if (code === lang) a.setAttribute('aria-current', 'true');
     sw.appendChild(a);
   }
-  trackSegThumb(sw, '[aria-current]');
+  document.documentElement.style.setProperty('--export-ink', brand.palette.background);
   document.documentElement.dataset.brand = brand.id;
 
   /** 页面标题和来源标签（本机数据 / 示例数据 / 公开版）。 */

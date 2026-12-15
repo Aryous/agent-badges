@@ -18,29 +18,29 @@
 }
 
 :root {
-  /* 底色：只微微偏暖、接近中性，色彩交给徽章的珐琅 */
-  --bg: #141312;
-  --bg-lift: #242220;
-  --text: #efece4;
-  --muted: #a39e94;
-  --dim: #87827a; /* 可读的次级文字：未选中的标签等，对比度 4.86:1 */
-  --faint: #66625b; /* 只用于不承载信息的装饰 */
-  /* 金：只做点睛（四角星、细金边、焦点环），全页不到 2%。低饱和香槟金，不和徽章的金抢 */
-  --gold: #bfa274;
-  --gold-rim: rgba(191, 162, 116, 0.7); /* 滑块、主按钮那一圈细金边 */
-  /* 锡：中性结构色，控件外框、细双线、分隔线 */
-  --pewter: #8c867b;
-  --pewter-line: rgba(160, 152, 138, 0.32);
-  /* 珐琅：主题色，深午夜蓝，平涂哑光；只用在滑块和主按钮的面上 */
-  --enamel: #18224a;
-  --enamel-lift: #223066; /* 主按钮悬停：珐琅略亮一档 */
-  /* 槽：比底色更深、向内凹的轨道 */
-  --track: #0c0b0a;
-  /* 凸起只靠三个线索：顶边一像素淡亮线、底边一像素淡暗线、很小很软的投影；凹陷是一道淡内阴影 */
-  --relief: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.5);
-  --sunk: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+  --bg: #081525;
+  --bg-lift: #172c45;
+  --surface: #122339;
+  --text: #fbf5e8;
+  --muted: #b8c3d2;
+  --dim: #98a9be;
+  --faint: #667991;
+  --gold: #edc788;
+  --gold-rim: #ba9762;
+  --pewter: #91a4bc;
+  --pewter-line: rgb(165 186 211 / 24%);
+  --line: rgb(181 205 237 / 15%);
+  --enamel: #183354;
+  --enamel-lift: #214570;
+  --track: #04101f;
+  --shadow: rgb(0 5 16 / 40%);
+  --relief: inset 0 1px 0 #fff2, 0 2px 5px var(--shadow);
+  --sunk: inset 0 1px 2px #0004;
   --accent: var(--gold);
-  --line: rgba(239, 236, 228, 0.1);
+  --etch: #ecc581;
+  --edge: #e8c385;
+  --paper-light: 0;
   --font: 'Outfit', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif;
   --sans: var(--font);
   --label-track: 0.18em;
@@ -50,6 +50,28 @@
   --star-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0C8.6 5.2 10.8 7.4 16 8 10.8 8.6 8.6 10.8 8 16 7.4 10.8 5.2 8.6 0 8 5.2 7.4 7.4 5.2 8 0Z'/%3E%3C/svg%3E");
   /* 细颗粒：128px 的平铺图，背景只栅格化一次，不对页面内容施加实时 filter */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f7f4ea;
+  --bg-lift: #fffdf7;
+  --surface: #fffcf4;
+  --text: #14243b;
+  --muted: #545f70;
+  --dim: #647082;
+  --faint: #918978;
+  --gold: #895819;
+  --gold-rim: #bb9559;
+  --pewter: #988d7e;
+  --pewter-line: rgb(116 93 59 / 25%);
+  --line: rgb(103 81 50 / 16%);
+  --track: #e6e0d3;
+  --shadow: rgb(89 63 25 / 17%);
+  --sunk: inset 0 1px 2px #6c491925;
+  --etch: #ba853e;
+  --edge: #be9149;
+  --paper-light: 1;
 }
 
 * {
@@ -71,17 +93,46 @@ body.is-inspecting {
 }
 
 body {
-  /* 从上到下：细颗粒、顶光、四周暗角、底色 */
-  background:
-    var(--grain),
-    radial-gradient(ellipse 70% 55% at 50% -8%, rgba(255, 238, 205, 0.075), transparent 70%),
-    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.35) 100%),
-    var(--bg);
-  background-color: var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
+}
+
+/* 日光在雾面纸上漫反射，夜间只照亮陈列台。两层单独淡变，纹理不盖住徽章。 */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+body::before {
+  opacity: calc(1 - var(--paper-light));
+  background: var(--grain),
+    radial-gradient(ellipse 49% 52% at 50% 24%, #204569a6, transparent 99%),
+    radial-gradient(ellipse 65% 100% at 54% 10%, #132b48, transparent);
+}
+
+body::after {
+  opacity: var(--paper-light);
+  background: var(--grain),
+    radial-gradient(ellipse 56% 62% at 45% 20%, #fffef9 6%, transparent 86%),
+    linear-gradient(117deg, #dbceb349, transparent 24%, transparent 70%, #eaddbf47);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .relighting body,
+  .relighting .topbar {
+    transition: color .65s, background-color .72s;
+  }
+
+  .relighting body::before,
+  .relighting body::after {
+    transition: opacity .76s;
+  }
 }
 
 #stage,

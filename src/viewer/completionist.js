@@ -129,6 +129,7 @@ export function createCompletionistCoin({ canvas, target = canvas, kit, brand, u
 
   // 像素比沿用舞台的设置（屏幕像素比，最多 2 倍）
   const stage = createStage(canvas);
+  stage.lights.setTheme(document.documentElement.dataset.theme);
   const holder = new Group();
   const pivot = new Group();
   holder.add(pivot);
@@ -305,9 +306,12 @@ export function createCompletionistCoin({ canvas, target = canvas, kit, brand, u
   const s = { off: 0, vel: 0, drag: false, x: 0, t: 0 };
   const listeners = new AbortController();
   const on = (el, type, fn) => el.addEventListener(type, fn, { signal: listeners.signal });
+  on(document, 'wall-theme', ({ detail }) => {
+    stage.lights.setTheme(detail.theme, detail.animate && !reducedMotion && visible && !paused);
+    wake();
+  });
   on(target, 'pointerdown', (e) => {
-    // 只认左键；按在下方说明文字上不转
-    if (e.button !== 0 || e.target.closest?.('figcaption')) return;
+    if (e.button !== 0) return;
     s.drag = true;
     s.x = e.clientX;
     s.t = performance.now();
@@ -361,7 +365,7 @@ export function createCompletionistCoin({ canvas, target = canvas, kit, brand, u
     const sway = reducedMotion ? 0 : ease.inOutSine(Math.min(1, Math.max(0, (intro - 1.5) / 2.5)));
     pivot.rotation.set(0.04 + Math.sin(t * 0.55) * 0.07 * sway, 0.18 + Math.sin(t * 0.37) * 0.22 * sway + s.off, 0);
 
-    // 扫光：进场里的升级、铸成各一道；平时每 9 秒一道很淡的
+    // 切换昼夜时借同一盏点光源轻扫一次，优先保留升级、铸成的扫光。
     let p = -1;
     let peak = 0;
     if (sw.t >= 0) {
@@ -369,6 +373,9 @@ export function createCompletionistCoin({ canvas, target = canvas, kit, brand, u
       p = ease.inOutSine(Math.min(1, sw.t / sw.dur));
       peak = sw.peak;
       if (sw.t >= sw.dur) sw.t = -1;
+    } else if (stage.lights.progress(now) < 1) {
+      p = ease.inOutSine(stage.lights.progress(now));
+      peak = 10;
     } else if (!reducedMotion) {
       p = (t % 9) / 1.6;
       peak = 12;
@@ -378,7 +385,7 @@ export function createCompletionistCoin({ canvas, target = canvas, kit, brand, u
       stage.sweep.distance = box * 2.4;
       stage.sweep.intensity = Math.sin(p * Math.PI) * peak;
     } else stage.sweep.intensity = 0;
-    stage.renderer.render(stage.scene, stage.camera);
+    stage.lights.draw(() => stage.renderer.render(stage.scene, stage.camera), now);
     if (rest) setLoop(false);
   }
 

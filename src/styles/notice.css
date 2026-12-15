@@ -3,13 +3,14 @@
 .notice {
   position: fixed;
   left: 50%;
-  top: 64px;
+  top: 84px;
   transform: translateX(-50%);
   max-width: min(560px, calc(100vw - 32px));
   padding: 10px 14px;
   border: 1px solid var(--pewter-line);
   border-radius: 8px;
-  background: var(--bg-lift);
+  background: var(--surface);
+  box-shadow: 0 6px 24px var(--shadow);
   font-size: 13px;
   line-height: 1.5;
   color: var(--text);

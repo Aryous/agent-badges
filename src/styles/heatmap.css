@@ -1,59 +1,71 @@
-/* 年度热力图：午夜蓝珐琅板（全解锁徽章环带的那套材料）、年份步进、凹点、图例（兼工具开关）、悬浮提示 */
+/* 年度热力图：画面的纸色延伸进日历，数据点保留月章的珐琅与金边。 */
 
 .heat {
-  /* 板上的颜色只在这里用，不进全局变量 */
-  --plate: #141f4d; /* 和徽章的 midnight 同色 */
-  --plate-sunk: #0d1538; /* 凹点 */
-  --plate-frame: rgba(160, 152, 138, 0.42); /* 锡色外框 */
-  --plate-ink: #f3ead6; /* 标题、数字、年份 */
-  --plate-sub: #9aa3c4; /* 统计行 */
-  --plate-month: #b8a982; /* 沙金色月份 */
-  --plate-dim: #8d96b8; /* 星期、图例文字、关掉的工具、步进箭头 */
-  --plate-name: #e6dcc4; /* 图例里的工具名 */
-  --plate-ring: #d9bf86; /* 解锁日的金边 */
-  --dot-gap: 5px;
-  --dot-min: 11px; /* 板太窄时点阵在板内横向滚动，圆点不再缩小 */
+  /* 与深色主页图、月章共用 PLATE。 */
+  --plate: #141f4d;
+  --plate-sunk: #0d1538;
+  --plate-frame: rgba(160, 152, 138, 0.42);
+  --plate-line: rgba(160, 152, 138, 0.22);
+  --plate-ink: #f3ead6;
+  --plate-sub: #9aa3c4;
+  --plate-month: #b8a982;
+  --plate-dim: #8d96b8;
+  --plate-name: #e6dcc4;
+  --plate-ring: #d9bf86;
+  --plate-outline: rgba(184, 169, 130, 0.16);
+  --bead-shade: rgba(3, 9, 26, 0.32);
+  --bead-light: rgba(220, 232, 250, 0.09);
+  --dot-gap: 6px;
+  --dot-min: 11px;
   position: relative;
-  margin-bottom: 52px;
+  margin-bottom: 60px;
 }
 
-/* 珐琅板：午夜蓝底加一层很淡的同心细纹，锡色双线边框，柔和投影。
-   竖向弹性布局：标题行在上，图例在下，点阵在中间，多出来的空间就是呼吸。
-   最小高度（--plate-min）由铸币套装按 CASE 算好写进来，保证电脑上铸币是 120px；落地页没有铸币套装，按内容高度 */
+:root[data-theme='light'] .heat {
+  /* 对应浅色主页图的 IVORY。 */
+  --plate: #f7f2e7;
+  --plate-sunk: #e5ddcc;
+  --plate-frame: rgba(122, 98, 58, 0.5);
+  --plate-line: rgba(122, 98, 58, 0.22);
+  --plate-ink: #141f4d;
+  --plate-sub: #4f5a78;
+  --plate-month: #8c6d34;
+  --plate-dim: #6a7291;
+  --plate-name: #27305a;
+  --plate-ring: #b3812c;
+  --plate-outline: rgba(122, 98, 58, 0.24);
+  --bead-shade: rgba(93, 66, 23, 0.17);
+  --bead-light: rgba(255, 255, 255, 0.8);
+}
+
+/* 热力图也是抽屉滑盖。日常只留上下两条细线，抬起时由 .proof 加上不透光的底。 */
 .heat-plate {
   display: flex;
   flex-direction: column;
   min-height: var(--plate-min, auto);
-  padding: 26px 30px 22px;
-  border-radius: 18px;
-  background: var(--plate);
-  background-image: repeating-radial-gradient(circle at 50% -40%, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 4px);
-  box-shadow:
-    inset 0 0 0 1px var(--plate-frame),
-    inset 0 0 0 5px var(--plate),
-    inset 0 0 0 6px rgba(160, 152, 138, 0.22),
-    0 18px 40px rgba(0, 0, 0, 0.35);
+  padding: 28px 6px 22px;
+  border-block: 1px solid var(--plate-line);
 }
 
-/* 标题行：左边标题，右边年份步进，下面一行统计 */
+/* 年份旁为本机画册入口预留一列。 */
 .heat-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px 20px;
+  gap: 8px clamp(8px, 1.8vw, 26px);
 }
 
 .heat-title {
-  color: var(--plate-ink);
+  color: var(--text);
+  white-space: nowrap;
 }
 
 .heat-summary {
-  grid-column: 1 / -1;
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1.7;
   color: var(--plate-sub);
   font-variant-numeric: tabular-nums;
   transition: opacity 0.25s ease;
@@ -64,17 +76,19 @@
   opacity: 0.25;
 }
 
-:lang(zh) .heat-summary {
-  letter-spacing: var(--label-track-zh);
-}
-
 .heat-summary > span {
   white-space: nowrap;
 }
 
+.heat-summary i {
+  margin-inline: 0.4em;
+  font-style: normal;
+  color: var(--plate-month);
+}
+
 .heat-summary b {
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   color: var(--plate-ink);
 }
 
@@ -102,7 +116,7 @@
 
 .heat-step:hover:not([aria-disabled='true']) {
   color: var(--plate-ink);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--line);
 }
 
 /* 到头的一侧：变淡，点了也没反应 */
@@ -149,7 +163,7 @@
   flex-direction: column;
   justify-content: center;
   min-width: 0;
-  padding: 18px 0 4px;
+  padding: 22px 0 4px;
 }
 
 /* 留出金边和悬停描边的位置：横向滚动会连带裁掉竖向溢出 */
@@ -158,14 +172,14 @@
   padding: 6px 6px 8px;
   overflow-x: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(160, 152, 138, 0.35) transparent;
+  scrollbar-color: var(--plate-frame) transparent;
 }
 
 .heat-body {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 8px;
-  row-gap: 8px;
+  row-gap: 12px;
   /* 星期一栏约 36px，加上每周一列的最小宽度 */
   min-width: calc(var(--weeks) * (var(--dot-min) + var(--dot-gap)) - var(--dot-gap) + 36px);
 }
@@ -179,10 +193,10 @@
 
 .heat-months {
   grid-column: 2;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--plate-month);
   white-space: nowrap;
@@ -230,21 +244,29 @@
   initial-value: #0d1538;
 }
 
-/* 凹点：没有活动是凹下去的深色点，下缘一道很淡的高光 */
+/* 点阵、图例和悬浮提示一起换色。双色珠左右半球共用高光。 */
+.heat-cell,
+.heat-legend i,
+.heat-tip li i {
+  --a: var(--a-dark, var(--plate-sunk));
+  --b: var(--b-dark, var(--plate-sunk));
+}
+
+:root[data-theme='light'] .heat :is(.heat-cell, .heat-legend i, .heat-tip li i) {
+  --a: var(--a-light, var(--plate-sunk));
+  --b: var(--b-light, var(--plate-sunk));
+}
+
 .heat-cell {
   position: relative;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--plate-sunk);
-  box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* 有日期的圆点：左右两半由 heatmap.js 写进 --a / --b（一个工具时两半同色）。
-   切换工具只改这两个变量，约 0.55 秒淡过去；每周一列错开 5ms，从左往右轻轻扫过。
-   凹点的阴影和「亮起」时的三层一一对应，阴影才能一起平滑过渡 */
+/* 每周一列错开 5ms，切换工具或主题时从左往右轻轻扫过。 */
 .heat-cell[data-date]:not(.is-future) {
   background: linear-gradient(90deg, var(--a) 0 50%, var(--b) 50% 100%);
-  box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.55), inset 0 0 0 transparent, 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 2px var(--bead-shade), inset 0 0 0 transparent, 0 1px 0 var(--bead-light);
   transition:
     --a 0.55s cubic-bezier(0.2, 0.7, 0.2, 1),
     --b 0.55s cubic-bezier(0.2, 0.7, 0.2, 1),
@@ -252,16 +274,31 @@
   transition-delay: calc(var(--w) * 5ms);
 }
 
-/* 有活动：填品牌色珐琅，顶部高光、底部暗边，像凸起的珐琅 */
+/* 有活动：填品牌色珐琅，顶部高光、底部暗边。 */
 .heat-cell.is-lit[data-date] {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 1px var(--bead-shade), 0 1px 2px var(--bead-shade);
+}
+
+.heat-cell[data-date]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(ellipse 55% 36% at 38% 25%, rgba(255, 255, 255, 0.3), transparent);
+  transition: opacity 0.45s ease;
+  transition-delay: calc(var(--w) * 5ms);
+}
+
+.heat-cell.is-lit::before {
+  opacity: 1;
 }
 
 /* 年初的占位格和未来的日子：淡轮廓，仍然占位，保证每周一列对齐 */
 .heat-cell.is-pad,
 .heat-cell.is-future {
   background: none;
-  box-shadow: inset 0 0 0 1px rgba(184, 169, 130, 0.16);
+  box-shadow: inset 0 0 0 1px var(--plate-outline);
 }
 
 /* 解锁徽章的日子：离圆点 1px 一圈 1px 的细金边（连续解锁的日子不叠在一起）。
@@ -288,6 +325,7 @@
 
 /* 新建的点阵直接上色，不过渡 */
 .heat-grid.is-still .heat-cell,
+.heat-grid.is-still .heat-cell::before,
 .heat-grid.is-still .heat-cell::after {
   transition: none;
 }
@@ -298,7 +336,7 @@
 }
 
 .heat-cell[data-date]:not(.is-future):not(.is-unlock):hover {
-  outline: 1.5px solid rgba(243, 234, 214, 0.85);
+  outline: 1.5px solid var(--plate-ink);
   outline-offset: 1.5px;
 }
 
@@ -308,43 +346,39 @@
 
 /* ---------- 图例就是开关：每个工具一项（工具名 + 它自己的四级色阶），同一天都用，解锁金边 ---------- */
 
-.heat-rule {
-  margin-top: 14px;
-}
-
 .heat-legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 20px;
-  margin-top: 14px;
+  gap: 8px 20px;
+  margin-top: 16px;
   font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--plate-dim);
+  letter-spacing: 0.025em;
+  color: var(--muted);
 }
 
-.heat-legend-tools,
+.heat-key,
 .heat-toggles {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: 4px 18px;
 }
 
-/* 按钮有 10px 内边距：往左挪回去，工具名和板上的文字对齐（「同一天都用」折到下一行时也对齐） */
 .heat-toggles {
-  margin-left: -10px;
+  gap: 4px;
+  margin-left: -6px;
 }
 
 .heat-brand {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  height: 30px;
-  padding: 0 10px;
+  height: 34px;
+  padding: 0 6px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 6px;
   background: none;
   font: inherit;
   color: var(--plate-name);
@@ -353,7 +387,7 @@
 }
 
 .heat-brand:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--line);
 }
 
 .heat-brand:focus-visible {
@@ -371,9 +405,9 @@
   gap: 4px;
 }
 
-/* 色阶：和点阵同一个取色函数（--c 由 heatmap.js 写入），关掉时依次错开变成空心圈 */
+/* 色阶：和点阵同一套配色，关掉时依次错开变成空心圈。 */
 .heat-ramp i {
-  background-color: var(--c);
+  background-color: var(--a);
   transition: background-color 0.35s ease, box-shadow 0.35s ease;
   transition-delay: calc(var(--k) * 40ms);
 }
@@ -385,13 +419,13 @@
 
 .heat-brand[aria-pressed='false'] b {
   text-decoration: line-through;
-  text-decoration-color: rgba(141, 150, 184, 0.45);
+  text-decoration-color: var(--plate-frame);
   text-decoration-thickness: 1px;
 }
 
 .heat-brand[aria-pressed='false'] .heat-ramp i {
   background-color: transparent;
-  box-shadow: inset 0 0 0 1px rgba(141, 150, 184, 0.4), inset 0 0 0 transparent, 0 0 0 transparent;
+  box-shadow: inset 0 0 0 1px var(--plate-frame), inset 0 0 0 transparent, 0 0 0 transparent;
 }
 
 /* 只剩一个工具时再点它：轻轻左右晃一下，状态不变 */
@@ -413,7 +447,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 1px var(--bead-shade), 0 1px 1px var(--bead-shade);
 }
 
 .heat-legend-both,
@@ -436,6 +470,10 @@
   opacity: 0;
 }
 
+.heat-legend-both i {
+  background: linear-gradient(90deg, var(--a) 0 50%, var(--b) 50% 100%);
+}
+
 /* 和点阵上的一样：凹点外隔 1px 板色，再一圈 1px 金边 */
 .heat-legend-unlock i {
   margin: 0 2px;
@@ -451,12 +489,12 @@
   left: 0;
   z-index: 5;
   min-width: 200px;
-  max-width: 300px;
+  max-width: min(300px, 100% - 12px);
   padding: 10px 12px;
   border: 1px solid var(--pewter-line);
   border-radius: 10px;
-  background: var(--bg-lift);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  background: var(--surface);
+  box-shadow: 0 10px 26px var(--bead-shade);
   font-size: 12px;
   line-height: 1.45;
   color: var(--text);
@@ -492,6 +530,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  background: var(--a);
 }
 
 .heat-tip li b {
@@ -529,8 +568,7 @@
 
 /* 书口落在年份左侧，切换年份与工具时始终使用同一次采集。 */
 .heat-head:has(.heat-traces:not([hidden])) {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: clamp(5px, 1.6vw, 22px);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
 }
 .heat-traces:not([hidden]) {
   display: inline-flex;
@@ -538,15 +576,47 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 5px;
-  color: var(--plate-ring);
-  font: 500 15px/1.2 Georgia, 'Songti SC', serif;
+  color: var(--gold);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: 500 15px/1.2 var(--font);
   white-space: nowrap;
 }
 .heat-traces svg { fill: none; stroke: currentColor; stroke-width: 1.5; width: 19px; }
-.heat-traces:hover, .heat-traces:focus-visible { color: #fff4d8; }
+.heat-traces:hover, .heat-traces:focus-visible { color: var(--text); }
 .heat-traces-error { color: var(--plate-ink); grid-column: 1 / -1; font-size: 13px; }
 .heat-traces-error:empty { display: none; }
+
+@media (max-width: 850px) {
+  .heat-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .heat-head:has(.heat-traces:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .heat-summary { grid-row: 2; grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .heat-plate { padding: 20px 4px 16px; }
+  .heat-legend { margin-top: 8px; }
+  .heat-key { font-size: 11px; gap: 12px; }
+  .heat-mid { padding-top: 20px; }
+  .heat-scroll { margin-inline: -4px; padding-inline: 4px; }
+}
+
 @media (max-width: 440px) {
+  .heat-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1em;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .heat-summary i { display: none; }
+  .heat-ramp { gap: 3px; }
+  .heat-brand { gap: 6px; }
   .heat-traces:not([hidden]) { font-size: 13px; padding: 0; gap: 3px; }
   .heat-head:has(.heat-traces:not([hidden])) .heat-title { font-size: 14px; letter-spacing: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heat-cell[data-date]::before { transition: none; }
 }

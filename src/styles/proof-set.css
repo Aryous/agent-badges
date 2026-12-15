@@ -1,13 +1,29 @@
-/* 年度铸币套装：热力图板下面的礼盒（黄铜铭牌 + 丝绒托盘 + 月章），皮质拉环，抽屉式滑盖 */
+/* 年度铸币套装：热力图下的礼盒，深色丝绒或浅色麂皮托盘。 */
 
 /* 抽屉：任何宽度下都和板子一样高，开关的过程中也不变；只裁上沿，滑上去的板子消失在礼盒上沿里，左右和下方的阴影保留。
    礼盒的各个尺寸（--case-*）由 proof-set.js 从 CASE 写进来 */
 .proof {
   --slide: 0.75s cubic-bezier(0.45, 0.05, 0.25, 1);
-  --velvet: radial-gradient(120% 90% at 50% 0%, #1c2a62, #0e1640 70%);
+  --velvet: radial-gradient(120% 90% at 40% 0%, #1b304b, #0c172a 90%);
+  --wood: #433628;
+  --hollow: #0a1221;
+  --hollow-shade: rgba(0, 4, 15, 0.6);
+  --pull: #182842;
+  --pull-trim: #c6a571;
+  --brass: linear-gradient(120deg, #bea069, #f2d9a4 42%, #dfbe83 65%, #b79760);
   position: relative;
   height: var(--plate-h, auto);
   clip-path: inset(0 -100px -100px -100px);
+}
+
+:root[data-theme='light'] .proof {
+  --velvet: radial-gradient(120% 90% at 40% 0%, #f7efe0, #eaddc9 90%);
+  --wood: #ba9466;
+  --hollow: #daccb6;
+  --hollow-shade: rgba(95, 61, 25, 0.25);
+  --pull: #9c5a35;
+  --pull-trim: #ebc89a;
+  --brass: linear-gradient(120deg, #c39e5d, #fce9b6 42%, #edcc90 65%, #cba366);
 }
 
 /* ---------- 礼盒 ---------- */
@@ -21,12 +37,15 @@
   gap: var(--case-side-gap);
   padding: var(--case-pad);
   box-sizing: border-box;
-  border-radius: 18px;
-  background: #2a2724;
+  border-radius: 12px;
+  background:
+    var(--grain),
+    linear-gradient(95deg, transparent, rgba(255, 227, 192, 0.13), transparent 70%),
+    var(--wood);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 2px 0 rgba(255, 255, 255, 0.05),
-    0 18px 40px rgba(0, 0, 0, 0.35);
+    inset 0 0 0 1px var(--hollow-shade),
+    inset 0 2px 0 rgba(255, 255, 255, 0.25),
+    0 6px 16px var(--bead-shade);
   overflow: hidden;
   visibility: hidden;
 }
@@ -35,13 +54,17 @@
   visibility: visible;
 }
 
+.proof-side,
+.proof-tray {
+  border-radius: 7px;
+  background: var(--grain), var(--velvet);
+  box-shadow: inset 0 2px 10px var(--hollow-shade), inset 0 0 0 1px var(--hollow-shade);
+}
+
 .proof-side {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  background: var(--velvet);
-  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55);
 }
 
 /* 黄铜铭牌：年份、PROOF SET、细线下面的状态。小字都不小于 11px、不降透明度（深墨色在黄铜最暗处也有 4.5:1） */
@@ -49,14 +72,14 @@
   width: 152px;
   padding: 10px 14px 14px; /* 年份上方自带字形留白，下边多给一点，墨迹在铭牌里上下居中 */
   box-sizing: border-box;
-  border-radius: 8px;
+  border-radius: 4px;
   text-align: center;
-  background: linear-gradient(#cdb17a, #a3874f);
+  background: var(--grain), var(--brass);
   color: #2a2216;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     inset 0 -1px 0 rgba(0, 0, 0, 0.2),
-    0 2px 4px rgba(0, 0, 0, 0.55);
+    0 2px 4px var(--hollow-shade);
 }
 
 .proof-brass b {
@@ -111,11 +134,6 @@
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
-  border-radius: 12px;
-  background: var(--velvet);
-  box-shadow:
-    inset 0 2px 14px rgba(0, 0, 0, 0.6),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 
 .proof-tray::-webkit-scrollbar {
@@ -128,10 +146,10 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, #0a1033, #121b4a 70%);
+  background: var(--grain), var(--hollow);
   box-shadow:
-    inset 0 4px 10px rgba(0, 0, 0, 0.7),
-    0 1px 0 rgba(255, 255, 255, 0.06);
+    inset 0 4px 10px var(--hollow-shade),
+    0 1px 0 var(--bead-light);
 }
 
 /* 空槽的月份要淡，但读得出：11px，和凹槽最亮处也有 3:1 以上 */
@@ -141,12 +159,12 @@
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #6470a4;
+  color: var(--plate-sub);
 }
 
 .proof-medal {
   width: 96%;
-  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 4px 5px var(--hollow-shade));
 }
 
 .proof-medal svg {
@@ -187,7 +205,7 @@
 
 .proof-ring {
   fill: none;
-  stroke: var(--plate-ring);
+  stroke: #d9bf86; /* 月章两种环境下都是午夜蓝盘面 */
   stroke-width: 1.1;
 }
 
@@ -228,20 +246,21 @@
     box-shadow 0.22s ease;
 }
 
+/* 礼盒显现的同一帧盖住托盘，合拢后再与页面融在一起。 */
+.proof.is-shown .heat-plate {
+  background: var(--grain), var(--surface);
+}
+
 .proof.is-lifted .proof-sheet > .heat-plate {
   transform: scale(1.012) translateY(-3px);
-  box-shadow:
-    inset 0 0 0 1px var(--plate-frame),
-    inset 0 0 0 5px var(--plate),
-    inset 0 0 0 6px rgba(160, 152, 138, 0.22),
-    0 30px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 16px 24px var(--bead-shade);
 }
 
 .proof.is-open .proof-sheet {
   transform: translateY(calc(-100% + 6px));
 }
 
-/* 皮质拉环：深蓝皮革、金色明线、一颗铜铆钉；悬停时轻轻翘起 */
+/* 皮质拉环：金色明线、一颗铜铆钉；悬停时轻轻翘起 */
 .proof-pull {
   position: absolute;
   z-index: 4;
@@ -255,10 +274,11 @@
   border-radius: 0 0 12px 12px;
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.08), transparent 60%),
-    #1a2453;
+    var(--grain),
+    var(--pull);
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.4),
-    0 4px 5px rgba(0, 0, 0, 0.55);
+    inset 0 0 0 1px var(--hollow-shade),
+    0 4px 5px var(--bead-shade);
   cursor: grab;
   touch-action: none;
   transform-origin: 50% 0;
@@ -269,7 +289,7 @@
   content: '';
   position: absolute;
   inset: 4px;
-  border: 1px dashed rgba(217, 191, 134, 0.75);
+  border: 1px dashed var(--pull-trim);
   border-top: 0;
   border-radius: 0 0 9px 9px;
 }
@@ -353,7 +373,7 @@
   position: relative;
   visibility: hidden;
   opacity: 0;
-  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 4px 5px var(--hollow-shade));
 }
 
 .proof-art img,
@@ -366,7 +386,8 @@
 }
 
 .proof-tray.has-art .proof-art {
-  visibility: visible;
+  /* 预加载的 3D 图片跟随托盘显隐，显式 visible 会穿透盖子。 */
+  visibility: inherit;
   opacity: 1;
   transition: opacity 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
 }

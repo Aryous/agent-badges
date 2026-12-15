@@ -512,6 +512,28 @@ async function proofCycle(page) {
   const next = await page.locator('[data-next] .profile-item img[src^="data:image/png"]').count();
   check('最近获得、即将解锁各 3 枚，且带缩略图', recent === 3 && next === 3, `${recent} / ${next}`);
 
+  // 切换光线、再换一枚查看，原位、日期和键盘焦点都应保留。
+  const selected = page.locator('[data-recent] [aria-current="true"]');
+  const nextId = await page.locator('[data-recent] [data-place="right"]').getAttribute('data-id');
+  await page.locator('[data-step="1"]').click();
+  const caption = await page.locator('.showcase-caption').textContent();
+  const scheme = await page.locator('html').getAttribute('data-theme');
+  await page.locator('[data-light-switch]').click();
+  await waitUntil(page, '陈列台光线稳定', () => !document.documentElement.classList.contains('relighting'));
+  const switched = await page.locator('html').getAttribute('data-theme');
+  check('日月切换后不丢失展台的选择和日期',
+    switched === (scheme === 'light' ? 'dark' : 'light') && (await selected.getAttribute('data-id')) === nextId
+      && caption === await page.locator('.showcase-caption').textContent() && /\d{4}\.\d{2}\.\d{2}/.test(caption));
+  await selected.press('Enter');
+  await page.locator('#overlay').waitFor({ state: 'visible' });
+  const openedId = new URL(page.url()).hash.slice(1);
+  await page.keyboard.press('Escape');
+  await page.locator('#overlay').waitFor({ state: 'hidden' });
+  check('展台打开对应徽章，关闭后焦点回到展台', openedId === nextId && await selected.evaluate((el) => el === document.activeElement));
+  await page.keyboard.press('ArrowLeft');
+  check('方向键切回最新获得的一枚', await selected.evaluate((el) => el === el.parentElement.firstElementChild));
+  await page.locator('.wall-actions a[href="#heat-slot"]').click();
+
   const days = await page.locator('.heat-cell[data-date]').count();
   check('热力图一年 365 或 366 格', days === 365 || days === 366, String(days));
   // 年份步进：点「上一年」切到 2025 再点「下一年」切回；点阵淡出、重建、淡入，统计行淡一下再换数字
@@ -568,6 +590,8 @@ async function proofCycle(page) {
 
   // 年度铸币套装：点拉环，板子滑上去露出礼盒；再点一下原路关上
   const { closed: proofClosed, mid: proofMid, open: proofOpen, back: proofBack } = await proofCycle(page);
+  check('关闭抽屉时月章不穿透热力图', await page.locator('.proof-art').evaluateAll((arts) =>
+    arts.every((art) => getComputedStyle(art).visibility === 'hidden')));
   check(
     '点拉环打开铸币套装：aria-expanded，月章数等于有活动的月份数，礼盒和板子一样高',
     proofClosed.expanded === 'false' && proofClosed.caseInert && proofOpen.expanded === 'true' && proofOpen.controls === 'region' && proofOpen.medals === proofOpen.months && proofOpen.months > 0 && proofOpen.plateInert && !proofOpen.caseInert && proofOpen.boxH === proofOpen.plateH,
@@ -919,6 +943,10 @@ async function proofCycle(page) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url, { timeout: NAV_TIMEOUT });
   await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 180000 });
+  const toggle = page.locator('[data-light-switch]');
+  await toggle.click();
+  check('减少动态效果时日月币直接翻面', await toggle.evaluate((el) =>
+    !document.documentElement.classList.contains('relighting') && el.getAnimations({ subtree: true }).length === 0));
   await page.locator('.proof-pull').click();
   // 点下去之后立刻读：不等任何一帧动画
   const opened = await page.evaluate(() => {

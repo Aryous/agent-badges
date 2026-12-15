@@ -2,14 +2,20 @@
 
 /* ---------- 单枚查看遮罩 ---------- */
 
+.overlay,
+.overlay.is-tile::before {
+  /* 月章飞出时单独淡入底色，其他徽章随整层淡入。两种入口共用同一束顶光。 */
+  /* 用 currentColor 让光晕与背景分别渐变，避免整张渐变图瞬切。 */
+  color: var(--bg-lift);
+  background: radial-gradient(ellipse 74% 67% at 47% 34%, currentColor, transparent 80%), var(--bg);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
 .overlay {
   position: fixed;
   inset: 0;
   z-index: 10;
-  background: radial-gradient(ellipse 80% 70% at 50% 42%, var(--bg-lift) 0%, var(--bg) 70%);
-  background-color: var(--bg);
-  opacity: 0;
-  transition: opacity 0.3s ease;
 }
 
 .overlay.is-open {
@@ -44,6 +50,7 @@
   height: 10px;
   border-radius: 50%;
   background: var(--metal);
+  box-shadow: 0 0 0 1px var(--pewter-line), inset 0 -1px 2px var(--shadow);
   opacity: 0.25;
 }
 
@@ -56,7 +63,8 @@
 }
 
 .tier-ladder li.is-current {
-  background: rgba(239, 236, 228, 0.07);
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--pewter-line);
   color: var(--text);
 }
 
@@ -87,6 +95,7 @@
 .inspector {
   position: fixed;
   inset: 0;
+  color: var(--text);
   pointer-events: none;
   z-index: 3;
 }
@@ -97,7 +106,7 @@
 
 .btn-back {
   position: absolute;
-  top: 64px;
+  top: 88px;
   left: var(--gutter);
   display: inline-flex;
   align-items: center;
@@ -105,13 +114,17 @@
   padding: 7px 12px 7px 8px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(20, 19, 18, 0.5);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
   backdrop-filter: blur(8px);
   font-size: 13px;
   color: var(--muted);
   cursor: pointer;
   pointer-events: auto;
   transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+@media (max-width: 640px) {
+  .btn-back { top: 72px; }
 }
 
 .btn-back:hover {
@@ -224,14 +237,28 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 80% 70% at 50% 42%, var(--bg-lift) 0%, var(--bg) 70%);
-  background-color: var(--bg);
-  opacity: 0;
-  transition: opacity 0.3s ease;
 }
 
 .overlay.is-tile.is-open::before {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .relighting .overlay:not(.is-tile),
+  .relighting .overlay.is-tile::before {
+    transition: opacity .3s ease, color .72s, background-color .72s;
+  }
+
+  .relighting .inspector {
+    transition: color .65s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .overlay.is-tile::before {
+    transition: none;
+  }
 }
 
 /* ---------- 月章的数字和图例 ---------- */
@@ -279,11 +306,11 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-/* 金边和热力图的 --plate-ring 同色；那个变量只在热力图里定义，遮罩里用不到，这里直接写色值 */
 .medal-legend i.is-ring {
   box-sizing: border-box;
-  border: 1.5px solid #d9bf86;
-  background: #141f4d;
+  border: 1.5px solid var(--gold);
+  background: var(--track);
 }

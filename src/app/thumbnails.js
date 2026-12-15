@@ -10,11 +10,13 @@ const THUMB_SIZE = 480;
  */
 export async function renderThumbnails(ctx, { grid, profile, inspect }) {
   const renderer = createBadgeRenderer(ctx.stage);
+  // 先画首屏的三枚大图，陈列墙沿用同一张图，不改变徽章注册和分享海报的顺序。
+  const order = [...new Set([...profile.recent, ...ctx.items])];
   await forEachFrame(
-    ctx.items,
+    order,
     (item) => {
       ctx.ensureBuilt(item);
-      const src = renderer.snapshot(item, { size: THUMB_SIZE, fill: 0.92 });
+      const src = renderer.snapshot(item, { size: profile.recent.includes(item) ? 640 : THUMB_SIZE, fill: 0.92 });
       grid.setThumbnail(item, src);
       profile.setThumbnail(item.config.id, src);
       item.thumb = src;

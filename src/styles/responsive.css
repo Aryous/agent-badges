@@ -1,25 +1,4 @@
-/* 媒体查询（窄屏、减弱动效）；必须放在最后，才能覆盖前面各组件的基础规则 */
-
 @media (max-width: 640px) {
-  .source {
-    display: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .topbar {
-    padding-top: 16px;
-  }
-  .brand-tab {
-    font-size: 16px;
-    padding: 2px 0 6px;
-  }
-  .brand-sub {
-    display: none;
-  }
-  .btn-back {
-    top: 56px;
-  }
   .desc {
     font-size: 13px;
   }
@@ -81,83 +60,7 @@
   }
 }
 
-/* 第一栏放不下三列数字和一行按钮时，全解锁徽章这一栏单独占一行 */
-@media (max-width: 1100px) {
-  .profile-plate {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 24px;
-  }
-
-  .profile-plate > :first-child {
-    grid-column: 1 / -1;
-    padding: 0 4px 24px;
-    border-bottom: 1px solid var(--pewter-line);
-  }
-
-  .profile-plate > :nth-child(2) {
-    border-left: 0;
-    padding-left: 4px;
-  }
-}
-
 @media (max-width: 640px) {
-  .profile-plate {
-    grid-template-columns: 1fr;
-    row-gap: 0;
-  }
-
-  .profile-plate > * {
-    padding: 20px 4px 0;
-    border-left: 0;
-  }
-
-  .profile-plate > * + * {
-    border-top: 1px solid var(--pewter-line);
-    margin-top: 20px;
-  }
-
-  .profile-plate > :first-child {
-    padding-top: 0;
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
-
-  /* 手机：全解锁徽章、三个数字、两个按钮居中成一列，徽章的右边不留空 */
-  .profile-main {
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-  }
-
-  .profile-coin {
-    --coin: 140px;
-  }
-
-  .profile-facts {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .profile-stats {
-    text-align: center;
-  }
-
-  .profile-stats dd {
-    font-size: 22px;
-  }
-
-  .wall-bar {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  /* 热力图：板的内边距酌减（浮层左右也限制在这个内容区里）；标题和年份步进仍在一行；点阵在板内横向滚动 */
-  .heat-plate {
-    padding: 20px 18px 18px;
-    border-radius: 16px;
-  }
-
   .heat {
     --dot-min: 12px;
     --dot-gap: 4px;

@@ -17,16 +17,16 @@ export function createLoop(ctx, inspector) {
       m.emissiveIntensity = 0.06 + 0.3 * (0.5 + 0.5 * Math.sin(t * 3.4));
     }
     // 静止时超采样；呼吸发光不算移动。收敛后停笔，但呼吸发光、补间（获得动画的火花）还在动时一直画
-    const { camera, sweep } = stage;
+    const { camera, sweep, lights } = stage;
     const h = current?.holder;
-    const still = accum.render(
+    const still = lights.draw((level) => accum.render(
       signature([
         ...(h ? [h.position.x, h.position.y, h.position.z, h.scale.x, current.pivot.rotation.x, current.pivot.rotation.y] : []),
         camera.position.x, camera.position.y, camera.position.z, camera.zoom,
-        sweep.intensity, sweep.position.x, sweep.position.y,
+        sweep.intensity, sweep.position.x, sweep.position.y, level,
       ]),
       pulses.length > 0 || tweens.list.length > 0,
-    );
+    ), now);
     // 停稳一小会儿后，背面刻字换成 2048 的清晰版本。上传大贴图会卡一下，静止时看不出来
     if (still === 12 && current && setEngravingSize(current.badge, 2048)) accum.restart();
   }

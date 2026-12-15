@@ -1,6 +1,5 @@
 import { createGrid } from '../viewer/grid.js';
 import { t } from '../viewer/i18n.js';
-import { trackSegThumb } from '../viewer/seg.js';
 
 /** 陈列墙：按系列排的网格和「全部 / 已获得 / 未解锁」筛选。 */
 export function mount(ctx) {
@@ -14,11 +13,13 @@ export function mount(ctx) {
 
   const unlockedCount = items.filter((it) => it.state.unlocked).length;
   const FILTERS = [
-    ['all', t('filter.all'), items.length],
+    ['all', t('wall.title'), items.length],
     ['unlocked', t('filter.unlocked'), unlockedCount],
     ['locked', t('filter.locked'), items.length - unlockedCount],
   ];
-  $('[data-wall-title]').textContent = t('wall.title');
+  $('[data-share]').addEventListener('click', (e) => ctx.emit('poster', { viaKeyboard: e.detail === 0 }));
+  $('[data-shelf]').hidden = Boolean(ctx.PUBLIC);
+  if (!ctx.PUBLIC) $('[data-shelf]').addEventListener('click', (e) => ctx.emit('shelf', { viaKeyboard: e.detail === 0 }));
   const filterEl = $('[data-filter]');
   filterEl.setAttribute('aria-label', t('filter.label'));
   for (const [mode, label, n] of FILTERS) {
@@ -38,6 +39,5 @@ export function mount(ctx) {
     empty.textContent = t('filter.empty');
   }
   setFilter('all');
-  trackSegThumb(filterEl);
   return { grid, setFilter };
 }

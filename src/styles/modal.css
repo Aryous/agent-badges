@@ -13,8 +13,12 @@ body.is-modal {
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  background: rgba(10, 10, 9, 0.72);
+  background: rgb(3 10 24 / 68%);
   backdrop-filter: blur(6px);
+}
+
+:root[data-theme='light'] .modal {
+  background: rgb(25 36 54 / 32%);
 }
 
 .modal-card {
@@ -24,8 +28,8 @@ body.is-modal {
   max-height: 100%;
   border: 1px solid var(--pewter-line);
   border-radius: 18px;
-  background: var(--bg-lift);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  background: var(--surface);
+  box-shadow: 0 24px 72px var(--shadow);
   overflow: hidden;
 }
 
@@ -64,8 +68,13 @@ body.is-modal {
 }
 
 .btn-icon:hover {
-  background: rgba(239, 236, 228, 0.08);
+  background: var(--line);
   color: var(--text);
+}
+
+.btn-icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .poster-preview {
@@ -87,7 +96,7 @@ body.is-modal {
 
 /* 透明图放在棋盘格上预览，看得出哪里是透明的 */
 .shelf-preview img {
-  background: repeating-conic-gradient(rgba(239, 236, 228, 0.06) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+  background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
 }
 
 .shelf-foot {

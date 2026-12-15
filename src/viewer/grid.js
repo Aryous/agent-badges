@@ -56,7 +56,7 @@ export function createGrid({ root, series, items, onSelect }) {
     // 悬停倾斜：指针在哪，徽章就朝哪边翻一点，高光跟着走
     const art = el.querySelector('.tile-art');
     el.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
+      if (!state.unlocked || e.pointerType === 'touch' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const r = art.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width - 0.5;
       const y = (e.clientY - r.top) / r.height - 0.5;
