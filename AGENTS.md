@@ -20,7 +20,7 @@ Docs and code are one thing: every contract below is enforced by a test. If you 
 
 `npm run dev` serves the wall on :5173 with data from `~/.agent-badges` (`npm run collect` fills it). Wall URL params: `?source=mock`, `?lang=en|zh`, `?brand=<tool>`, `#<badge-id>`, `?preview=unlocked&tier=N`.
 
-CI runs `check:browser` and `check:site` on Linux with software rendering; `scripts/visual.mjs` compares pixels, needs a real GPU and runs only locally.
+CI uses software rendering on Linux. Each wall suite in `scripts/wall/` runs once on its own runner. The default `npm run check:browser` runs all four suites. Keep the matrix and local coverage in sync — `tests/wall-ci.test.js`. Run `scripts/visual.mjs` locally on a real GPU for pixel comparisons.
 
 ## Map
 
