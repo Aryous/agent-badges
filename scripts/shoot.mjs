@@ -152,6 +152,14 @@ async function fling(page, x, y, pxPerSecond = 2000) {
   await cdp.detach();
 }
 
+// ready 代表整墙缩略图已画完。单独计时，避免把新开页面和交互的成本混在一起。
+async function openWall(page, tag, address = url) {
+  const start = performance.now();
+  await page.goto(address, { timeout: NAV_TIMEOUT });
+  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: WAIT_TIMEOUT });
+  console.log(`  [${tag}] 导航至整墙缩略图就绪 ${((performance.now() - start) / 1000).toFixed(1)}s`);
+}
+
 async function session(viewport, tag) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
   const errors = [];
@@ -171,8 +179,7 @@ async function session(viewport, tag) {
     }
     requestAnimationFrame(sample);
   });
-  await page.goto(url, { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 180000 });
+  await openWall(page, tag);
   const first = await page.evaluate(() => window.__wallFirstFrame);
   const label = await page.locator('[data-light-switch]').getAttribute('aria-label');
   check(`${tag} 首帧日历图标没有放大或变成黑块`,
@@ -493,8 +500,7 @@ async function dragProof(page, label, distance, open) {
       }
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
   });
-  await page.goto(url, { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 180000 });
+  await openWall(page, '档案与热力图');
 
   const ringCount = Number(await page.locator('.profile-count b').textContent());
   const unlockedTiles = await page.locator('.tile:not(.is-locked)').count();
@@ -734,16 +740,21 @@ async function dragProof(page, label, distance, open) {
     preserved.expanded === 'true' && preserved.year === proofOpen.year && preserved.medals === proofOpen.medals
       && await page.locator('html').getAttribute('data-theme') === scheme);
 
-  const bead = await page.evaluate(() => {
-    const c = document.querySelector('.proof-slot[data-m] .proof-hit circle[data-date]');
-    const r = c.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, date: c.dataset.date };
-  });
-  await page.mouse.move(bead.x, bead.y);
-  await page.waitForTimeout(200);
-  const tipShown = await page.evaluate(() => !document.querySelector('.heat-tip').hidden);
-  check('悬停 3D 月章上的珠子，显示当天的详情', tipShown, bead.date);
+  // 扫光计时结束时浏览器可能仍在合成换色快照。等过渡结束，再让真实鼠标命中托盘里那颗珠子。
+  await page.waitForFunction(() => !document.activeViewTransition &&
+    !document.getAnimations().some(a => a.animationName === 'room-light'), null, { timeout: WAIT_TIMEOUT });
+  await page.locator('.proof').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const bead = page.locator('.proof-tray.has-art .proof-slot[data-m] .proof-hit circle[data-date]').first();
+  const date = await bead.getAttribute('data-date');
+  const [year, month, day] = date.split('-').map(Number);
+  const detail = page.locator('.heat-tip .heat-tip-date');
+  await bead.hover({ timeout: WAIT_TIMEOUT });
+  await detail.waitFor({ state: 'visible', timeout: WAIT_TIMEOUT });
+  const shown = await detail.textContent();
+  check('悬停 3D 月章上的珠子，显示当天的详情',
+    await bead.evaluate(el => el.matches(':hover')) && shown.startsWith(`${year} 年 ${month} 月 ${day} 日`), `${date} → ${shown}`);
   await page.mouse.move(5, 5);
+  await page.locator('.heat-tip').waitFor({ state: 'hidden', timeout: WAIT_TIMEOUT });
 
   const slotM = await page.evaluate(() => document.querySelector('.proof-slot[data-m]').dataset.m);
   await page.locator(`.proof-slot[data-m="${slotM}"]`).click();
@@ -895,7 +906,8 @@ async function dragProof(page, label, distance, open) {
   check('Esc 关闭海报', !(await page.locator('#poster').isVisible()));
 
   // GitHub 主页图：总览板 + 每个工具一块陈列板，板外透明，1440 像素宽
-  await page.locator('[data-shelf]').click();
+  // 点击本身会启动首批三维绘制，软件渲染时浏览器可能要等这一批结束才返回。
+  await page.locator('[data-shelf]').click({ timeout: WAIT_TIMEOUT });
   // 逐枚渲染几十枚徽章：真实显卡约 5 秒，软件渲染（CI）要几分钟
   await page.waitForFunction(() => window.__badgeApp.shelfURL, null, { timeout: 600000 });
   await page.waitForTimeout(300);
@@ -998,8 +1010,7 @@ async function dragProof(page, label, distance, open) {
   page.on('pageerror', (e) => errors.push(e.message));
   const avatar = `data:image/png;base64,${readFileSync(new URL('../assets/logo.png', import.meta.url)).toString('base64')}`;
   await page.addInitScript((a) => (window.__AGENT_BADGES_IDENTITY__ = { login: 'sample-dev', avatar: a }), avatar);
-  await page.goto(url, { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 180000 });
+  await openWall(page, '带头像的分享海报');
   await page.locator('[data-share]').click();
   await page.waitForFunction(() => window.__badgeApp.posterReady && window.__badgeApp.posterURL, null, { timeout: 60000 });
   const id = await page.evaluate(async (a) => {
@@ -1021,8 +1032,7 @@ async function dragProof(page, label, distance, open) {
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(url, { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 180000 });
+  await openWall(page, '平板');
   const m = await proofCycle(page);
   check(
     '中等宽度 820：铸币套装打开中途、打开后、关上后都和板子一样高，托盘 6 列可以横向滑动，页面无横向溢出',
@@ -1039,8 +1049,7 @@ async function dragProof(page, label, distance, open) {
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(url, { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 180000 });
+  await openWall(page, '减少动态效果');
   const toggle = page.locator('[data-light-switch]');
   await toggle.click();
   check('减少动态效果时日月币直接翻面', await toggle.evaluate((el) =>
@@ -1106,8 +1115,7 @@ async function dragProof(page, label, distance, open) {
       if (document.querySelector('.proof-tray.has-art')) window.__artSeen = true;
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
   });
-  await page.goto(url, { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 180000 });
+  await openWall(page, '月章解码失败');
   await page.locator('.proof-pull').click();
   await waitProof(page, true);
   // 解码是图片画好之后的最后一步：等它被调过、再等落定动画走完，图片要来早就来了
@@ -1134,8 +1142,7 @@ async function dragProof(page, label, distance, open) {
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(url.replace('lang=zh', 'lang=en'), { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 180000 });
+  await openWall(page, '英文', url.replace('lang=zh', 'lang=en'));
   const en = await page.evaluate(() => {
     const box = document.querySelector('.proof');
     return {
@@ -1160,8 +1167,7 @@ async function dragProof(page, label, distance, open) {
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(codexUrl, { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 180000 });
+  await openWall(page, 'Codex', codexUrl);
   await page.screenshot({ path: `${out}/codex-wall.png`, fullPage: true });
   const ids = await page.evaluate(() => window.__badgeApp.ids);
   const loaded = await page.locator('.tile:not(.is-loading) img[src^="data:image/png"]').count();

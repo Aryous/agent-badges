@@ -108,6 +108,14 @@ async function checkDismiss(page, tag, mode, method, motion) {
     (motion ? animated : !effects.length) && await page.locator(`[data-setup="${mode}"]`).evaluate(el => el === document.activeElement));
 }
 
+// 减少动态效果时，第一帧就会就位。等模型画出指定一面，再让截图沿用三维场景的等待上限。
+async function captureFace(page, tag, back) {
+  const model = page.locator(`#inspect[open].inspect-ready #model[aria-pressed="${back}"]`);
+  await model.locator('canvas').waitFor({ state: 'visible', timeout: NAV_TIMEOUT });
+  const face = back ? 'engraving' : 'badge';
+  return model.screenshot({ path: `screenshots/site-${face}-${tag}.png`, timeout: NAV_TIMEOUT });
+}
+
 for (const [tag, viewport] of viewports) {
   // 软件渲染时直接跳到每幕的关键帧，连续动画与手势由独立页的交互测试覆盖。
   const locale = tag === 'desktop' ? 'en-US' : 'zh-CN';
@@ -156,13 +164,11 @@ for (const [tag, viewport] of viewports) {
   await page.screenshot({ path: `screenshots/site-vault-${tag}.png` });
   // 开场的铸造模型只负责动画，点开收藏墙后要能看实物的两面并切换到另一枚。
   await page.locator('#home').click({ timeout: NAV_TIMEOUT });
-  const model = page.locator('#model');
-  await page.locator('#model[aria-pressed="false"] canvas').waitFor({ timeout: NAV_TIMEOUT });
+  const front = await captureFace(page, tag, false);
   const firstName = await page.locator('#viewName').textContent();
-  await model.screenshot({ path: `screenshots/site-badge-${tag}.png` });
-  await model.click({ timeout: NAV_TIMEOUT });
-  await page.locator('#model[aria-pressed="true"]').waitFor({ timeout: NAV_TIMEOUT });
-  await model.screenshot({ path: `screenshots/site-engraving-${tag}.png` });
+  await page.locator('#model').click({ timeout: NAV_TIMEOUT });
+  const back = await captureFace(page, tag, true);
+  check(`[${tag}] 翻面后实物画面发生变化`, !front.equals(back));
   await page.keyboard.press('ArrowRight');
   await page.locator('#model[aria-pressed="false"] canvas').waitFor({ timeout: NAV_TIMEOUT });
   check(`[${tag}] 首枚徽章可翻面，切换藏品后回到正面`, firstName && firstName !== await page.locator('#viewName').textContent());
