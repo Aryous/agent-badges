@@ -555,6 +555,14 @@ async function dragProof(page, label, distance, open) {
   const recent = await page.locator('[data-recent] .profile-item').count();
   const next = await page.locator('[data-next] .profile-item img[src^="data:image/png"]').count();
   check('最近获得、即将解锁各 3 枚，且带缩略图', recent === 3 && next === 3, `${recent} / ${next}`);
+  check('展台、未解锁预览和陈列墙复用同一枚徽章的短遮罩地址', await page.evaluate(() => {
+    const mask = el => el.style.getPropertyValue('--mask');
+    const masks = new Map([...document.querySelectorAll('.tile')].map(tile =>
+      [tile.dataset.id, mask(tile.querySelector('.tile-art'))]));
+    return [...masks.values()].every(url => url.includes('blob:') && url.length < 256) &&
+      [...document.querySelectorAll('.showpiece, [data-next] .is-locked')].every(el =>
+        mask(el) === masks.get(el.closest('[data-id]').dataset.id));
+  }));
 
   // 切换光线、再换一枚查看，原位、日期和键盘焦点都应保留。
   const selected = page.locator('[data-recent] [aria-current="true"]');
@@ -562,8 +570,23 @@ async function dragProof(page, label, distance, open) {
   await page.locator('[data-step="1"]').click();
   const caption = await page.locator('.showcase-caption').textContent();
   const scheme = await page.locator('html').getAttribute('data-theme');
+  // 在换色事件中读取整套样式，避免软件渲染错过短动画。
+  await page.evaluate(() => document.addEventListener('wall-theme', () => {
+    const style = el => getComputedStyle(el);
+    const glints = [...document.querySelectorAll('.tile-art, .showpiece')].filter(el =>
+      getComputedStyle(el, '::after').animationName === 'light-sweep');
+    window.__lighting = {
+      glints: glints.length,
+      center: Boolean(glints[0]?.closest('[data-place="center"]')),
+      recoloring: [document.body, document.querySelector('.topbar'), document.querySelector('.heat-cell.is-lit')]
+        .some(el => style(el).transitionDuration !== '0s'),
+    };
+  }, { once: true }));
   await page.locator('[data-light-switch]').click();
-  await waitUntil(page, '陈列台光线稳定', () => !document.documentElement.classList.contains('relighting'));
+  await waitUntil(page, '陈列台光线稳定', () => window.__lighting && !document.documentElement.classList.contains('relighting'));
+  const lighting = await page.evaluate(() => window.__lighting);
+  check('切换主题时文字、底色与热力图同步换色，只有中央徽章扫光',
+    lighting?.glints === 1 && lighting.center && !lighting.recoloring, JSON.stringify(lighting));
   const switched = await page.locator('html').getAttribute('data-theme');
   check('日月切换后不丢失展台的选择和日期',
     switched === (scheme === 'light' ? 'dark' : 'light') && (await selected.getAttribute('data-id')) === nextId
@@ -699,6 +722,17 @@ async function dragProof(page, label, distance, open) {
 
   // 等滑盖和落定动画都走完（软件渲染一帧要一两秒，不能按固定时间等）
   await waitUntil(page, '滑盖和托盘里的动画走完', () => ['.proof-sheet', '.proof-tray'].every((s) => document.querySelector(s).getAnimations({ subtree: true }).length === 0));
+
+  await page.evaluate(() => {
+    const toggle = document.querySelector('[data-light-switch]');
+    for (let i = 0; i < 3; i++) toggle.click();
+  });
+  await waitUntil(page, '快速切换三次后恢复原来的光线', (theme) =>
+    document.documentElement.dataset.theme === theme && !document.documentElement.classList.contains('relighting'), scheme);
+  const preserved = await proofState(page);
+  check('连续切换光线不影响打开的托盘、已选年份和月章',
+    preserved.expanded === 'true' && preserved.year === proofOpen.year && preserved.medals === proofOpen.medals
+      && await page.locator('html').getAttribute('data-theme') === scheme);
 
   const bead = await page.evaluate(() => {
     const c = document.querySelector('.proof-slot[data-m] .proof-hit circle[data-date]');

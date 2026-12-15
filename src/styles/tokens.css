@@ -99,7 +99,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 日光在雾面纸上漫反射，夜间只照亮陈列台。两层单独淡变，纹理不盖住徽章。 */
+/* 日光在雾面纸上漫反射，夜间只照亮陈列台。 */
 body::before,
 body::after {
   content: '';
@@ -123,16 +123,41 @@ body::after {
     linear-gradient(117deg, #dbceb349, transparent 24%, transparent 70%, #eaddbf47);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .relighting body,
-  .relighting .topbar {
-    transition: color .65s, background-color .72s;
-  }
+/* 明暗各保留完整的文字和底色。从日月币向外换光，只有光沿的窄带交叠。 */
+::view-transition {
+  pointer-events: none;
+}
 
-  .relighting body::before,
-  .relighting body::after {
-    transition: opacity .76s;
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@property --light-radius {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 112%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(root) {
+    /* 遮罩始终覆盖视口，只移动渐变色标，避免光圈被矩形边缘裁切。 */
+    mask-image: radial-gradient(circle farthest-corner at var(--light-origin),
+      #000 calc(var(--light-radius) - 12%), transparent var(--light-radius));
+    animation: room-light .45s cubic-bezier(.32,.08,.28,1) both;
   }
+  @keyframes room-light {
+    from { --light-radius: 0%; }
+    to { --light-radius: 112%; }
+  }
+}
+
+/* 面板随整幅画面换色，保留按钮平时的悬停和抽屉、轮播的独立运动。 */
+.relighting :is(.seg a, .seg button, .btn, .btn-back, .heat-brand, .heat-step, .heat-ramp i),
+.relighting .heat-cell[data-date]:not(.is-future) {
+  transition: none;
 }
 
 #stage,

@@ -109,7 +109,7 @@
   height: 100%;
   display: block;
   filter: drop-shadow(0 2px 1px var(--shadow)) drop-shadow(0 7px 7px var(--shadow));
-  transition: opacity .35s ease, filter .55s;
+  transition: opacity .35s ease;
   user-select: none;
 }
 

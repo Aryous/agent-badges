@@ -37,12 +37,13 @@ function mountStudio(shell, currentTool) {
 }
 
 // 各展区单独保留选中的徽章、筛选、年份和已画好的缩略图。离开展区时挂起批处理，返回时从原处继续。
-function mountCollection(ctx, data, { studio, shelfPanel }) {
+function mountCollection(ctx, data, { studio, shelfPanel, theme }) {
   let resume, inactive, entering, app;
   const overlay = ctx.$('#overlay');
   async function pause() {
-    while (inactive || entering || !overlay.hidden) {
-      await (inactive ?? entering ?? studio().inspect.whenClosed());
+    // 换光期间让出主线程，避免缩略图和月章的同步读回打断过渡。
+    while (inactive || entering || theme.pending || !overlay.hidden) {
+      await (inactive ?? entering ?? theme.pending ?? studio().inspect.whenClosed());
     }
   }
   createItems(ctx, data.valid, data.progress);
@@ -105,7 +106,7 @@ function transitionIn(wall) {
 
 async function main() {
   const shell = createContext();
-  const syncTheme = mountTheme(shell);
+  const theme = mountTheme(shell);
   applyStatic();
   const topbar = mountTopbar(shell);
   mountColophon(shell);
@@ -126,7 +127,7 @@ async function main() {
 
   async function navigate(url) {
     const ticket = ++revision;
-    syncTheme(url.searchParams);
+    theme.sync(url.searchParams);
     const ctx = { ...createContext(url.searchParams), get stage() { return studio().stage; } };
     const id = ctx.brand.id;
     const cached = views.get(id);
@@ -157,7 +158,7 @@ async function main() {
       active = { ctx, wall: shell.$('#wall'), dialog: shell.$('#poster'), notices: data.notices };
       views.set(id, active);
       if (webgl) {
-        active.collection = mountCollection(ctx, data, { studio, shelfPanel });
+        active.collection = mountCollection(ctx, data, { studio, shelfPanel, theme });
       } else {
         // 无 WebGL 的本机墙仍可换工具、选年份和预览年册。
         ctx.$('.wall-bar').hidden = true;

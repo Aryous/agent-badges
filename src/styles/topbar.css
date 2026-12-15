@@ -195,7 +195,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .light-coin { transition: transform .78s cubic-bezier(.25,.7,.2,1.18); }
+  .light-coin { transition: transform .48s cubic-bezier(.25,.7,.2,1.1); }
   .light-switch:hover .light-coin { scale: 1.06; }
 }
 

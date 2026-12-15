@@ -5,9 +5,7 @@
 .overlay,
 .overlay.is-tile::before {
   /* 月章飞出时单独淡入底色，其他徽章随整层淡入。两种入口共用同一束顶光。 */
-  /* 用 currentColor 让光晕与背景分别渐变，避免整张渐变图瞬切。 */
-  color: var(--bg-lift);
-  background: radial-gradient(ellipse 74% 67% at 47% 34%, currentColor, transparent 80%), var(--bg);
+  background: radial-gradient(ellipse 74% 67% at 47% 34%, var(--bg-lift), transparent 80%), var(--bg);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -241,17 +239,6 @@
 
 .overlay.is-tile.is-open::before {
   opacity: 1;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .relighting .overlay:not(.is-tile),
-  .relighting .overlay.is-tile::before {
-    transition: opacity .3s ease, color .72s, background-color .72s;
-  }
-
-  .relighting .inspector {
-    transition: color .65s;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

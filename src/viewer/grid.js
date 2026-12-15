@@ -91,11 +91,11 @@ export function createGrid({ root, series, items, onSelect }) {
       }
       return shown;
     },
-    setThumbnail(item, src) {
+    setThumbnail(item, src, mask) {
       const img = item.tile.querySelector('img');
       img.src = src;
       // 高光只叠在徽章本身（用缩略图的透明通道做遮罩）
-      item.tile.querySelector('.tile-art').style.setProperty('--mask', `url(${src})`);
+      item.tile.querySelector('.tile-art').style.setProperty('--mask', `url(${mask})`);
       img.decode?.().catch(() => {}).finally(() => item.tile.classList.remove('is-loading'));
     },
   };

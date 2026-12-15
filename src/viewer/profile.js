@@ -116,11 +116,11 @@ export function createProfile({ root, items, daily, brandName, onSelect, onCoin 
     coinEl: fig,
     unlocked: h.unlocked.length,
     total,
-    setThumbnail(id, src) {
+    setThumbnail(id, src, mask) {
       el.querySelectorAll(`.profile-item[data-id="${id}"] img`).forEach((img) => {
         img.src = src;
         if (img.closest('.is-locked') || img.parentNode.classList.contains('showpiece')) {
-          img.parentNode.style.setProperty('--mask', `url(${src})`);
+          img.parentNode.style.setProperty('--mask', `url(${mask})`);
         }
       });
     },
