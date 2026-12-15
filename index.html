@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      // 在首帧前选好光线，和主题开关一样优先使用链接中的设置。
+      (() => {
+        const valid = value => value === 'light' || value === 'dark';
+        let theme = new URLSearchParams(location.search).get('theme');
+        if (!valid(theme)) {
+          try { theme = localStorage.getItem('agent-badges.wall-theme'); } catch { /* 离线文件可能禁用存储 */ }
+        }
+        if (!valid(theme)) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
     <title>Agent Badges</title>
   </head>
@@ -41,15 +54,15 @@
         <div class="wall-filter" role="radiogroup" data-filter></div>
         <div class="wall-actions">
           <a href="#heat-slot">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18M8 14h.5m3.5 0h.5m3.5 0h.5M8 17h.5m3.5 0h.5"/></svg>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18M8 14h.5m3.5 0h.5m3.5 0h.5M8 17h.5m3.5 0h.5"/></svg>
             <span data-i18n="heat.title"></span>
           </a>
           <button type="button" data-share data-i18n-aria="profile.share">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2M7 7l5-5 5 5M5 11H3v8q0 2 2 2h14q2 0 2-2v-8h-2"/></svg>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 15V2M7 7l5-5 5 5M5 11H3v8q0 2 2 2h14q2 0 2-2v-8h-2"/></svg>
             <span data-i18n="profile.share"></span>
           </button>
           <button type="button" data-shelf data-i18n-aria="profile.shelf">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21c-5 1.5-4-2.5-7-3M15 22v-3.9c0-1.2-.4-1.8-.9-2.2 3.3-.4 6.9-1.7 6.9-7a5.5 5.5 0 0 0-1.5-3.8c.2-1.1.3-2.2-.2-3.5-1.1.1-2.6.7-4 1.7a15 15 0 0 0-6.6 0c-1.4-1-2.9-1.6-4-1.7a6 6 0 0 0-.2 3.5A5.5 5.5 0 0 0 3 8.9c0 5.3 3.6 6.6 6.9 7-.5.4-.9 1-.9 2.2V22"/></svg>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" aria-hidden="true"><path d="M9 21c-5 1.5-4-2.5-7-3M15 22v-3.9c0-1.2-.4-1.8-.9-2.2 3.3-.4 6.9-1.7 6.9-7a5.5 5.5 0 0 0-1.5-3.8c.2-1.1.3-2.2-.2-3.5-1.1.1-2.6.7-4 1.7a15 15 0 0 0-6.6 0c-1.4-1-2.9-1.6-4-1.7a6 6 0 0 0-.2 3.5A5.5 5.5 0 0 0 3 8.9c0 5.3 3.6 6.6 6.9 7-.5.4-.9 1-.9 2.2V22"/></svg>
             <span data-i18n="profile.shelf"></span>
           </button>
         </div>

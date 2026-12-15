@@ -78,6 +78,7 @@ CI runs `check:browser` and `check:site` on Linux with software rendering; `scri
 25. Only a successful local wall launch enables annual preview. Bind requests to loopback Host, exact Origin and an ephemeral session. Preview the selected year and tools from memory. Keep the local calendar and preview available without WebGL. Exclude the session from all files and demos. Download the same annual bytes as the CLI — `tests/yearbook-preview.test.js`, `tests/demo-guard.test.js`, `tests/plugin.test.js`, `scripts/check-wall-year.mjs`.
 26. Cover high activity, single tools, sparse history, duplicate logs, damaged ledgers and empty users with isolated fixtures. Exercise every artwork in an offline browser, including the four-day tide fallback — `tests/yearbook-personas.test.js`, `scripts/check-year.mjs`.
 27. Both release triggers require the matching version tag. Test and publish the same SHA-512-verified npm archive. Verify Pages before uploading. Only the trusted publishing job may request an npm OIDC token — `tests/release.test.js`.
+28. Load wall styles and resolve the theme before the first paint. Ordinary tool clicks and history navigation reuse the document and inspector. Keep real links for opening another tab. Pause inactive collections and preserve their thumbnails and filters — `tests/wall-boot.test.js`, `scripts/shoot.mjs`.
 
 ## Workflows
 

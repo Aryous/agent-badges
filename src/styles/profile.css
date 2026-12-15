@@ -115,6 +115,12 @@
 }
 
 .profile-item img:not([src]) { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .wall:not(.is-cached) .showpiece img[src] { animation: reveal-piece .3s ease-out; }
+}
+@keyframes reveal-piece {
+  from { opacity: 0; transform: scale(.95); }
+}
 .showpiece img { filter: drop-shadow(0 2px 1px var(--shadow)) drop-shadow(0 10px 9px var(--shadow)); }
 
 .showpiece::after, .tile-art::after {

@@ -90,6 +90,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .brand-tab::before { transition: opacity .2s; }
   .brand-tab svg { transition: opacity .18s, transform .24s ease; }
   .brand-tab:hover svg { transform: translateY(-2px); }
   .brand-tab:active svg { transform: scale(.93); }

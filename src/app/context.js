@@ -5,6 +5,7 @@ import { selectBrand } from './brand-select.js';
 // 面板之间不互相引用，通过 ctx.emit / ctx.on 通信，事件有：
 //   'open'（item, opts）单枚查看  'poster'（opts）分享海报  'shelf'（opts）GitHub 主页图
 //   'inspecting'（true / false）单枚查看打开 / 完全关上（关闭动画播完）
+//   'thumbnail'（item）陈列墙有一枚新缩略图可用
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -24,8 +25,7 @@ function shelfTask(params) {
   return { nonce: params.get('nonce') ?? '', themes: (params.get('themes') ?? 'dark').split(',').filter((x) => ['dark', 'light'].includes(x)) };
 }
 
-export function createContext() {
-  const params = new URLSearchParams(location.search);
+export function createContext(params = new URLSearchParams(location.search)) {
   const handlers = new Map();
   return {
     params,
@@ -48,8 +48,10 @@ export function createContext() {
     ensureBuilt: null,
     $,
     on(event, fn) {
-      if (!handlers.has(event)) handlers.set(event, []);
-      handlers.get(event).push(fn);
+      if (!handlers.has(event)) handlers.set(event, new Set());
+      const listeners = handlers.get(event);
+      listeners.add(fn);
+      return () => listeners.delete(fn);
     },
     emit(event, ...args) {
       for (const fn of handlers.get(event) ?? []) fn(...args);

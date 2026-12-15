@@ -157,8 +157,29 @@ async function session(viewport, tag) {
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
+  // 在应用启动前采样日历出现的第一帧。等缩略图画完再检查会错过无样式闪屏。
+  await page.addInitScript(() => {
+    function sample() {
+      const svg = document.querySelector('.wall-actions a svg');
+      if (!svg) return requestAnimationFrame(sample);
+      const root = document.documentElement;
+      const { width, height } = svg.getBoundingClientRect();
+      window.__wallFirstFrame = {
+        width, height, fill: getComputedStyle(svg).fill,
+        theme: root.dataset.theme, scheme: getComputedStyle(root).colorScheme,
+      };
+    }
+    requestAnimationFrame(sample);
+  });
   await page.goto(url, { timeout: NAV_TIMEOUT });
   await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 180000 });
+  const first = await page.evaluate(() => window.__wallFirstFrame);
+  const label = await page.locator('[data-light-switch]').getAttribute('aria-label');
+  check(`${tag} 首帧日历图标没有放大或变成黑块`,
+    first.width <= 24 && first.height <= 24 && first.fill === 'none', JSON.stringify(first));
+  check(`${tag} 首帧光线和主题开关一致，开关有读屏名称`,
+    first.scheme === first.theme && first.theme === await page.locator('html').getAttribute('data-theme')
+      && label === (first.theme === 'light' ? '切换至午夜主题' : '切换至日光主题'), label);
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${out}/${tag}-wall.png`, fullPage: true });
   return { page, errors };
@@ -1114,12 +1135,51 @@ async function dragProof(page, label, distance, open) {
   const active = page.locator('.brand-tab.is-active');
   const activeName = (await active.textContent()).trim();
   check('品牌切换器高亮 Codex 并标明当前页', activeName === 'Codex' && await active.getAttribute('aria-current') === 'page', activeName);
+  // 不等另一面墙画完所有缩略图就后退，检查迟到的任务不会覆盖原来的陈列。
+  const origin = await page.evaluate(() => performance.timeOrigin);
+  await page.evaluate(() => window.__badgeApp.setFilter('unlocked'));
+  const tools = page.locator('[data-brands]');
+  const claude = tools.getByRole('link', { name: 'Claude Code', exact: true });
+  const target = new URL(await claude.getAttribute('href'), page.url());
+  check('工具切换仍有能单独打开的示例链接',
+    target.searchParams.get('brand') === 'claude-code' && target.searchParams.get('source') === 'mock'
+      && target.searchParams.get('lang') === 'zh', target.search);
+  const showing = ([brand, id]) => {
+    const selected = document.querySelectorAll('.brand-tab[aria-current="page"]');
+    return selected.length === 1 && selected[0].classList.contains('is-active')
+      && new URL(selected[0].href).searchParams.get('brand') === brand
+      && new URL(location.href).searchParams.get('brand') === brand
+      && window.__badgeApp?.brand === brand && window.__badgeApp.ids.includes(id)
+      && document.querySelector(`#series .tile[data-id="${id}"]`)?.getClientRects().length > 0;
+  };
+  await claude.click();
+  await waitUntil(page, '切到 Claude Code 展区', showing, ['claude-code', 'first-session']);
+  check('点击切换不刷新页面，地址、选中工具和徽章同步',
+    await page.evaluate(showing, ['claude-code', 'first-session']) && await page.evaluate(() => performance.timeOrigin) === origin);
+  await page.goBack({ timeout: NAV_TIMEOUT });
+  await waitUntil(page, '快速后退回到 Codex 展区', showing, ['codex', 'first-thread']);
+  await waitUntil(page, '原展区缩略图就绪', () => window.__badgeApp?.ready);
+  check('快速后退恢复同一页面的 Codex 徽章和选中状态',
+    await page.evaluate(showing, ['codex', 'first-thread']) && await page.evaluate(() => performance.timeOrigin) === origin
+      && await page.locator('#series .tile[data-id="first-session"]').count() === 0);
+  check('切回后保留原展区的筛选和全部缩略图',
+    await page.locator('[data-filter="unlocked"]').getAttribute('aria-checked') === 'true'
+      && await page.locator('.tile img[src^="data:image/png"]').count() === loaded);
+  await page.evaluate(() => window.__badgeApp.setFilter('all'));
   const masked = await page.locator('.tile[data-id="compactor"] .tile-title').textContent();
   check('Codex 未解锁的隐藏徽章显示 ???', masked === '???', masked);
   await page.evaluate(() => window.__badgeApp.open('compactor', { award: false }));
   await page.waitForTimeout(800);
   const desc = await page.locator('[data-desc]').textContent();
   check('隐藏成就文案使用当前品牌名', desc.includes('Codex') && !desc.includes('Claude'), desc);
+  // 详情仍在关闭动画中时快速前进、后退，最后的地址必须胜出。
+  await page.goForward({ timeout: NAV_TIMEOUT });
+  await page.goBack({ timeout: NAV_TIMEOUT });
+  await waitUntil(page, '后退恢复原徽章详情', () =>
+    location.hash === '#compactor' && document.body.classList.contains('is-inspecting') && window.__badgeApp?.brand === 'codex');
+  check('快速前进、后退后地址与徽章详情一致', await page.evaluate(() =>
+    location.hash === '#compactor' && document.body.classList.contains('is-inspecting') &&
+    window.__badgeApp?.brand === 'codex' && document.querySelector('[data-desc]').textContent.includes('Codex')));
   check('Codex 控制台无报错', errors.length === 0, errors.join(' | '));
   await page.close();
 }

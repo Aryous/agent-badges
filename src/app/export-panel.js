@@ -6,8 +6,8 @@ import { t } from '../viewer/i18n.js';
  * 导出面板。背景选项只影响导出文件，所以收在面板里；面板打开时才显示导出取景框。
  * inspector：viewer/inspector.js 的单枚查看状态（当前徽章、朝向、取景位置）。
  */
-export function mount(ctx, inspector) {
-  const { $, brand, stage } = ctx;
+export function mount(ctx, inspector, currentTool) {
+  const { $, stage } = ctx;
   const inspectorEl = $('#inspector');
   const exportFrame = $('#export-frame');
   const exportPanel = $('#export-panel');
@@ -72,10 +72,10 @@ export function mount(ctx, inspector) {
       stage,
       items: [item],
       item,
-      background: bg === 'ink' ? brand.palette.background : null,
+      background: bg === 'ink' ? currentTool().brand.palette.background : null,
     });
     const tier = item.config.tiers && item.state.tier !== null ? `-${item.config.tiers[item.state.tier].metal}` : '';
-    const filename = `${brand.id}-${item.config.id}${tier}-${inspector.face}.png`;
+    const filename = `${currentTool().brand.id}-${item.config.id}${tier}-${inspector.face}.png`;
     if (download) downloadURL(dataURL, filename);
     return { dataURL, filename };
   }

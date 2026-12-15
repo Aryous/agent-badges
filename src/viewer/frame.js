@@ -31,6 +31,12 @@ export function nextFrame() {
   });
 }
 
+// rAF 本身在绘制前回调。另起一个任务，让浏览器先把已经排好的展台送到屏幕。
+export async function afterPaint() {
+  await nextFrame();
+  await new Promise(postTask);
+}
+
 /**
  * 逐个处理 list，每处理完一个就让出一帧，页面不会卡住。
  * pause：每个开始前先等它（比如等单枚查看关上）；cancelled：返回 true 就停下（比如中途切换了标签）。

@@ -19,8 +19,8 @@ const awardable = (item) => Boolean(item?.state.unlocked) && item.award !== fals
  * 单枚查看：徽章飞到画面中央，下面是说明、等级阶梯和进度条。响应 ctx 的 'open' 事件。
  * inspector：viewer/inspector.js 的拖动旋转状态；exportPanel、loop 由外面建好传进来。
  */
-export function mount(ctx, { inspector, exportPanel, loop }) {
-  const { $, brand, lang, stage, tweens, ensureBuilt } = ctx;
+export function mount(ctx, { inspector, exportPanel, loop, currentTool }) {
+  const { $, lang, stage, tweens } = ctx;
   const overlay = $('#overlay');
   const inspectorEl = $('#inspector');
   let mode = 'wall';
@@ -40,7 +40,7 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
     awardRunning = true;
     $('[data-replay]').disabled = true;
     try {
-      await playAward({ stage, tweens, inspector, palette: brand.palette, reducedMotion });
+      await playAward({ stage, tweens, inspector, palette: currentTool().brand.palette, reducedMotion });
     } finally {
       awardRunning = false;
       $('[data-replay]').disabled = !awardable(inspector.current);
@@ -116,7 +116,7 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
     const subtitle = $('[data-title-en]');
     subtitle.hidden = lang !== 'zh';
     subtitle.textContent = d.masked ? 'HIDDEN ACHIEVEMENT' : upperTitle(config, state.tier);
-    $('[data-desc]').textContent = d.masked ? t('inspect.hiddenDesc', { brand: brand.name }) : badgeDescription(config, lang);
+    $('[data-desc]').textContent = d.masked ? t('inspect.hiddenDesc', { brand: currentTool().brand.name }) : badgeDescription(config, lang);
     // 顶级彩蛋：告诉用户这一级有几款、抽到了哪一款（没抽到的不展示）
     const topTier = config.tiers?.[state.tier ?? -1];
     if (!d.masked && topTier?.variants && state.variant != null) {
@@ -177,7 +177,7 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
     if (closing && closing !== item) release(closing);
     closing = null;
     if (inspector.current && inspector.current !== item) release(inspector.current);
-    ensureBuilt(item);
+    currentTool().ensureBuilt(item);
     // 打开时才生成刻字，停稳后渲染循环再换成 2048；关闭动画里又打开同一枚时它还留着刻字，不用重做
     if (!item.badge.getObjectByName('back').userData.engravingSize) setEngravingSize(item.badge, 1024);
     mode = 'inspect';
@@ -222,7 +222,7 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
     if (award && awardable(item)) runAward();
   }
 
-  function close() {
+  function close({ navigating = false } = {}) {
     if (mode !== 'inspect') return;
     tweens.cancel('award');
     awardRunning = false;
@@ -234,7 +234,7 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
     inspectorEl.classList.remove('is-open');
     exportPanel.set(false, { keepTextFaded: true }); // 文字跟着信息区淡出，关完再复原
     document.body.classList.remove('is-inspecting');
-    history.replaceState(null, '', location.pathname + location.search);
+    if (!navigating) history.replaceState(null, '', location.pathname + location.search);
     // 月章：托盘里那一格看得见就飞回去（背景同时淡出），看不见就和其他徽章一样整体淡出
     const home = item?.home?.();
     if (home) flyHome(item, rectToWorld(stage.view, home, item.fill));
@@ -254,7 +254,7 @@ export function mount(ctx, { inspector, exportPanel, loop }) {
       onClosed.forEach((resolve) => resolve());
       onClosed = [];
     }, 320);
-    returnFocus?.focus({ preventScroll: true });
+    if (!navigating) returnFocus?.focus({ preventScroll: true });
     returnFocus = null;
   }
 

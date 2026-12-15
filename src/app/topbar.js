@@ -28,7 +28,7 @@ function toolIcon({ brand, completionist }) {
 }
 
 /**
- * 顶栏：品牌切换、语言切换和品牌色立即渲染；页面标题和数据来源要等数据加载完再调 showSource()。
+ * 顶栏只挂一次。切换工具时同步选中状态、页面标题、语言链接和数据来源。
  */
 export function mountTopbar(ctx) {
   const { $, available, brand, lang, PUBLIC, forceMock } = ctx;
@@ -44,12 +44,11 @@ export function mountTopbar(ctx) {
     p.set('brand', b.brand.id);
     p.set('lang', lang);
     a.href = `?${p}`;
-    a.className = 'brand-tab' + (b.brand.id === brand.id ? ' is-active' : '');
+    a.className = 'brand-tab';
     const label = document.createElement('span');
     label.textContent = b.brand.name;
     a.innerHTML = toolIcon(b);
     a.append(label);
-    if (b.brand.id === brand.id) a.setAttribute('aria-current', 'page');
     nav.appendChild(a);
   }
   // 语言切换：并排显示「中」和「EN」；点另一侧跳到同一页面的另一种语言
@@ -65,14 +64,30 @@ export function mountTopbar(ctx) {
     if (code === lang) a.setAttribute('aria-current', 'true');
     sw.appendChild(a);
   }
-  document.documentElement.style.setProperty('--export-ink', brand.palette.background);
-  document.documentElement.dataset.brand = brand.id;
+  function select(brand) {
+    document.documentElement.style.setProperty('--export-ink', brand.palette.background);
+    document.documentElement.dataset.brand = brand.id;
+    for (const a of nav.children) {
+      const selected = new URL(a.href).searchParams.get('brand') === brand.id;
+      a.classList.toggle('is-active', selected);
+      if (selected) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    for (const a of sw.children) {
+      const url = new URL(a.href);
+      url.searchParams.set('brand', brand.id);
+      url.hash = location.hash;
+      a.href = url.href;
+    }
+    showSource(brand);
+  }
 
   /** 页面标题和来源标签（本机数据 / 示例数据 / 公开版）。 */
-  function showSource() {
+  function showSource(brand) {
     const source = sourceInfo(brand.id, { forceMock });
     document.title = PUBLIC ? t('app.publicTitle', { name: PUBLIC.name || 'Agent Badges', brand: brand.name }) : t('app.title', { brand: brand.name });
     const sourceEl = $('[data-source]');
+    sourceEl.removeAttribute('title');
     if (PUBLIC) {
       // 公开版只带日期（YYYY-MM-DD），按本地日期解析，避免时区把日子挪一天
       const at = new Date(`${source.generatedAt}T00:00:00`);
@@ -110,5 +125,6 @@ export function mountTopbar(ctx) {
     }
   }
 
-  return { showSource };
+  select(brand);
+  return { select };
 }

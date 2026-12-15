@@ -6,6 +6,11 @@
   padding: 72px var(--gutter) 72px;
 }
 
+/* 展台挂载前让工具栏和页脚留在下方，首帧不在页首露出一排空按钮。 */
+#profile-slot:empty ~ :is(.wall-bar, .colophon) {
+  visibility: hidden;
+}
+
 .series + .series {
   margin-top: 56px;
 }

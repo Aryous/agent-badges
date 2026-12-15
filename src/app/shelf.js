@@ -90,6 +90,7 @@ export function mount(ctx) {
   ctx.on('shelf', open);
   return {
     open,
+    close: modal.close,
     get url() {
       return url;
     },

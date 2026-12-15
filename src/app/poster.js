@@ -27,7 +27,7 @@ const blobToDataURL = (blob) =>
  * 每种画过就缓存（形式 | 年份 | 语言），切回来不重画。预览是缩小的图，下载用原尺寸的 PNG。
  * 响应 ctx 的 'poster' 事件。
  */
-export function mount(ctx, { thumbsDone, heatmap, heatSeries, markers, tools }) {
+export function mount(ctx, { thumbsDone, heatmap, heatSeries, markers, tools, pause }) {
   const { $, brand, lang, PUBLIC, identity, localData } = ctx;
   const posterEl = $('#poster');
   const closeBtn = $('[data-poster-close]');
@@ -75,7 +75,7 @@ export function mount(ctx, { thumbsDone, heatmap, heatSeries, markers, tools }) 
     hint.hidden = false;
   }
 
-  const art = createPosterArt(ctx, { thumbsDone });
+  const art = createPosterArt(ctx, { thumbsDone, pause });
   // 画好的海报按「形式 | 年份 | 语言」缓存，一直留着（最多几种形式乘几个年份），blob URL 不回收
   const cache = new Map();
   const done = new Set();
@@ -186,6 +186,7 @@ export function mount(ctx, { thumbsDone, heatmap, heatSeries, markers, tools }) 
   ctx.on('poster', open);
   return {
     open,
+    close: modal.close,
     setMode: show,
     modes,
     get mode() {
