@@ -10,7 +10,8 @@ function withMock(address) {
 }
 export const url = withMock(process.argv[2] ?? 'http://localhost:5199/');
 export const out = process.argv[3] ?? 'screenshots';
-
+// 示例账本固定到 2026 年 10 月。固定日历以覆盖铸造中的当年和已封存的上一年，动画仍按真实帧推进。
+const sampleTime = new Date('2026-12-15T12:00:00Z');
 export const results = [];
 export const check = (name, ok, detail = '') => {
   results.push({ name, ok, detail });
@@ -22,6 +23,12 @@ export const check = (name, ok, detail = '') => {
 // 固定等待里动画几乎没走：吸附没停稳、预览框还没淡入就读了状态。下面的等待都逐帧检查页面里可观察的状态，
 // 真实显卡上很快满足，和原来的固定等待差不多长。等待失败时带上场景名称，保留浏览器的原始异常。
 export const WAIT_TIMEOUT = 180000;
+
+export async function prepareWall(page) {
+  // SwiftShader 的点击回执和整屏截图也排在三维绘制之后。与年册、主页图采用相同的慢机预算。
+  if (process.env.CI || process.env.CHROME_GL === 'software') page.setDefaultTimeout(WAIT_TIMEOUT);
+  await page.clock.setFixedTime(sampleTime);
+}
 
 export async function waitUntil(page, label, fn, arg) {
   try {
@@ -37,6 +44,44 @@ export async function waitAwardDone(page) {
     const b = document.querySelector('[data-replay]');
     return b.hidden || !b.disabled;
   });
+}
+
+// Esc 同步退出查看模式，遮罩和渲染循环在退场结束后才收起。慢帧下分别验证两步。
+export async function dismissInspector(page) {
+  await page.keyboard.press('Escape');
+  if (await page.locator('body.is-inspecting').count()) throw new Error('Esc 没有退出单枚查看');
+  await waitUntil(page, '单枚查看退场完成', () => {
+    const overlay = document.querySelector('#overlay');
+    return overlay.hidden && getComputedStyle(overlay).display === 'none';
+  });
+}
+
+export async function waitAccumulated(page) {
+  // 回正时取整的画面指纹偶尔短暂重合。要求至少三帧且持续 150ms，记录满足条件的那一帧。
+  await page.evaluate(() => { window.__accumSample = { frames: 0 }; });
+  await waitUntil(page, '停稳后持续显示超采样画面', () => {
+    const sample = window.__accumSample;
+    sample.visibility = getComputedStyle(document.querySelector('#stage-accum')).visibility;
+    if (sample.visibility !== 'visible') {
+      sample.frames = 0;
+      return false;
+    }
+    if (!sample.frames++) sample.start = performance.now();
+    return sample.frames >= 3 && performance.now() - sample.start >= 150;
+  });
+  return page.evaluate(() => window.__accumSample.visibility);
+}
+
+// 点击就会启动制图。软件渲染时点击回执可能晚于首批绘制，预览解码和下载文件也分别完成。
+export async function showPoster(page, mode) {
+  const selector = mode ? `[data-poster-modes] [data-mode="${mode}"]` : '[data-share]';
+  await page.locator(selector).click({ timeout: WAIT_TIMEOUT });
+  await waitUntil(page, `海报预览与下载就绪（${mode ?? '默认'}）`, selected => {
+    const app = window.__badgeApp;
+    const preview = document.querySelector('[data-poster-preview] img');
+    return (!selected || app.posterMode === selected) && app.posterReady && !!app.posterURL
+      && preview?.complete && preview.naturalWidth > 0;
+  }, mode);
 }
 
 /** 徽章停稳：没在拖动，角速度≈0，角度和倾斜连续 frames 帧不再变化。 */
@@ -110,6 +155,7 @@ export async function waitFrameShown(page) {
 
 // ready 代表整墙缩略图已画完。单独计时，避免把新开页面和交互的成本混在一起。
 export async function openWall(page, tag, { address = url, layoutOnly = false } = {}) {
+  await prepareWall(page);
   const start = performance.now();
   await page.goto(address, { timeout: NAV_TIMEOUT });
   // 读屏和滑盖布局只依赖已经排好的日历；不必等屏幕外的三维缩略图。
@@ -119,6 +165,16 @@ export async function openWall(page, tag, { address = url, layoutOnly = false } 
   }
   await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: WAIT_TIMEOUT });
   await waitUntil(page, '整墙缩略图解码', () => !document.querySelector('.tile.is-loading'));
+  const images = await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('#series .tile')];
+    const broken = tiles.filter(tile => {
+      const img = tile.querySelector('.tile-art img');
+      return !img?.complete || !img.naturalWidth;
+    }).map(tile => tile.dataset.id);
+    return { count: tiles.length, expected: window.__badgeApp.ids.length, broken };
+  });
+  check(`[${tag}] 每枚徽章的缩略图都已解码`,
+    images.count > 0 && images.count === images.expected && !images.broken.length, JSON.stringify(images));
   console.log(`  [${tag}] 导航至整墙缩略图就绪 ${((performance.now() - start) / 1000).toFixed(1)}s`);
 }
 

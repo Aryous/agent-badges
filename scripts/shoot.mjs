@@ -20,13 +20,19 @@ try {
     const start = performance.now();
     const offset = results.length;
     console.log(`[wall] 开始 ${name}`);
-    await suites[name](browser);
-    const checks = results.slice(offset);
-    if (!checks.length) throw new Error(`${name} 没有执行检查`);
-    const seconds = ((performance.now() - start) / 1000).toFixed(1);
-    const line = `[wall] ${name} · ${checks.filter(r => r.ok).length}/${checks.length} 通过 · ${seconds}s`;
-    console.log(line);
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + '\n');
+    let finished = false;
+    try {
+      await suites[name](browser);
+      if (results.length === offset) throw new Error(`${name} 没有执行检查`);
+      finished = true;
+    } finally {
+      // 超时也保留出错前已完成的检查和耗时，异常继续交给上层处理。
+      const checks = results.slice(offset);
+      const seconds = ((performance.now() - start) / 1000).toFixed(1);
+      const line = `[wall] ${name} · ${finished ? '' : '中断 · '}${checks.filter(r => r.ok).length}/${checks.length} 通过 · ${seconds}s`;
+      console.log(line);
+      if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + '\n');
+    }
   }
 } finally {
   await browser.close();

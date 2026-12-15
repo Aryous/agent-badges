@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { out, check, waitUntil, waitAwardDone, waitSpinRest, infoTextAt, leaveWithPanelOpen, waitFrameShown, session } from './support.mjs';
+import { out, check, dismissInspector, waitAccumulated, waitUntil, waitAwardDone, waitSpinRest, infoTextAt, leaveWithPanelOpen, waitFrameShown, session } from './support.mjs';
 
 /**
  * 快速甩动后松手：手以固定速度移动，位置按墙钟时间算，每步之间不睡眠。
@@ -40,32 +40,37 @@ export async function desktop(browser) {
   check('陈列墙每枚徽章都有一张缩略图', tiles === ids.length && loaded === ids.length, `${loaded}/${tiles} 张，共 ${ids.length} 枚`);
 
   // 悬停倾斜
-  const firstTile = page.locator('.tile').first();
+  const firstTile = page.locator('.tile:not(.is-locked)').first();
+  await firstTile.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const box = await firstTile.boundingBox();
-  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.25);
-  await page.waitForTimeout(400);
-  const tilt = await page.evaluate(() => getComputedStyle(document.querySelector('.tile .tile-art')).transform);
-  check('悬停时徽章倾斜', tilt !== 'none' && tilt !== 'matrix(1, 0, 0, 1, 0, 0)', tilt.slice(0, 40));
+  await firstTile.hover({ position: { x: box.width * 0.8, y: box.height * 0.25 } });
+  // 静止时也有透视矩阵。必须真实命中并发生旋转，仅平移不能通过。
+  await waitUntil(page, '悬停倾斜完成', () => {
+    const art = document.querySelector('.tile:hover .tile-art');
+    return art && !art.getAnimations().length;
+  });
+  const tilt = await firstTile.evaluate(el => {
+    const m = new DOMMatrixReadOnly(getComputedStyle(el.querySelector('.tile-art')).transform);
+    return el.matches(':hover') ? Math.abs(m.m13) + Math.abs(m.m23) : 0;
+  });
+  check('悬停时徽章倾斜', tilt > 0.01, tilt.toFixed(3));
   await page.screenshot({ path: `${out}/desktop-wall-hover.png` });
 
   // 真实点击网格打开，Esc 返回
   await firstTile.click();
   await page.locator('#overlay').waitFor({ state: 'visible' });
   const overlayOpen = await page.locator('#overlay').isVisible();
-  await page.keyboard.press('Escape');
-  await page.locator('#overlay').waitFor({ state: 'hidden' });
+  await dismissInspector(page);
   const overlayClosed = !(await page.locator('#overlay').isVisible());
   check('点击网格打开单枚查看，Esc 回到陈列墙', overlayOpen && overlayClosed);
 
   // 静止时超采样：停稳后叠上更细腻的画面，一拖动就收起
   {
     await page.evaluate(() => window.__badgeApp.open('first-session', { award: false }));
-    await page.waitForTimeout(150);
-    const moving = await page.evaluate(() => getComputedStyle(document.querySelector('#stage-accum')).visibility);
+    const moving = await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() =>
+      resolve(getComputedStyle(document.querySelector('#stage-accum')).visibility))));
     await page.screenshot({ path: `${out}/desktop-inspect-moving.png` });
-    // 开场动画按帧推进：软件渲染（CI）每秒只有几帧，要多等几秒才停稳。等不到就照常读出 hidden，检查失败
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('#stage-accum')).visibility === 'visible', null, { timeout: 60000 }).catch(() => {});
-    const settled = await page.evaluate(() => getComputedStyle(document.querySelector('#stage-accum')).visibility);
+    const settled = await waitAccumulated(page);
     await page.screenshot({ path: `${out}/desktop-inspect-settled.png` });
     const box = await page.locator('#stage').boundingBox();
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45);
@@ -74,8 +79,7 @@ export async function desktop(browser) {
     const dragging = await page.evaluate(() => getComputedStyle(document.querySelector('#stage-accum')).visibility);
     await page.mouse.up();
     check('单枚查看：停稳后叠上超采样画面，拖动时立刻收起', moving === 'hidden' && settled === 'visible' && dragging === 'hidden', `${moving} → ${settled} → ${dragging}`);
-    await page.keyboard.press('Escape');
-    await page.locator('#overlay').waitFor({ state: 'hidden' });
+    await dismissInspector(page);
   }
 
   // 隐藏徽章和分级徽章在墙上的表现
@@ -200,8 +204,7 @@ export async function desktop(browser) {
       check('导出面板开着时退出单枚查看，说明文字不回闪', leave.peak <= leave.open + 0.005,
         `打开时 ${leave.open} · 峰值 ${leave.peak.toFixed(3)}（${leave.n} 帧）· ${leave.series}`);
     }
-    await page.keyboard.press('Escape');
-    await page.locator('#overlay').waitFor({ state: 'hidden' });
+    await dismissInspector(page);
   }
   await page.screenshot({ path: `${out}/desktop-wall-after.png` });
   check('桌面端控制台无报错', errors.length === 0, errors.join(' | '));

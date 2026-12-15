@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { SHELF, shelfLayout } from '../../src/viewer/shelf-layout.js';
 import { PLATE } from '../../src/brands/shared/enamel.js';
-import { waitSpinRest, out, check, WAIT_TIMEOUT, waitUntil, waitAwardDone, openWall } from './support.mjs';
+import { waitSpinRest, out, check, dismissInspector, waitAccumulated, WAIT_TIMEOUT, waitUntil, waitAwardDone, openWall, showPoster } from './support.mjs';
 import { waitProof, proofState, proofCycle, dragProof } from './proof.mjs';
 
 // 双面浮雕的背面独立组装。两面各留一张特写，再转回正面核对吸附状态。
@@ -10,8 +10,9 @@ async function checkReliefFaces(page, id, name) {
   for (const [side, angle] of [['back', Math.PI], ['front', 0]]) {
     await page.evaluate(a => window.__badgeApp.setAngle(a), angle);
     await waitSpinRest(page);
+    await waitAccumulated(page);
     faces.push(await page.evaluate(() => window.__badgeApp.face));
-    await page.screenshot({ path: `${out}/desktop-${id}-${side}.png` });
+    await page.screenshot({ path: `${out}/desktop-${id}-${side}.png`, timeout: WAIT_TIMEOUT });
   }
   check(`${name}可以翻到背面再回到正面`, faces[0] === 'back' && faces[1] === 'front', faces.join(' → '));
 }
@@ -78,15 +79,13 @@ export async function collection(browser) {
   const notOnWall = await page.evaluate(() => !window.__badgeApp.ids.includes('completionist') && !document.querySelector('.tile[data-id="completionist"]'));
   check('点开全解锁徽章，标题是「全解锁」，进度写下一阶段', coinTitle === '全解锁' && coinMeter.includes(`${unlockedTiles} / `) && coinMeter.includes('下一阶段'), `${coinTitle} · ${coinMeter}`);
   check('全解锁徽章不进陈列墙', notOnWall && (await page.locator('.tile').count()) === (await page.evaluate(() => window.__badgeApp.ids.length)));
-  await page.keyboard.press('Escape');
-  await page.locator('#overlay').waitFor({ state: 'hidden' });
+  await dismissInspector(page);
   // 键盘：焦点回到铸币，Enter 再次打开
   const refocused = await page.evaluate(() => document.activeElement?.matches('[data-coin]'));
   await page.keyboard.press('Enter');
   await page.locator('#overlay').waitFor({ state: 'visible' });
   check('关上后焦点回到铸币，Enter 再次打开', refocused && (await page.locator('[data-title]').textContent()) === '全解锁');
-  await page.keyboard.press('Escape');
-  await page.locator('#overlay').waitFor({ state: 'hidden' });
+  await dismissInspector(page);
   // 自动化接口也能打开全解锁徽章，和点它一样
   const viaApi = await page.evaluate(() => {
     try {
@@ -100,8 +99,7 @@ export async function collection(browser) {
   const apiTitle = await page.locator('[data-title]').textContent();
   check('__badgeApp.open(\'completionist\') 打开全解锁徽章', viaApi === null && apiTitle === '全解锁', viaApi ?? apiTitle);
   await checkReliefFaces(page, 'completionist', '全解锁徽章');
-  await page.keyboard.press('Escape');
-  await page.locator('#overlay').waitFor({ state: 'hidden' });
+  await dismissInspector(page);
   const proofName = await page.evaluate(() => document.querySelector('.proof-case').getAttribute('aria-label'));
   check('中文页面铸币套装的读屏名字是中文状态', /铸造中 · \d+ \/ 12$/.test(proofName) && !/MINTING|SEALED/.test(proofName), proofName);
   const recent = await page.locator('[data-recent] .profile-item').count();
@@ -146,8 +144,7 @@ export async function collection(browser) {
   await selected.press('Enter');
   await page.locator('#overlay').waitFor({ state: 'visible' });
   const openedId = new URL(page.url()).hash.slice(1);
-  await page.keyboard.press('Escape');
-  await page.locator('#overlay').waitFor({ state: 'hidden' });
+  await dismissInspector(page);
   check('展台打开对应徽章，关闭后焦点回到展台', openedId === nextId && await selected.evaluate((el) => el === document.activeElement));
   await page.keyboard.press('ArrowLeft');
   check('方向键切回最新获得的一枚', await selected.evaluate((el) => el === el.parentElement.firstElementChild));
@@ -224,8 +221,9 @@ export async function collection(browser) {
   check('再点一下原路关上，板子上的控件又能用', proofBack.expanded === 'false' && !proofBack.plateInert && proofBack.caseInert && proofBack.boxH === proofBack.plateH, JSON.stringify(proofBack));
 
   // 年度铸币套装：3D 月章、悬停、点开飞出、Esc 飞回
-  await page.locator('.proof-pull').click();
+  // 首次开合已经触发制图。让整盘图片在关盖时就绪，否则中途换图会走淡入而不会播放落定动画。
   await waitUntil(page, '月章换成 3D 图片', () => document.querySelector('.proof-tray').classList.contains('has-art'));
+  await page.locator('.proof-pull').click();
   const swaps = await page.evaluate(() => window.__artSwaps);
   check('月章换成 3D 图片：每个铸好的月份一张，换上时全部已经解码（一起换，不逐枚跳）', swaps.length > 0 && swaps.every((w) => w.imgs === w.slots && w.imgs > 0 && w.ready), JSON.stringify(swaps));
 
@@ -413,8 +411,7 @@ export async function collection(browser) {
   await marker.click();
   await page.locator('#overlay').waitFor({ state: 'visible' });
   check('点击解锁标记打开对应徽章', await page.locator('#overlay').isVisible());
-  await page.keyboard.press('Escape');
-  await page.locator('#overlay').waitFor({ state: 'hidden' });
+  await dismissInspector(page);
 
   const visible = () => page.evaluate(() => [...document.querySelectorAll('.tile')].filter((t) => !t.hidden).length);
   const total = await page.locator('.tile').count();
@@ -426,9 +423,7 @@ export async function collection(browser) {
   await page.locator('[data-filter="all"]').click();
   check('筛选：已获得 + 未解锁 = 全部，且互不混入', nUnlocked + nLocked === total && nUnlocked === unlockedTiles && lockedShown === 0, `${nUnlocked} + ${nLocked} / ${total}`);
 
-  await page.locator('[data-share]').click();
-  await page.waitForFunction(() => window.__badgeApp.posterReady && window.__badgeApp.posterURL, null, { timeout: 60000 });
-  await page.waitForTimeout(300);
+  await showPoster(page);
   await page.screenshot({ path: `${out}/desktop-poster.png` });
   const posterPNG = async () => Buffer.from((await page.evaluate(() => window.__badgeApp.posterURL)).split(',')[1], 'base64');
   const buf = await posterPNG();
@@ -438,15 +433,12 @@ export async function collection(browser) {
   check('两个工具都有数据：弹窗里有三段切换，默认是当前工具', pm.modes.length === 3 && pm.buttons === 3 && pm.mode === pm.brand, JSON.stringify(pm));
   const previewW = await page.evaluate(() => document.querySelector('[data-poster-preview] img')?.naturalWidth);
   check('预览是缩小的图（720 宽），下载才用原尺寸', previewW === 720, String(previewW));
-  await page.locator('[data-poster-modes] [data-mode="duo"]').click();
-  await page.waitForFunction(() => window.__badgeApp.posterMode === 'duo' && window.__badgeApp.posterReady, null, { timeout: 180000 });
-  await page.waitForFunction(() => window.__badgeApp.posterURL, null, { timeout: 30000 });
+  await showPoster(page, 'duo');
   const duo = await posterPNG();
   writeFileSync(`${out}/poster-duo.png`, duo);
   check('两个一起：新海报同样 2160 宽，高度和单个工具不同', duo.readUInt32BE(16) === 2160 && duo.readUInt32BE(20) !== buf.readUInt32BE(20), `${duo.readUInt32BE(16)}×${duo.readUInt32BE(20)}`);
   const rendersBefore = await page.evaluate(() => window.__badgeApp.posterRenders);
-  await page.locator(`[data-poster-modes] [data-mode="${pm.modes[0]}"]`).click();
-  await page.waitForFunction((m) => window.__badgeApp.posterMode === m && window.__badgeApp.posterReady, pm.modes[0], { timeout: 30000 });
+  await showPoster(page, pm.modes[0]);
   check('切回画过的形式直接用缓存，不重画', (await page.evaluate(() => window.__badgeApp.posterRenders)) === rendersBefore);
   await page.keyboard.press('Escape');
   check('Esc 关闭海报', !(await page.locator('#poster').isVisible()));

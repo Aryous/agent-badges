@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { NAV_TIMEOUT, url, out, check, waitUntil, openWall } from './support.mjs';
+import { NAV_TIMEOUT, prepareWall, url, out, check, dismissInspector, waitUntil, openWall, showPoster } from './support.mjs';
 import { waitProof } from './proof.mjs';
 
 // ---------- 同意过头像的页面：海报带上头像和 @登录名（示例数据 + 注入的示例身份，用项目标志当头像） ----------
@@ -11,8 +11,7 @@ async function portrait(browser) {
   const avatar = `data:image/png;base64,${readFileSync(new URL('../../assets/logo.png', import.meta.url)).toString('base64')}`;
   await page.addInitScript((a) => (window.__AGENT_BADGES_IDENTITY__ = { login: 'sample-dev', avatar: a }), avatar);
   await openWall(page, '带头像的分享海报');
-  await page.locator('[data-share]').click();
-  await page.waitForFunction(() => window.__badgeApp.posterReady && window.__badgeApp.posterURL, null, { timeout: 60000 });
+  await showPoster(page);
   const id = await page.evaluate(async (a) => {
     const img = new Image();
     img.src = a;
@@ -78,10 +77,10 @@ async function english(browser) {
   entry.searchParams.set('brand', 'claude-code');
   entry.searchParams.set('theme', 'light');
   entry.hash = 'first-session';
+  await prepareWall(page);
   await page.goto(entry.href, { timeout: NAV_TIMEOUT });
   await page.locator('body.is-inspecting #overlay').waitFor({ timeout: NAV_TIMEOUT });
-  await page.keyboard.press('Escape');
-  await page.locator('#overlay').waitFor({ state: 'hidden' });
+  await dismissInspector(page);
   await page.locator('[data-lang-switch] a[lang="en"]').click({ timeout: NAV_TIMEOUT });
   await waitUntil(page, '切换语言后进入英文展区', () =>
     new URL(location.href).searchParams.get('lang') === 'en' && window.__badgeApp?.brand === 'claude-code');
