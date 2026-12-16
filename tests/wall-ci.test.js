@@ -10,7 +10,7 @@ const run = readFileSync(root + 'scripts/shoot.mjs', 'utf8');
 it('浏览器矩阵覆盖本机所有分组且每组只跑一次，官网和主页图仍各自验证', () => {
   const groups = run.match(/const suites = \{ ([\w, ]+) \}/)[1].split(', ');
   const matrix = ci.match(/suite: \[([^\]]+)\]/)[1].split(', ');
-  expect(groups).toEqual(['desktop', 'collection', 'mobile', 'variants']);
+  expect(groups).toEqual(['desktop', 'collection', 'heatmap', 'medals', 'sharing', 'mobile', 'variants']);
   expect(matrix.sort()).toEqual([...groups, 'shelf', 'site'].sort());
   expect(ci).toContain("if: matrix.suite != 'site' && matrix.suite != 'shelf'");
   expect(ci).toContain('WALL_SUITE: ${{ matrix.suite }}');

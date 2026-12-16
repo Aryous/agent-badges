@@ -124,8 +124,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [desktop, collection, mobile, variants, shelf, site]
-    # 三维画面使用软件渲染。四组徽章墙验证在独立运行器上并行，保留慢机器余量。
+        suite: [desktop, collection, heatmap, medals, sharing, mobile, variants, shelf, site]
+    # 三维画面使用软件渲染。各组徽章墙验证在独立运行器上并行，保留慢机器余量。
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7

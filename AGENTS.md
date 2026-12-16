@@ -21,7 +21,7 @@ Docs and code are one thing: every contract below is enforced by a test. If you 
 
 `npm run dev` serves the wall on :5173 with data from `~/.agent-badges` (`npm run collect` fills it). Wall URL params: `?source=mock`, `?lang=en|zh`, `?brand=<tool>`, `?theme=light|dark`, `#<badge-id>`, `?preview=unlocked&tier=N`.
 
-CI uses software rendering on Linux. Each wall suite in `scripts/wall/` runs once on its own runner. The default `npm run check:browser` runs all four suites. Keep the matrix and local coverage in sync — `tests/wall-ci.test.js`. SwiftShader runs desktop and collection interactions at 1× with the same CSS viewport. Mobile and Metal retain 2×. Keep the PNG export checks at full size — `tests/browser.test.js`. Run `scripts/visual.mjs` locally on a real GPU for pixel comparisons.
+CI uses software rendering on Linux. Each wall suite in `scripts/wall/` runs once on its own runner. The default `npm run check:browser` runs all seven suites. Keep the matrix and local coverage in sync — `tests/wall-ci.test.js`. SwiftShader runs desktop, collection, heatmap, medals and sharing interactions at 1× with the same CSS viewport. Mobile and Metal retain 2×. Keep the PNG export checks at full size — `tests/browser.test.js`. Run `scripts/visual.mjs` locally on a real GPU for pixel comparisons.
 
 ## Map
 

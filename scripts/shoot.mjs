@@ -4,10 +4,13 @@ import { launchChrome } from './browser.mjs';
 import { out, results } from './wall/support.mjs';
 import { desktop } from './wall/desktop.mjs';
 import { collection } from './wall/collection.mjs';
+import { heatmap } from './wall/heatmap.mjs';
+import { medals } from './wall/medals.mjs';
+import { sharing } from './wall/sharing.mjs';
 import { mobile } from './wall/mobile.mjs';
 import { variants } from './wall/variants.mjs';
 
-const suites = { desktop, collection, mobile, variants };
+const suites = { desktop, collection, heatmap, medals, sharing, mobile, variants };
 const requested = process.argv[4];
 if (requested !== undefined && !Object.hasOwn(suites, requested)) {
   throw new Error(`未知徽章墙分组 ${requested}，可选 ${Object.keys(suites).join(', ')}`);
