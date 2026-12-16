@@ -1,6 +1,6 @@
 {
   "name": "agent-badges",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Turn local Claude Code and Codex history into 3D achievement badges and a private, offline Traces yearbook.",
   "type": "module",
   "license": "MIT",
