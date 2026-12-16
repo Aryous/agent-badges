@@ -2,15 +2,14 @@ import { writeFileSync } from 'node:fs';
 import { wallScale } from '../browser.mjs';
 import { SHELF, shelfLayout } from '../../src/viewer/shelf-layout.js';
 import { PLATE } from '../../src/brands/shared/enamel.js';
-import { waitSpinRest, out, check, dismissInspector, waitAccumulated, WAIT_TIMEOUT, waitUntil, waitAwardDone, openWall, showPoster } from './support.mjs';
+import { positionFace, out, check, dismissInspector, waitAccumulated, WAIT_TIMEOUT, waitUntil, waitAwardDone, openWall, showPoster } from './support.mjs';
 import { waitProof, proofState, proofCycle, dragProof } from './proof.mjs';
 
 // 双面浮雕的背面独立组装。两面各留一张特写，再转回正面核对吸附状态。
 async function checkReliefFaces(page, id, name) {
   const faces = [];
-  for (const [side, angle] of [['back', Math.PI], ['front', 0]]) {
-    await page.evaluate(a => window.__badgeApp.setAngle(a), angle);
-    await waitSpinRest(page);
+  for (const side of ['back', 'front']) {
+    await positionFace(page, side);
     await waitAccumulated(page);
     faces.push(await page.evaluate(() => window.__badgeApp.face));
     await page.screenshot({ path: `${out}/desktop-${id}-${side}.png`, timeout: WAIT_TIMEOUT });

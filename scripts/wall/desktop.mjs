@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { out, check, dismissInspector, waitAccumulated, waitUntil, waitAwardDone, waitSpinRest, infoTextAt, leaveWithPanelOpen, waitFrameShown, session } from './support.mjs';
+import { out, check, dismissInspector, waitAccumulated, waitUntil, waitAwardDone, waitSpinRest, positionFace, infoTextAt, leaveWithPanelOpen, waitFrameShown, session } from './support.mjs';
 
 /**
  * 快速甩动后松手：手以固定速度移动，位置按墙钟时间算，每步之间不睡眠。
@@ -106,33 +106,27 @@ export async function desktop(browser) {
     await page.screenshot({ path: `${out}/desktop-${id}-front.png` });
 
     // 拖动半圈后应吸附到背面
-    const vw = 1440;
+    const vw = page.viewportSize().width;
+    const initial = await page.evaluate(() => window.__badgeApp.spin.angle);
     await page.mouse.move(vw / 2 - 100, 330);
     await page.mouse.down();
-    for (let i = 1; i <= 12; i++) {
-      await page.mouse.move(vw / 2 - 100 + i * 24, 330 + i * 2);
-      await page.waitForTimeout(16);
-    }
+    await page.mouse.move(vw / 2 - 100 + 288, 354, { steps: 4 });
+    const held = await page.evaluate(() => window.__badgeApp.spin);
     await page.waitForTimeout(150); // 停顿后松手，不甩动
     await page.mouse.up();
-    await waitSpinRest(page);
-    const face = await page.evaluate(() => window.__badgeApp.face);
-    const spin = await page.evaluate(() => window.__badgeApp.spin);
-    const snapped = Math.abs(Math.sin(spin.angle)) < 0.02 && Math.abs(spin.tilt) < 0.02;
-    check(`${id} 拖动后吸附到正/背面并回正`, snapped, `angle=${spin.angle.toFixed(3)} tilt=${spin.tilt.toFixed(3)} face=${face}`);
-
-    await page.evaluate(() => window.__badgeApp.setAngle(Math.PI));
-    await waitSpinRest(page);
+    const { face, spin } = await waitSpinRest(page);
+    const moved = held.dragging && Math.abs(held.angle - initial) > Math.PI / 2 && Math.abs(held.tilt) > 0.02;
+    check(`${id} 拖动半圈后吸附到背面并回正`, moved && face === 'back',
+      `dragged=${moved} angle=${spin.angle.toFixed(3)} tilt=${spin.tilt.toFixed(3)} face=${face}`);
+    // 保留用户拖动的结果，不用定角接口覆盖它。
     await page.screenshot({ path: `${out}/desktop-${id}-back.png` });
 
     if (id === sample[0]) {
       // 快速甩动：松手后应继续惯性转动，最终仍吸附到正/背面
-      await page.evaluate(() => window.__badgeApp.setAngle(0));
-      await waitSpinRest(page);
+      await positionFace(page, 'front');
       await fling(page, 500, 330);
       const released = await page.evaluate(() => window.__badgeApp.spin);
-      await waitSpinRest(page);
-      const settled = await page.evaluate(() => window.__badgeApp.spin);
+      const { spin: settled } = await waitSpinRest(page);
       // 只看松手后有没有继续转，不看具体速度：慢机器上读数时刻会落后好几帧，速度读数不可靠。
       // 没有惯性时松手后只会吸附到最近的正/背面，最多 0.5π；有惯性时实测约 2.3π
       const coast = Math.abs(settled.angle - released.angle);

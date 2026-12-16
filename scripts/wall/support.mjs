@@ -86,19 +86,35 @@ export async function showPoster(page, mode) {
   }, mode);
 }
 
-/** 徽章停稳：没在拖动，角速度≈0，角度和倾斜连续 frames 帧不再变化。 */
-export async function waitSpinRest(page, frames = 5) {
-  await page.evaluate(() => (window.__spinRest = { n: 0, angle: NaN, tilt: NaN }));
-  await waitUntil(page, '徽章停稳', (frames) => {
-    const s = window.__badgeApp.spin;
-    const r = window.__spinRest;
-    const still = !s.dragging && Math.abs(s.vel) < 1e-3 && Math.abs(s.tiltVel) < 1e-3
-      && Math.abs(s.angle - r.angle) < 1e-4 && Math.abs(s.tilt - r.tilt) < 1e-4;
-    r.n = still ? r.n + 1 : 0;
-    r.angle = s.angle;
-    r.tilt = s.tilt;
-    return r.n >= frames;
-  }, frames);
+/** 定角只改角度，直到渲染循环更新 face 才能确认翻面。 */
+export async function positionFace(page, side) {
+  await page.evaluate(target => window.__badgeApp.setAngle(target === 'back' ? Math.PI : 0), side);
+  await waitUntil(page, `显示指定面 ${side}`, target => {
+    const { face, spin } = window.__badgeApp;
+    return face === target && !spin.dragging && Math.abs(Math.sin(spin.angle)) < 0.02;
+  }, side);
+}
+
+/** 真实拖动与甩动：必须进入吸附阶段，角度、倾斜及二者的速度均连续两帧达标。 */
+export async function waitSpinRest(page) {
+  await page.evaluate(() => { window.__spinRest = { frames: 0, stable: 0 }; });
+  try {
+    await waitUntil(page, '松手后吸附并回正', () => {
+      const { spin: s, face } = window.__badgeApp;
+      const sample = window.__spinRest;
+      sample.frames++;
+      sample.spin = s;
+      sample.face = face;
+      const settled = !s.dragging && s.snapping && Math.abs(Math.sin(s.angle)) < 0.02
+        && Math.abs(s.tilt) < 0.02 && Math.abs(s.vel) < 0.05 && Math.abs(s.tiltVel) < 0.05;
+      sample.stable = settled ? sample.stable + 1 : 0;
+      return sample.stable >= 2;
+    });
+  } catch (error) {
+    const last = await page.evaluate(() => window.__spinRest).catch(() => null);
+    throw new Error(`${error.message}，末帧 ${JSON.stringify(last)}`, { cause: error });
+  }
+  return page.evaluate(() => window.__spinRest);
 }
 
 /** 单枚查看里说明文字（导出面板打开时淡出、收起时淡回来）的透明度停在 value。 */
