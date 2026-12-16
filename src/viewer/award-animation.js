@@ -26,16 +26,18 @@ export async function playAward({ stage, tweens, inspector, palette, reducedMoti
   }
 
   const startAngle = -SPIN_TURNS * Math.PI * 2;
+  const update = (t) => {
+    override.z = lerp(-14, 0, ease.outCubic(t));
+    override.scaleMul = lerp(0.35, 1, ease.outBack(Math.min(1, t * 1.15)));
+    spin.angle = lerp(startAngle, 0, ease.outQuart(t));
+  };
+  // 接管姿态时就摆好起点，首帧和重播都不沿用上一次的正面大章。
+  update(0);
   await tweens.add({
     key: 'award',
     duration: FLY_DURATION,
     easing: ease.linear,
-    update: (t) => {
-      const e = ease.outQuart(t);
-      override.z = lerp(-14, 0, ease.outCubic(t));
-      override.scaleMul = lerp(0.35, 1, ease.outBack(Math.min(1, t * 1.15)));
-      spin.angle = lerp(startAngle, 0, e);
-    },
+    update,
   });
   if (inspector.current !== item) return;
   override.active = false;

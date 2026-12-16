@@ -1,13 +1,11 @@
 import { setEngravingSize } from '../engine/badge.js';
 import { signature } from '../viewer/accumulate.js';
+import { clamp } from '../viewer/anim.js';
 
 /** 渲染循环：只在单枚查看时运行。静止时超采样，停稳后换清晰的背面刻字。 */
 export function createLoop(ctx, inspector) {
   const { stage, tweens, accum } = ctx;
-  let lastT = performance.now();
-  function loop(now) {
-    const dt = Math.min(0.1, (now - lastT) / 1000);
-    lastT = now;
+  function renderFrame(now, dt) {
     tweens.step(dt);
     inspector.update(dt);
     const t = now / 1000;
@@ -31,9 +29,17 @@ export function createLoop(ctx, inspector) {
     if (still === 12 && current && setEngravingSize(current.badge, 2048)) accum.restart();
   }
   return {
-    start() {
-      lastT = performance.now();
-      stage.renderer.setAnimationLoop(loop);
+    start(onFirstFrame) {
+      // 点击时的 performance.now() 可能晚于这一帧的时间戳。每次打开都从首个渲染帧开始计时。
+      let lastT = null;
+      accum.reset(); // 退场中重开会跳过 stop，不能复用上一枚的叠加画布
+      stage.renderer.setAnimationLoop((now) => {
+        const first = lastT === null;
+        const dt = first ? 0 : clamp((now - lastT) / 1000, 0, 0.1);
+        lastT = now;
+        renderFrame(now, dt);
+        if (first) onFirstFrame?.();
+      });
     },
     stop() {
       stage.renderer.setAnimationLoop(null);

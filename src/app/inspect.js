@@ -47,6 +47,13 @@ export function mount(ctx, { inspector, exportPanel, loop, currentTool }) {
     }
   }
 
+  function stopAward() {
+    tweens.cancel('award');
+    tweens.cancel('glint');
+    awardRunning = false;
+    stage.sweep.intensity = 0;
+  }
+
   /** 月章：年份 · 金属，月份，三行数字和图例；没有等级阶梯、进度条和获得动画。 */
   function fillMedalInfo({ info }) {
     const kicker = $('[data-kicker]');
@@ -171,12 +178,18 @@ export function mount(ctx, { inspector, exportPanel, loop, currentTool }) {
   function open(item, { award = true, viaKeyboard = false, from = null, trigger = null } = {}) {
     if (mode === 'inspect' && inspector.current === item) return;
     clearTimeout(closeTimer);
-    tweens.cancel('home');
+    if (inspector.current) {
+      const previous = inspector.current;
+      stopAward();
+      inspector.close();
+      release(previous);
+    }
+    // 结束旧的回程和火花，放行火花的资源清理。
+    tweens.clear();
     landHome = null;
     // 关闭动画没播完就打开了另一枚：上一枚的收尾被取消了，现在补上
     if (closing && closing !== item) release(closing);
     closing = null;
-    if (inspector.current && inspector.current !== item) release(inspector.current);
     currentTool().ensureBuilt(item);
     // 打开时才生成刻字，停稳后渲染循环再换成 2048；关闭动画里又打开同一枚时它还留着刻字，不用重做
     if (!item.badge.getObjectByName('back').userData.engravingSize) setEngravingSize(item.badge, 1024);
@@ -199,7 +212,7 @@ export function mount(ctx, { inspector, exportPanel, loop, currentTool }) {
       item.holder.scale.setScalar(start.scale);
     } else {
       item.holder.position.set(layout.x, layout.y, 0);
-      item.holder.scale.setScalar(layout.scale * 0.6);
+      item.holder.scale.setScalar(layout.scale * (reducedMotion ? 1 : 0.6));
     }
     // 从原位置起飞时，画布不跟着遮罩淡入，只有背景淡入：月章一直看得见
     overlay.classList.toggle('is-tile', Boolean(start));
@@ -211,22 +224,20 @@ export function mount(ctx, { inspector, exportPanel, loop, currentTool }) {
     if (start) stage.lights.draw(() => stage.renderer.render(stage.scene, stage.camera));
     inspector.open(item);
     exportPanel.set(false);
-    loop.start();
-    requestAnimationFrame(() => {
+    if (award && awardable(item)) runAward();
+    loop.start(() => {
+      if (inspector.current !== item) return;
       overlay.classList.add('is-open');
       inspectorEl.classList.add('is-open');
     });
     if (item.kind !== 'medal') ctx.emit('badge-anchor', item.config.id);
     // 只有用键盘打开时才把焦点移进来，避免鼠标用户看到焦点框
     if (viaKeyboard) $('[data-close]').focus({ preventScroll: true });
-    if (award && awardable(item)) runAward();
   }
 
   function close({ navigating = false } = {}) {
     if (mode !== 'inspect') return;
-    tweens.cancel('award');
-    awardRunning = false;
-    stage.sweep.intensity = 0;
+    stopAward();
     const item = inspector.current;
     inspector.close();
     mode = 'wall';

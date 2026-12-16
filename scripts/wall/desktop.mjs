@@ -57,8 +57,21 @@ export async function desktop(browser) {
   await page.screenshot({ path: `${out}/desktop-wall-hover.png` });
 
   // 真实点击网格打开，Esc 返回
+  await page.evaluate(() => {
+    const overlay = document.querySelector('#overlay');
+    // 记录淡入开始的那一帧，等点击返回后再读可能已经转过了半圈。
+    const observer = new MutationObserver(() => {
+      if (!overlay.classList.contains('is-open')) return;
+      observer.disconnect();
+      window.__awardStart = window.__badgeApp.face;
+    });
+    observer.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+  });
   await firstTile.click();
-  await page.locator('#overlay').waitFor({ state: 'visible' });
+  await waitUntil(page, '首帧画好后淡入', () => window.__awardStart);
+  const firstFace = await page.evaluate(() => window.__awardStart);
+  const reduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  check('徽章从飞入起点淡入，减少动态效果时直接显示正面', firstFace === (reduced ? 'front' : 'back'), firstFace);
   const overlayOpen = await page.locator('#overlay').isVisible();
   await dismissInspector(page);
   const overlayClosed = !(await page.locator('#overlay').isVisible());
