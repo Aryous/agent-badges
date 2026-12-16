@@ -122,13 +122,22 @@ if (want('gif')) {
 
 // ---------- 页面截图（示例数据） ----------
 if (want('shots')) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 });
-  await page.goto(new URL('?source=mock&lang=en', base).href);
-  await page.waitForFunction(() => window.__badgeApp?.ready, null, { timeout: 90000 });
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/screenshot-wall.png` });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1080 }, deviceScaleFactor: 2 });
+  const walls = { light: 'screenshot-wall-light.png', dark: 'screenshot-wall.png' };
+  for (const [theme, file] of Object.entries(walls)) {
+    await page.goto(new URL(`?source=mock&lang=en&theme=${theme}`, base).href);
+    await page.waitForFunction(() => window.__badgeApp?.ready && !document.querySelector('.tile.is-loading'), null, { timeout: 90000 });
+    // 保留完整的首排徽章，避免按固定视口把图案或日期截断。
+    const height = await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.querySelectorAll('#series .tile-art img')].map(img => img.decode()));
+      return Math.ceil(document.querySelector('#series .tile').getBoundingClientRect().bottom) + 14;
+    });
+    await page.screenshot({ path: `${OUT}/${file}`, clip: { x: 0, y: 0, width: 1280, height }, fullPage: true });
+  }
 
-  // 年度铸币套装：拉开抽屉，等 12 枚 3D 月章换上、落定
+  // 年度铸币套装：拉开滑盖，等有活动的月份换上 3D 月章并落定
+  await page.setViewportSize({ width: 1280, height: 860 });
   await page.locator('.proof').scrollIntoViewIfNeeded();
   await page.locator('.proof-pull').click();
   await page.waitForFunction(() => document.querySelector('.proof-tray')?.classList.contains('has-art'), null, { timeout: 60000 });
@@ -141,8 +150,8 @@ if (want('shots')) {
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${OUT}/screenshot-medal.png` });
   await page.close();
-  for (const f of ['screenshot-wall.png', 'screenshot-proof-set.png', 'screenshot-medal.png']) {
-    execFileSync('sips', ['-Z', '1600', `${OUT}/${f}`], { stdio: 'ignore' });
+  for (const f of [...Object.values(walls), 'screenshot-proof-set.png', 'screenshot-medal.png']) {
+    execFileSync('sips', ['-Z', '1280', `${OUT}/${f}`], { stdio: 'ignore' });
     console.log(`${OUT}/${f}`);
   }
 }

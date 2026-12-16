@@ -72,7 +72,7 @@ If you set `AGENT_BADGES_HOME`, look in its `yearbooks/` folder. With `--out`, c
 
 ## What you get
 
-The badge wall takes its inspiration from Apple Watch awards. Drag a badge to turn it over and read the engraving.
+The badge wall takes its inspiration from Apple Watch awards. Pick a badge from the recent collection and drag it to read the engraving on the back. If you use both tools, switch collections with the Claude Code and Codex icons at the top.
 
 <p align="center">
   <img src="assets/spin.gif" alt="Three badges spinning: Claude Code First Session, the Agent Badges logo, Codex First Thread" width="720" />
@@ -80,16 +80,21 @@ The badge wall takes its inspiration from Apple Watch awards. Drag a badge to tu
 
 - **62 badges across two tools.** 32 for Claude Code, 30 for Codex: milestones, streaks and habits, features to discover, holidays, and a few hidden ones. Tiered badges level up through bronze, silver and gold (the Token badges add platinum), and the top tier unlocks one of three special designs at random.
 - **Real 3D.** Every badge is generated with three.js from a small config: enamel, polished and brushed metal, ceramic, holographic foil, crystal.
-- **A profile.** At the top left sits a completionist coin: the mosaic on its face fills in as you unlock more badges, and the rim turns from pewter to bronze, silver and gold as you pass a quarter, half and three quarters. Next to it: total tokens, active days, longest streak, recently earned, and what you are closest to unlocking next.
-- **Your year as a heatmap.** A midnight-enamel plate with one sunken dot per day, brighter the more you used. A day you used both tools is split down the middle, and days you unlocked a badge get a gold ring. Choose a year and tools to preview [Traces](#traces) on the local wall.
-- **A yearly proof set.** Pull a drawer out from under the heatmap to find twelve 3D month medals. The rim metal compares the month with your busiest month of the year: bronze from a quarter, silver from half, gold from three quarters, pewter below that. Every day is a fired-enamel bead set in a metal ring. Click a medal and it flies out of the tray; drag it, flip it over for the laurel and the month, and it flies back when you close it.
-- **Things to share.** Export any badge or month medal as a 2048 px PNG (transparent or ink background), generate a poster of your whole wall, or put this year's heatmap and your badges on your GitHub profile.
+- **Collection progress.** Each badge you earn fills in a little more of the mosaic on the completionist coin. Its pewter rim turns bronze at 25%, silver at 50% and gold at 75%. Below your recent awards, you can see your total tokens, active days, longest streak and the badges you’re closest to unlocking.
+- **Your year as a heatmap.** Each dot represents one day. The stronger the color, the more tokens you used. A split dot means you used both tools that day. Select a gold ring to open a badge you earned that day. On your local wall, choose a year and tools to preview [Traces](#traces).
+- **Monthly medals.** Click the tab at the bottom of the heatmap or drag it upward to reveal a 3D medal for each active month. Each enamel bead marks one day. The rim starts in pewter and turns bronze, silver or gold at 25%, 50% or 75% of the year’s highest monthly token count. Pick up a medal and turn it over to see the month framed by laurels.
+- **Sharing.** Export a badge or medal as a 2048 px PNG with a transparent or ink background. Make a poster for one tool or both, add your heatmap and badges to your GitHub profile, or publish your wall to GitHub Pages.
 - **English and Chinese.** The wall follows your browser language. You can switch languages in both the wall and the yearbook.
 
-![The badge wall: completionist coin, profile and annual heatmap](assets/screenshot-wall.png)
+The wall follows your system theme by default. Use the sun and moon button to switch between [Daylight](https://aryous.github.io/agent-badges/demo/?lang=en&theme=light) and [Midnight](https://aryous.github.io/agent-badges/demo/?lang=en&theme=dark).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-wall.png" />
+  <img src="assets/screenshot-wall-light.png" alt="Claude Code badge wall showing recent awards, collection progress and the first row of milestones" />
+</picture>
 
 <p align="center">
-  <img src="assets/screenshot-proof-set.png" alt="The yearly proof set: twelve 3D month medals" width="49%" />
+  <img src="assets/screenshot-proof-set.png" alt="A tray of medals for active months, with empty slots for the remaining months" width="49%" />
   <img src="assets/screenshot-medal.png" alt="The May medal opened, with that month's tokens, active days and badges unlocked" width="49%" />
 </p>
 
