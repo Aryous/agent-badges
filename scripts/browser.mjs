@@ -18,9 +18,15 @@ export function chromePath(env = process.env, platform = process.platform) {
   return found;
 }
 
-export function chromeArgs(env = process.env, platform = process.platform) {
-  const software = env.CHROME_GL === 'software' || platform !== 'darwin';
-  return software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=metal', '--enable-gpu'];
+const softwareGL = (env = process.env, platform = process.platform) => env.CHROME_GL === 'software' || platform !== 'darwin';
+
+export function chromeArgs(env, platform) {
+  return softwareGL(env, platform) ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=metal', '--enable-gpu'];
+}
+
+// 桌面大画布在 SwiftShader 上按 CSS 像素绘制。保留相同的拖动坐标、吸附物理和独立导出尺寸。
+export function wallScale(suite, env, platform) {
+  return (suite === 'desktop' || suite === 'collection') && softwareGL(env, platform) ? 1 : 2;
 }
 
 export const launchChrome = (options = {}) => chromium.launch({ executablePath: chromePath(), headless: true, args: chromeArgs(), ...options });

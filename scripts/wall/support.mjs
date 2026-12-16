@@ -1,3 +1,5 @@
+import { wallScale } from '../browser.mjs';
+
 // 软件渲染（CI）下页面的 load 事件可能超过 Playwright 默认的 30 秒，和后面的就绪等待一样放宽到 3 分钟
 export const NAV_TIMEOUT = 180000;
 
@@ -179,7 +181,7 @@ export async function openWall(page, tag, { address = url, layoutOnly = false } 
 }
 
 export async function session(browser, viewport, tag) {
-  const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport, deviceScaleFactor: wallScale(tag) });
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));

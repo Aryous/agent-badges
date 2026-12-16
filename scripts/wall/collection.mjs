@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs';
+import { wallScale } from '../browser.mjs';
 import { SHELF, shelfLayout } from '../../src/viewer/shelf-layout.js';
 import { PLATE } from '../../src/brands/shared/enamel.js';
 import { waitSpinRest, out, check, dismissInspector, waitAccumulated, WAIT_TIMEOUT, waitUntil, waitAwardDone, openWall, showPoster } from './support.mjs';
@@ -19,7 +20,7 @@ async function checkReliefFaces(page, id, name) {
 
 // ---------- 档案、热力图、筛选、海报 ----------
 export async function collection(browser) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: wallScale('collection') });
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));

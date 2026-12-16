@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { chromeArgs, chromePath } from '../scripts/browser.mjs';
+import { chromeArgs, chromePath, wallScale } from '../scripts/browser.mjs';
 
 // 各检查脚本共用的 Chrome 启动参数：Mac 用真实显卡，其他系统（CI 的 Linux）用软件渲染
 describe('浏览器启动参数', () => {
+  it('仅软件渲染的桌面与收藏交互用一倍画布，手机和真实显卡保留两倍', () => {
+    for (const suite of ['desktop', 'collection']) {
+      expect(wallScale(suite, {}, 'linux')).toBe(1);
+      expect(wallScale(suite, { CHROME_GL: 'software' }, 'darwin')).toBe(1);
+      expect(wallScale(suite, {}, 'darwin')).toBe(2);
+    }
+    expect(wallScale('mobile', {}, 'linux')).toBe(2);
+  });
   it('CHROME_PATH 优先', () => {
     expect(chromePath({ CHROME_PATH: '/opt/chrome' }, 'linux')).toBe('/opt/chrome');
   });
