@@ -6,7 +6,7 @@ import { CASE, MEDAL_FILL } from '../viewer/proof-set.js';
 import { gemKey, medalPalette, monthMedalConfig } from '../viewer/month-medal.js';
 
 // 年度铸币套装的月章：画托盘里的 3D 图片，点开时组装一枚交给单枚查看。
-// 截图借陈列墙缩略图的那个舞台（整页仍只有一个 WebGL 上下文），一帧画一枚，单枚查看打开时暂停。
+// 截图借陈列墙缩略图的舞台，一帧画一枚，单枚查看打开时暂停。
 // 什么时候开始画：陈列墙缩略图画完、浏览器空闲后（start），或者用户先拉开了抽屉（hurry）。
 // 结果按「年份 | 工具」缓存在内存里；画不出来（拿不到 WebGL 等）就返回 null，托盘一直用 SVG。
 // 托盘上的类名（is-lifting、is-settled、is-out 等）各由谁加、谁摘，见 styles/proof-set.css 的 3D 月章一节开头。
@@ -39,6 +39,7 @@ export function createMedals(ctx, { series, start, pause }) {
   const brand = { ...ctx.brand, palette: { ...ctx.brand.palette, ...medalPalette(series) } };
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const cache = new Map();
+  let pending = null;
   let renderer = null;
   let hurry;
   const gate = Promise.race([start, new Promise((resolve) => (hurry = resolve))]);
@@ -50,36 +51,40 @@ export function createMedals(ctx, { series, start, pause }) {
     return { config, ...mountBadge(config, brand, STATE, { stage: ctx.stage, lang: ctx.lang, engraving: 0 }) };
   };
 
-  /** 12 枚（或更少）月章的图片地址，顺序和 medals 一样。 */
-  function request(key, medals) {
-    if (!cache.has(key)) {
-      const job = gate
-        .then(async () => {
-          renderer ??= createBadgeRenderer(ctx.stage);
-          const size = Math.round(CASE.coinMax * Math.min(2, window.devicePixelRatio || 1));
-          const urls = [];
-          await forEachFrame(
-            medals,
-            (md) => {
-              const shot = mount(md.data, md.tier);
-              try {
-                urls.push(renderer.snapshot(shot, { size, fill: MEDAL_FILL }));
-              } finally {
-                disposeBadge(shot.badge);
-              }
-            },
-            { pause },
-          );
-          return urls;
-        })
-        .catch((err) => {
-          console.warn('月章 3D 图片画不出来，继续用 SVG', err);
-          cache.delete(key); // 下次切回来再试
-          return null;
-        });
-      cache.set(key, job);
+  async function drawTray(task, medals) {
+    // 按任务身份判断。快速切走再切回同一年时，旧任务也不能接着画或覆盖新结果。
+    const cancelled = () => pending !== task;
+    try {
+      await gate;
+      if (cancelled()) return null;
+      const size = Math.round(CASE.coinMax * Math.min(2, window.devicePixelRatio || 1));
+      const urls = [];
+      const complete = await forEachFrame(medals, ({ data, tier }) => {
+        renderer ??= createBadgeRenderer(ctx.stage);
+        const config = monthMedalConfig(data, { tier });
+        urls.push(renderer.image(config, brand, STATE, { size, fill: MEDAL_FILL, lang: ctx.lang, engraving: 0 }));
+      }, { pause, cancelled });
+      if (!complete || cancelled() || urls.some(url => !url)) return null;
+      cache.set(task.key, urls);
+      return urls;
+    } catch (err) {
+      if (!cancelled()) console.warn('月章 3D 图片画不出来，继续用 SVG', err);
+      return null;
+    } finally {
+      if (!cancelled()) pending = null;
     }
-    return cache.get(key);
+  }
+
+  /** 同一托盘共用正在画的任务。换到空托盘或已有整套图片时也要停掉旧任务。 */
+  function request(key, medals) {
+    if (medals.length && pending?.key === key) return pending.job;
+    pending = null;
+    if (!medals.length) return Promise.resolve(null);
+    if (cache.has(key)) return Promise.resolve(cache.get(key));
+    const task = { key };
+    pending = task;
+    task.job = drawTray(task, medals);
+    return task.job;
   }
 
   // 抬起途中再点（双击、点另一枚）不算：一次只打开一枚

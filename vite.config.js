@@ -46,6 +46,8 @@ function inlineFavicon() {
 
 export default defineConfig({
   plugins: [inlineFavicon(), viteSingleFile(), localData()],
+  // 只扫描实际开发入口。制图页 plates.html 的 @badges 别名仅在离线制图脚本中注册。
+  optimizeDeps: { entries: ['index.html', 'landing.html', 'year.html', 'tools/studio.html'] },
   build: { target: 'es2022', assetsInlineLimit: 100000000 },
   // 页脚的版本号：构建时从 package.json 读入，不写死（vitest 读同一份配置，测试里也有定义）
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },

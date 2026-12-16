@@ -47,6 +47,14 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
 };
 
+// 旧指南在模块脚本中跳转。首次 load 可能仍在中转页，先核对最终地址，再等首页初始化。
+async function navigate(page, path) {
+  await page.goto(base + path, { timeout: NAV_TIMEOUT });
+  if (path.startsWith('guide.html?')) {
+    await page.waitForURL(base + path.slice('guide.html'.length), { timeout: NAV_TIMEOUT });
+  }
+}
+
 async function visit(path, viewport, ready, options = {}) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2, ...options });
   const errors = [];
@@ -55,8 +63,8 @@ async function visit(path, viewport, ready, options = {}) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('requestfailed', (r) => errors.push(`请求失败 ${r.url()}`));
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
-  await page.goto(base + path, { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(ready, null, { timeout: 180000 });
+  await navigate(page, path);
+  await page.waitForFunction(ready, null, { timeout: NAV_TIMEOUT });
   const injected = await page.evaluate(keys => keys.filter(key => key in window), injectedGlobals);
   check(`[${path}] 未注入个人数据或身份`, injected.length === 0, injected.join(', '));
   return { page, errors };
@@ -108,6 +116,14 @@ async function checkDismiss(page, tag, mode, method, motion) {
     (motion ? animated : !effects.length) && await page.locator(`[data-setup="${mode}"]`).evaluate(el => el === document.activeElement));
 }
 
+// 减少动态效果时，第一帧就会就位。等模型画出指定一面，再让截图沿用三维场景的等待上限。
+async function captureFace(page, tag, back) {
+  const model = page.locator(`#inspect[open].inspect-ready #model[aria-pressed="${back}"]`);
+  await model.locator('canvas').waitFor({ state: 'visible', timeout: NAV_TIMEOUT });
+  const face = back ? 'engraving' : 'badge';
+  return model.screenshot({ path: `screenshots/site-${face}-${tag}.png`, timeout: NAV_TIMEOUT });
+}
+
 for (const [tag, viewport] of viewports) {
   // 软件渲染时直接跳到每幕的关键帧，连续动画与手势由独立页的交互测试覆盖。
   const locale = tag === 'desktop' ? 'en-US' : 'zh-CN';
@@ -156,19 +172,17 @@ for (const [tag, viewport] of viewports) {
   await page.screenshot({ path: `screenshots/site-vault-${tag}.png` });
   // 开场的铸造模型只负责动画，点开收藏墙后要能看实物的两面并切换到另一枚。
   await page.locator('#home').click({ timeout: NAV_TIMEOUT });
-  const model = page.locator('#model');
-  await page.locator('#model[aria-pressed="false"] canvas').waitFor({ timeout: NAV_TIMEOUT });
+  const front = await captureFace(page, tag, false);
   const firstName = await page.locator('#viewName').textContent();
-  await model.screenshot({ path: `screenshots/site-badge-${tag}.png` });
-  await model.click({ timeout: NAV_TIMEOUT });
-  await page.locator('#model[aria-pressed="true"]').waitFor({ timeout: NAV_TIMEOUT });
-  await model.screenshot({ path: `screenshots/site-engraving-${tag}.png` });
+  await page.locator('#model').click({ timeout: NAV_TIMEOUT });
+  const back = await captureFace(page, tag, true);
+  check(`[${tag}] 翻面后实物画面发生变化`, !front.equals(back));
   await page.keyboard.press('ArrowRight');
   await page.locator('#model[aria-pressed="false"] canvas').waitFor({ timeout: NAV_TIMEOUT });
   check(`[${tag}] 首枚徽章可翻面，切换藏品后回到正面`, firstName && firstName !== await page.locator('#viewName').textContent());
   await page.keyboard.press('Escape');
   await page.locator('#inspect').waitFor({ state: 'hidden', timeout: NAV_TIMEOUT });
-  for (const [key, count] of [['0', CLAUDE_COUNT], ['1', CODEX_COUNT], ['all', total]]) {
+  for (const [key, count] of [['claude-code', CLAUDE_COUNT], ['codex', CODEX_COUNT], ['all', total]]) {
     await page.locator(`#vault [data-tool="${key}"]`).click();
     check(`[${tag}] 切换 ${key} 后显示 ${count} 枚徽章`, await images.count() === count);
   }
@@ -322,13 +336,14 @@ for (const [tag, viewport] of viewports) {
   await page.waitForFunction(() => !document.querySelector('.binding').inert);
   check(`[${tag}] 回滚后章归封面，恢复画册入口`, await page.evaluate(() =>
     !document.querySelector('.invitation').inert && getComputedStyle(document.querySelector('.coin-bed')).opacity === '0'));
-  await page.goto(base + 'guide.html?lang=' + lang + '#privacy', { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(() => window.mintReady && !document.querySelector('#cta').inert);
+  await navigate(page, 'guide.html?lang=' + lang + '#privacy');
+  await page.waitForFunction(() => window.mintReady && !document.querySelector('#cta').inert &&
+    document.querySelector('#privacy').getBoundingClientRect().top < innerHeight, null, { timeout: NAV_TIMEOUT });
   check(`[${tag}] 旧隐私链接仍可看到安装入口和说明`, await page.evaluate(() =>
     document.querySelector('.actions').getBoundingClientRect().top >= 0 &&
     document.querySelector('#privacy').getBoundingClientRect().bottom <= innerHeight));
   const legacy = tag === 'desktop' ? '' : 'guide.html';
-  await page.goto(base + legacy + '?lang=' + lang + '#agent', { timeout: NAV_TIMEOUT });
+  await navigate(page, legacy + '?lang=' + lang + '#agent');
   await page.locator('#setup[open] .ask').waitFor({ timeout: NAV_TIMEOUT });
   check(`[${tag}] 旧安装书签在主页打开插件弹窗`, page.url() === base + '?lang=' + lang + '#agent');
   await checkDismiss(page, tag, 'plugin', 'Esc', true);

@@ -4,13 +4,13 @@ import { createStage } from '../../src/viewer/scene.js';
 import { buildBadge } from '../../src/engine/badge.js';
 import { peakState } from '../../src/brands/shared/display-states.js';
 import { mix, phase, track } from './medal.js';
+import { cast } from './catalogue.js';
 import { threads } from './threads.js';
 
 const { PI, cos, sin, exp, abs, min, max } = Math;
 const clamp = (n, a, b) => max(a, min(n, b));
 const bell = (x, width) => exp(-((x / width) ** 2));
 const tau = PI * 2;
-const cast = ['0/first-session', '1/first-thread', '1/night-owl', '0/marathon', '1/programmers-day', '0/anniversary'];
 const peaks = [0.161, 0.228, 0.466, 0.579, 0.68, 0.777];
 
 // 景深中的五枚近景均为各自的浮雕网格，材质、轮廓和反射取自项目中的实物。

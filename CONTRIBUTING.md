@@ -24,12 +24,13 @@ Contract tests only look at files tracked by git, so `git add` new files before 
 Browser checks:
 
 - `npm run check:browser` drives the app in a real browser on sample data: every badge on both walls gets a thumbnail, plus drag snapping, PNG export, the profile view and phone layout, with no console errors. It saves screenshots of the walls, not of every badge (use `peek.mjs` for those). Start the dev server on port 5199 first: `npx vite --port 5199`.
+  CI runs `desktop`, `collection`, `heatmap`, `medals`, `sharing`, `mobile` and `variants` in parallel on separate runners. To reproduce one group locally, run `CHROME_GL=software npm run check:browser -- http://localhost:5199/ screenshots collection`. Each group prints its elapsed time and check count.
 - `npm run check:year` opens the yearbook offline in Chrome. Run `npm run build` first. Use `/year.html` on the dev server for the sample only.
 - `npm run check:site` serves `dist-site/` under `/agent-badges/` after `npm run build:site`. Check the Mint homepage, setup commands, privacy, `demo/` and `year.html` in both languages. The `#agent` link opens the plugin dialog, `#year` goes to the Traces cover and `#privacy` goes to the note below the setup buttons. Test the cover medal landing on the gold stamp and scrolling back. With reduced motion the cover and setup appear in sequence without the moving medal. Older `guide.html` links should reach those same destinations and keep the selected language.
 - `node scripts/assets.mjs` regenerates the README images from sample data (dev server on 5199). To refresh the Mint collection thumbnails, run `node lab-assets/mint/bake.mjs lab-assets/mint/plates <scratch-directory>` from the repository root.
 - `node scripts/visual.mjs capture <dir>` saves badge images from the studio, wall, shelf, Mint collection and inspector. The Mint captures use the decoded WebP thumbnails at their native size. Capture before and after a refactor, then run `node scripts/visual.mjs compare <before> <after>`. Any differing pixel fails. Use a real GPU and the dev server on 5199. Sample data follows today's date, so capture both on the same day. CI runs `check:browser` and `check:site` with software rendering (`CHROME_GL=software` reproduces that locally).
 
-Useful URL parameters on the wall: `?source=mock` (sample data), `?lang=en|zh`, `?brand=codex`, `#<badge-id>` (open a badge), `?preview=unlocked&tier=2` (preview every badge unlocked at a given tier). Dev-only page: `/tools/studio.html` (asset studio).
+Useful URL parameters on the wall: `?source=mock` (sample data), `?lang=en|zh`, `?brand=codex`, `?theme=light|dark`, `#<badge-id>` (open a badge), `?preview=unlocked&tier=2` (preview every badge unlocked at a given tier). Dev-only page: `/tools/studio.html` (asset studio).
 
 ## Project layout
 

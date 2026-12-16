@@ -86,8 +86,8 @@ try {
     // 等交错入场结束再计数，离场中的旧徽章仍可能有布局尺寸。
     const settle = () => page.waitForTimeout(1200);
     for (const [tool, count] of [
-      ['1', 30],
-      ['0', 32],
+      ['codex', 30],
+      ['claude-code', 32],
       ['all', 62],
     ]) {
       await page.locator(`#vault [data-tool="${tool}"]`).click();

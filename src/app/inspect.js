@@ -216,7 +216,7 @@ export function mount(ctx, { inspector, exportPanel, loop, currentTool }) {
       overlay.classList.add('is-open');
       inspectorEl.classList.add('is-open');
     });
-    if (item.kind !== 'medal') history.replaceState(null, '', `#${item.config.id}`);
+    if (item.kind !== 'medal') ctx.emit('badge-anchor', item.config.id);
     // 只有用键盘打开时才把焦点移进来，避免鼠标用户看到焦点框
     if (viaKeyboard) $('[data-close]').focus({ preventScroll: true });
     if (award && awardable(item)) runAward();
@@ -234,7 +234,7 @@ export function mount(ctx, { inspector, exportPanel, loop, currentTool }) {
     inspectorEl.classList.remove('is-open');
     exportPanel.set(false, { keepTextFaded: true }); // 文字跟着信息区淡出，关完再复原
     document.body.classList.remove('is-inspecting');
-    if (!navigating) history.replaceState(null, '', location.pathname + location.search);
+    if (!navigating) ctx.emit('badge-anchor', '');
     // 月章：托盘里那一格看得见就飞回去（背景同时淡出），看不见就和其他徽章一样整体淡出
     const home = item?.home?.();
     if (home) flyHome(item, rectToWorld(stage.view, home, item.fill));

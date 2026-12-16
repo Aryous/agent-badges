@@ -105,8 +105,8 @@ function openSetup(mode, text, t) {
   const list = setup.querySelector('.instructions');
   if (plugin) {
     list.replaceChildren(
-      instruction('claude', 'Claude Code', t, document.querySelector('[data-tool="0"] svg')),
-      instruction('codex', 'Codex', t, document.querySelector('[data-tool="1"] svg')),
+      instruction('claude', 'Claude Code', t, document.querySelector('[data-tool="claude-code"] svg')),
+      instruction('codex', 'Codex', t, document.querySelector('[data-tool="codex"] svg')),
     );
     next.replaceChildren(...conversation(text));
   } else {

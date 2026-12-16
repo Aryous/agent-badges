@@ -5,6 +5,7 @@ import { selectBrand } from './brand-select.js';
 // 面板之间不互相引用，通过 ctx.emit / ctx.on 通信，事件有：
 //   'open'（item, opts）单枚查看  'poster'（opts）分享海报  'shelf'（opts）GitHub 主页图
 //   'inspecting'（true / false）单枚查看打开 / 完全关上（关闭动画播完）
+//   'badge-anchor'（普通徽章 ID 或空串）同步详情地址和语言链接
 //   'thumbnail'（item）陈列墙有一枚新缩略图可用
 
 export const $ = (sel, root = document) => root.querySelector(sel);

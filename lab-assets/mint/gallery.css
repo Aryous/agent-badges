@@ -98,7 +98,7 @@
   height: 47%;
   transition: transform 0.43s;
 }
-.switcher [data-tool='0'] svg {
+.switcher [data-tool='claude-code'] svg {
   width: 54%;
   height: 54%;
   shape-rendering: crispEdges;
@@ -134,10 +134,10 @@
 .switcher [aria-pressed='true'] {
   color: #f9ce83;
 }
-.switcher [data-tool='0'][aria-pressed='true'] {
+.switcher [data-tool='claude-code'][aria-pressed='true'] {
   color: #ff935e;
 }
-.switcher [data-tool='1'][aria-pressed='true'] {
+.switcher [data-tool='codex'][aria-pressed='true'] {
   color: #91c3ff;
 }
 #grid {

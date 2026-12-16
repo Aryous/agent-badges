@@ -128,12 +128,14 @@
   mask-size: 100% 100%;
 }
 
-.tile:hover .tile-glare {
+.tile:not(.is-loading):hover .tile-glare {
   opacity: 1;
 }
 
-/* 缩略图生成前的占位 */
-.tile.is-loading .tile-art img {
+/* 未解锁的压印也有自己的透明度。解码完成前隐藏空图，避免露出默认边框。 */
+.tile.is-loading .tile-art img,
+.profile-list img:not([src]) {
+  visibility: hidden;
   opacity: 0;
 }
 
