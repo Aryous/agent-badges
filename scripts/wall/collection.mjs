@@ -70,10 +70,15 @@ export async function collection(browser) {
   await checkReliefFaces(page, 'completionist', '全解锁徽章');
   await dismissInspector(page);
   // 放在最后：铸币的 WebGL 上下文丢了，换回刻度环（读屏重新读得到下方的数字）
-  const lost = await page.evaluate(async () => {
+  await page.evaluate(() => {
+    const canvas = document.querySelector('[data-coin] canvas');
+    window.__coinLost = false;
+    canvas.addEventListener('webglcontextlost', () => { window.__coinLost = true; }, { once: true });
+    canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
+  });
+  await waitUntil(page, '铸币收到 WebGL 上下文丢失事件', () => window.__coinLost);
+  const lost = await page.evaluate(() => {
     const fig = document.querySelector('[data-coin]');
-    fig.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
-    await new Promise((r) => setTimeout(r, 300));
     return { has: fig.classList.contains('has-coin'), canvasHidden: fig.querySelector('canvas').hidden, ticks: getComputedStyle(fig.querySelector('.profile-ticks')).display !== 'none', countHidden: fig.querySelector('.profile-count').getAttribute('aria-hidden') };
   });
   check('全解锁徽章的上下文丢了就换回刻度环', !lost.has && lost.canvasHidden && lost.ticks && lost.countHidden === null, JSON.stringify(lost));

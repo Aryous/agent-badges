@@ -211,24 +211,30 @@ export async function medals(browser) {
   await page.locator('.proof-pull').click(); // 收起礼盒，后面的检查照旧在热力图上
   await waitUntil(page, '礼盒收起', () => !document.querySelector('.proof').classList.contains('is-shown'));
 
-  // 再拉开一次：已经是 3D 图片，落定动画照样从头播（关上时摘掉了 is-settled）。在动画开始那一刻读，不按固定时间等
+  // 慢帧可能在同一轮分发开始和结束事件。记录同一枚月章的完整播放过程。
   await page.evaluate(() => {
-    const w = (window.__reopenSettle = { started: false, running: false });
+    const w = (window.__reopenSettle = { started: false, elapsed: 0 });
     const tray = document.querySelector('.proof-tray');
     const on = (e) => {
       if (e.animationName !== 'proof-settle' || !e.target.classList.contains('proof-art') || !e.target.closest('.proof-slot[data-m]')) return;
       w.started = true;
-      w.running = e.target.getAnimations().some((a) => a.animationName === 'proof-settle' && a.playState === 'running');
+      e.target.addEventListener('animationend', end => {
+        if (end.animationName === 'proof-settle' && end.target === e.target) w.elapsed = end.elapsedTime;
+      }, { once: true });
       tray.removeEventListener('animationstart', on);
     };
     tray.addEventListener('animationstart', on);
   });
   await page.locator('.proof-pull').click();
-  await waitUntil(page, '重新拉开后 3D 月章开始落定', () => window.__reopenSettle.started);
-  const reopen = await page.evaluate(() => ({ ...window.__reopenSettle, art: document.querySelector('.proof-tray').classList.contains('has-art') }));
-  check('关上再拉开：3D 月章的落定动画重新播放', reopen.art && reopen.started && reopen.running, JSON.stringify(reopen));
-  // 落定播完（也就过了拉环忙碌的那 1 秒）再关上，后面的检查照旧在热力图上
+  await waitUntil(page, '重新拉开后 3D 月章完成落定', () => window.__reopenSettle.elapsed > 0);
   await waitUntil(page, '重新拉开后滑盖和托盘里的动画走完', () => ['.proof-sheet', '.proof-tray'].every((s) => document.querySelector(s).getAnimations({ subtree: true }).length === 0));
+  const reopen = await page.evaluate(() => ({
+    ...window.__reopenSettle,
+    art: document.querySelector('.proof-tray').classList.contains('has-art'),
+    settled: [...document.querySelectorAll('.proof-slot[data-m]')].every(slot =>
+      slot.classList.contains('is-settled') && getComputedStyle(slot.querySelector('.proof-art')).opacity === '1'),
+  }));
+  check('关上再拉开：3D 月章的落定动画重新播放', reopen.art && reopen.started && reopen.elapsed > 0 && reopen.settled, JSON.stringify(reopen));
   await page.locator('.proof-pull').click();
   await waitUntil(page, '礼盒再次收起', () => !document.querySelector('.proof').classList.contains('is-shown'));
 

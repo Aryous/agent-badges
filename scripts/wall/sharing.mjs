@@ -5,7 +5,9 @@ import { check, out, showPoster, ART_TIMEOUT } from './support.mjs';
 import { collectionPage } from './collection-page.mjs';
 
 export async function sharing(browser) {
-  const { page, finish } = await collectionPage(browser, 'sharing', '筛选与分享');
+  // 分享组核对静态成品。让预览背后的铸币在静止后停绘，交互和动画由各自的独立页面覆盖。
+  const { page, finish } = await collectionPage(browser, 'sharing', '筛选与分享',
+    page => page.emulateMedia({ reducedMotion: 'reduce' }));
   const unlockedTiles = await page.locator('.tile:not(.is-locked)').count();
   const visible = () => page.evaluate(() => [...document.querySelectorAll('.tile')].filter((t) => !t.hidden).length);
   const total = await page.locator('.tile').count();
@@ -18,7 +20,7 @@ export async function sharing(browser) {
   check('筛选：已获得 + 未解锁 = 全部，且互不混入', nUnlocked + nLocked === total && nUnlocked === unlockedTiles && lockedShown === 0, `${nUnlocked} + ${nLocked} / ${total}`);
 
   await showPoster(page);
-  await page.screenshot({ path: `${out}/desktop-poster.png` });
+  await page.screenshot({ path: `${out}/desktop-poster.png`, timeout: ART_TIMEOUT });
   const posterPNG = async () => Buffer.from((await page.evaluate(() => window.__badgeApp.posterURL)).split(',')[1], 'base64');
   const buf = await posterPNG();
   writeFileSync(`${out}/poster.png`, buf);
@@ -43,8 +45,7 @@ export async function sharing(browser) {
   await page.locator('[data-shelf]').click({ timeout: ART_TIMEOUT });
   // 逐枚渲染几十枚徽章：真实显卡约 5 秒，软件渲染（CI）要几分钟
   await page.waitForFunction(() => window.__badgeApp.shelfURL, null, { timeout: Math.max(1, deadline - performance.now()) });
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: `${out}/desktop-shelf.png` });
+  await page.screenshot({ path: `${out}/desktop-shelf.png`, timeout: ART_TIMEOUT });
   const shelfURL = await page.evaluate(() => window.__badgeApp.shelfURL);
   const shelf = Buffer.from(shelfURL.split(',')[1], 'base64');
   writeFileSync(`${out}/shelf.png`, shelf);
