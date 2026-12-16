@@ -18,6 +18,21 @@ const errors = [];
 const snapshot = () => readdirSync(env.AGENT_BADGES_HOME, {recursive:true, withFileTypes:true})
   .filter(f=>f.isFile()).map(f=>join(f.parentPath,f.name)).sort().map(name=>[name,readFileSync(name)]);
 let browser, child;
+async function selectCodex2023(page) {
+  // 普通墙先挂日历，再填充展台。等布局稳定，将按钮移出吸顶栏范围后再点击。
+  await page.waitForFunction(() => window.__badgeApp?.ready || !document.querySelector('[data-wall-empty]').hidden);
+  await page.evaluate(() => document.fonts.ready.then(() =>
+    document.querySelector('.heat-head').scrollIntoView({ block: 'center', behavior: 'instant' })));
+  const previous = page.locator('.heat-step[data-d="-1"]');
+  await previous.click();
+  await page.locator('.heat-years[data-year="2023"] [data-d="-1"][aria-disabled="true"]').waitFor();
+  assert.equal(await page.locator('.heat-year').textContent(), '2023');
+  const claude = page.locator('[data-legend] [data-id="claude-code"]');
+  await claude.click();
+  assert.equal(await claude.getAttribute('aria-pressed'), 'false');
+  assert.match(await page.getAttribute('.heat-traces', 'aria-label'), /2023/);
+}
+
 try {
   mkdirSync(cc,{recursive:true});
   mkdirSync(cx,{recursive:true});
@@ -70,10 +85,7 @@ try {
   await flat.goto(url);
   await flat.waitForSelector('.heat-traces');
   assert(await flat.isHidden('.wall-bar') && await flat.isVisible('[data-wall-empty]'));
-  await flat.click('.heat-step[data-d="-1"]');
-  await flat.click('[data-legend] [data-id="claude-code"]');
-  assert.match(await flat.getAttribute('.heat-traces','aria-label'),/2023/);
-  assert.equal(await flat.locator('.heat-year').textContent(),'2023');
+  await selectCodex2023(flat);
   const [preview]=await Promise.all([flat.waitForEvent('popup'),flat.click('.heat-traces')]);
   await preview.waitForSelector('body[data-ready="true"]');
   assert.deepEqual(await preview.evaluate(()=>Object.keys(window.__TRACES__.book.tools)),['codex']);
@@ -86,9 +98,7 @@ try {
   console.log('PASS 墙页装载');
   assert.equal(await page.locator('.heat-year').textContent(),'2024');
   assert.equal(personalDataIn(await (await fetch(origin+'/?source=mock')).text()),null);
-  await page.click('.heat-step[data-d="-1"]');
-  await page.click('[data-legend] [data-id="claude-code"]');
-  assert.match(await page.getAttribute('.heat-traces','aria-label'),/2023/);
+  await selectCodex2023(page);
   for(const width of [1366,375,320]){
     await page.setViewportSize({width,height:850});
     assert(await page.evaluate(()=>{

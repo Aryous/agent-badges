@@ -17,7 +17,7 @@ if (requested !== undefined && !Object.hasOwn(suites, requested)) {
 }
 mkdirSync(out, { recursive: true });
 
-const browser = await launchChrome();
+const browser = await launchChrome({ cpuCanvas: true });
 try {
   for (const name of requested ? [requested] : Object.keys(suites)) {
     const start = performance.now();

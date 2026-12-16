@@ -25,6 +25,8 @@ export const check = (name, ok, detail = '') => {
 // 固定等待里动画几乎没走：吸附没停稳、预览框还没淡入就读了状态。下面的等待都逐帧检查页面里可观察的状态，
 // 真实显卡上很快满足，和原来的固定等待差不多长。等待失败时带上场景名称，保留浏览器的原始异常。
 export const WAIT_TIMEOUT = 180000;
+// 全尺寸海报需要绘制另一个工具的整套徽章。与主页图、高清浮雕共用软件渲染预算。
+export const ART_TIMEOUT = process.env.CI || process.env.CHROME_GL === 'software' ? 600000 : WAIT_TIMEOUT;
 
 export async function prepareWall(page) {
   // SwiftShader 的点击回执和整屏截图也排在三维绘制之后。与年册、主页图采用相同的慢机预算。
@@ -32,9 +34,9 @@ export async function prepareWall(page) {
   await page.clock.setFixedTime(sampleTime);
 }
 
-export async function waitUntil(page, label, fn, arg) {
+export async function waitUntil(page, label, fn, arg, timeout = WAIT_TIMEOUT) {
   try {
-    await page.waitForFunction(fn, arg, { polling: 'raf', timeout: WAIT_TIMEOUT });
+    await page.waitForFunction(fn, arg, { polling: 'raf', timeout });
   } catch (cause) {
     throw new Error(`等待失败：${label}`, { cause });
   }
@@ -70,20 +72,21 @@ export async function waitAccumulated(page) {
     }
     if (!sample.frames++) sample.start = performance.now();
     return sample.frames >= 3 && performance.now() - sample.start >= 150;
-  });
+  }, null, ART_TIMEOUT);
   return page.evaluate(() => window.__accumSample.visibility);
 }
 
 // 点击就会启动制图。软件渲染时点击回执可能晚于首批绘制，预览解码和下载文件也分别完成。
 export async function showPoster(page, mode) {
   const selector = mode ? `[data-poster-modes] [data-mode="${mode}"]` : '[data-share]';
-  await page.locator(selector).click({ timeout: WAIT_TIMEOUT });
+  const deadline = performance.now() + ART_TIMEOUT;
+  await page.locator(selector).click({ timeout: ART_TIMEOUT });
   await waitUntil(page, `海报预览与下载就绪（${mode ?? '默认'}）`, selected => {
     const app = window.__badgeApp;
     const preview = document.querySelector('[data-poster-preview] img');
     return (!selected || app.posterMode === selected) && app.posterReady && !!app.posterURL
       && preview?.complete && preview.naturalWidth > 0;
-  }, mode);
+  }, mode, Math.max(1, deadline - performance.now()));
 }
 
 /** 定角只改角度，直到渲染循环更新 face 才能确认翻面。 */

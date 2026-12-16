@@ -20,8 +20,12 @@ export function chromePath(env = process.env, platform = process.platform) {
 
 const softwareGL = (env = process.env, platform = process.platform) => env.CHROME_GL === 'software' || platform !== 'darwin';
 
-export function chromeArgs(env, platform) {
-  return softwareGL(env, platform) ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=metal', '--enable-gpu'];
+export function chromeArgs(env, platform, cpuCanvas = false) {
+  if (!softwareGL(env, platform)) return ['--use-angle=metal', '--enable-gpu'];
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  // 让二维画布使用原生光栅化，避免海报等大图与三维绘制争用 SwiftShader。
+  if (cpuCanvas) args.push('--disable-accelerated-2d-canvas');
+  return args;
 }
 
 // 桌面大画布在 SwiftShader 上按 CSS 像素绘制。保留相同的拖动坐标、吸附物理和独立导出尺寸。
@@ -29,4 +33,5 @@ export function wallScale(suite, env, platform) {
   return ['desktop', 'collection', 'heatmap', 'medals', 'sharing'].includes(suite) && softwareGL(env, platform) ? 1 : 2;
 }
 
-export const launchChrome = (options = {}) => chromium.launch({ executablePath: chromePath(), headless: true, args: chromeArgs(), ...options });
+export const launchChrome = ({ cpuCanvas, ...options } = {}) =>
+  chromium.launch({ executablePath: chromePath(), headless: true, args: chromeArgs(process.env, process.platform, cpuCanvas), ...options });

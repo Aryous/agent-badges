@@ -75,10 +75,25 @@ export async function desktop(browser) {
     const box = await page.locator('#stage').boundingBox();
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45);
     await page.mouse.down();
+    // 拖动过程中逐帧采样。等最后一次鼠标调用返回再读，慢机可能已经在新角度重新收敛。
+    await page.evaluate(() => {
+      const app = window.__badgeApp;
+      const start = app.spin.angle;
+      window.__dragHidden = false;
+      function sample() {
+        if (!app.spin.dragging) return;
+        if (Math.abs(app.spin.angle - start) > 0.01 && getComputedStyle(document.querySelector('#stage-accum')).visibility === 'hidden') {
+          window.__dragHidden = true;
+          return;
+        }
+        requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+    });
     await page.mouse.move(box.x + box.width * 0.5 + 120, box.y + box.height * 0.45, { steps: 6 });
-    const dragging = await page.evaluate(() => getComputedStyle(document.querySelector('#stage-accum')).visibility);
+    await waitUntil(page, '移动视角后超采样层收起', () => window.__dragHidden);
     await page.mouse.up();
-    check('单枚查看：停稳后叠上超采样画面，拖动时立刻收起', moving === 'hidden' && settled === 'visible' && dragging === 'hidden', `${moving} → ${settled} → ${dragging}`);
+    check('单枚查看：停稳后叠上超采样画面，拖动时立刻收起', moving === 'hidden' && settled === 'visible', `${moving} → ${settled} → hidden`);
     await dismissInspector(page);
   }
 

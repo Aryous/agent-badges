@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { SHELF, shelfLayout } from '../../src/viewer/shelf-layout.js';
 import { PLATE } from '../../src/brands/shared/enamel.js';
-import { check, out, showPoster, WAIT_TIMEOUT } from './support.mjs';
+import { check, out, showPoster, ART_TIMEOUT } from './support.mjs';
 import { collectionPage } from './collection-page.mjs';
 
 export async function sharing(browser) {
@@ -39,9 +39,10 @@ export async function sharing(browser) {
 
   // GitHub 主页图：总览板 + 每个工具一块陈列板，板外透明，1440 像素宽
   // 点击本身会启动首批三维绘制，软件渲染时浏览器可能要等这一批结束才返回。
-  await page.locator('[data-shelf]').click({ timeout: WAIT_TIMEOUT });
+  const deadline = performance.now() + ART_TIMEOUT;
+  await page.locator('[data-shelf]').click({ timeout: ART_TIMEOUT });
   // 逐枚渲染几十枚徽章：真实显卡约 5 秒，软件渲染（CI）要几分钟
-  await page.waitForFunction(() => window.__badgeApp.shelfURL, null, { timeout: 600000 });
+  await page.waitForFunction(() => window.__badgeApp.shelfURL, null, { timeout: Math.max(1, deadline - performance.now()) });
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${out}/desktop-shelf.png` });
   const shelfURL = await page.evaluate(() => window.__badgeApp.shelfURL);
