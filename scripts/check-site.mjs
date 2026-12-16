@@ -47,6 +47,14 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
 };
 
+// 旧指南在模块脚本中跳转。首次 load 可能仍在中转页，先核对最终地址，再等首页初始化。
+async function navigate(page, path) {
+  await page.goto(base + path, { timeout: NAV_TIMEOUT });
+  if (path.startsWith('guide.html?')) {
+    await page.waitForURL(base + path.slice('guide.html'.length), { timeout: NAV_TIMEOUT });
+  }
+}
+
 async function visit(path, viewport, ready, options = {}) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2, ...options });
   const errors = [];
@@ -55,8 +63,8 @@ async function visit(path, viewport, ready, options = {}) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('requestfailed', (r) => errors.push(`请求失败 ${r.url()}`));
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
-  await page.goto(base + path, { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(ready, null, { timeout: 180000 });
+  await navigate(page, path);
+  await page.waitForFunction(ready, null, { timeout: NAV_TIMEOUT });
   const injected = await page.evaluate(keys => keys.filter(key => key in window), injectedGlobals);
   check(`[${path}] 未注入个人数据或身份`, injected.length === 0, injected.join(', '));
   return { page, errors };
@@ -328,13 +336,14 @@ for (const [tag, viewport] of viewports) {
   await page.waitForFunction(() => !document.querySelector('.binding').inert);
   check(`[${tag}] 回滚后章归封面，恢复画册入口`, await page.evaluate(() =>
     !document.querySelector('.invitation').inert && getComputedStyle(document.querySelector('.coin-bed')).opacity === '0'));
-  await page.goto(base + 'guide.html?lang=' + lang + '#privacy', { timeout: NAV_TIMEOUT });
-  await page.waitForFunction(() => window.mintReady && !document.querySelector('#cta').inert);
+  await navigate(page, 'guide.html?lang=' + lang + '#privacy');
+  await page.waitForFunction(() => window.mintReady && !document.querySelector('#cta').inert &&
+    document.querySelector('#privacy').getBoundingClientRect().top < innerHeight, null, { timeout: NAV_TIMEOUT });
   check(`[${tag}] 旧隐私链接仍可看到安装入口和说明`, await page.evaluate(() =>
     document.querySelector('.actions').getBoundingClientRect().top >= 0 &&
     document.querySelector('#privacy').getBoundingClientRect().bottom <= innerHeight));
   const legacy = tag === 'desktop' ? '' : 'guide.html';
-  await page.goto(base + legacy + '?lang=' + lang + '#agent', { timeout: NAV_TIMEOUT });
+  await navigate(page, legacy + '?lang=' + lang + '#agent');
   await page.locator('#setup[open] .ask').waitFor({ timeout: NAV_TIMEOUT });
   check(`[${tag}] 旧安装书签在主页打开插件弹窗`, page.url() === base + '?lang=' + lang + '#agent');
   await checkDismiss(page, tag, 'plugin', 'Esc', true);
