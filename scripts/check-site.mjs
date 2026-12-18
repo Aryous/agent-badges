@@ -2,6 +2,7 @@
 // 铸造、收藏、留痕、隐私、安装和两个示例都能正常显示，手机上不横向溢出，全站只用示例数据。
 import { launchChrome } from './browser.mjs';
 import { injectedGlobals, personalDataIn } from './demo-guard.mjs';
+import { hasSiteAnalytics, withSiteAnalytics } from './site-analytics.mjs';
 // 软件渲染（CI）下页面的 load 事件可能超过 Playwright 默认的 30 秒，和后面的就绪等待一样放宽到 3 分钟
 const NAV_TIMEOUT = 180000;
 import { createServer } from 'node:http';
@@ -17,8 +18,15 @@ const ROOT = 'dist-site';
 for (const file of ['index.html', 'guide.html', 'demo/index.html', 'year.html']) {
   const path = join(ROOT, file);
   if (!existsSync(path)) throw new Error(`缺少 ${path}，先运行 npm run build:site`);
-  const leak = personalDataIn(readFileSync(path, 'utf8'));
+  const html = readFileSync(path, 'utf8');
+  const leak = personalDataIn(html);
   if (leak) throw new Error(`${path}：${leak}`);
+  if (hasSiteAnalytics(html) !== (file !== 'guide.html')) throw new Error(`${path}：访问统计范围不符`);
+}
+// 对照 npm 实际分发的文件，离线模板不得带统计，公开示例只允许增加官网脚本。
+for (const [template, demo] of [['dist/index.html', 'demo/index.html'], ['dist/year.html', 'year.html']]) {
+  const expected = withSiteAnalytics(readFileSync(template, 'utf8'));
+  if (readFileSync(join(ROOT, demo), 'utf8') !== expected) throw new Error(`${demo} 与离线模板不符`);
 }
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
@@ -330,6 +338,7 @@ for (const [tag, viewport] of viewports) {
     const p = privacy.getBoundingClientRect();
     return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) &&
       privacy.textContent.includes(lang === 'zh' ? '本机生成 · 无需上传 · 离线收藏' : 'Made on your device') &&
+      privacy.textContent.includes('Cloudflare Web Analytics') &&
       p.top > r.bottom && p.bottom < innerHeight && document.documentElement.scrollWidth <= innerWidth;
   }, lang));
   await seal(0);

@@ -301,7 +301,8 @@ npx agent-badges shelf --out ./agent-badges-shelf.png --lang zh
 
 Agent Badges 在本机解析会话记录并计算徽章进度。采集器按字段筛选元数据，对话正文、代码、工具参数和返回结果不会写入账本或缓存。
 
-- **本地运行与联网。** 默认从 `~/.claude` 和 `~/.codex` 读取记录，将结果写入 `~/.agent-badges`。徽章墙仅监听 `127.0.0.1`，仅向本机服务请求预览，已保存的年册可离线阅读，均不含访问统计。默认采集和展示无需上传数据。`publish` 会连接 GitHub，`avatar` 会在获得授权后联网获取头像。
+- **本地运行与联网。** 默认从 `~/.claude` 和 `~/.codex` 读取记录，将结果写入 `~/.agent-badges`。徽章墙仅监听 `127.0.0.1`，只向本机服务请求画册预览。已保存的画册可离线阅读。默认采集和展示无需上传数据。`publish` 会连接 GitHub，`avatar` 会在获得授权后联网获取头像。
+- **官网访问统计。** 仅 GitHub Pages 上的 [Agent Badges 官网首页](https://aryous.github.io/agent-badges/?lang=zh)、徽章墙示例和年度画册示例使用 [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/)，用于了解访问量、访问来源和页面性能。命令行工具、本地徽章墙、离线导出文件和你发布的个人主页均不含访问统计。
 - **保留的字段。** 采集器从日志中提取时间戳、Token 数、工具名称和模式等统计字段。MCP 服务名和 Codex 模型名以哈希值保存。Claude 模型名只保留系列名，如 opus、sonnet、haiku、fable。Codex 以响应编号和筛选后元数据生成本地指纹，避免重复计算归档副本。
 - **排除的文件。** Claude Code 采集器不打开 `settings.json`、`.credentials.json`、MCP 配置、`history.jsonl`、`shell-snapshots`、`session-env`、`paste-cache` 和 `file-history`。Codex 采集器不打开 `auth.json`、`config.toml`、`*.env`、`history.jsonl`、`transcription-history.jsonl`、`thread_history*.sqlite`、`logs*.sqlite`、`memories*`、`shell_snapshots` 和 `chatgpt-meetings`。
 - **Codex 会话索引。** 采集器以只读方式打开 `state_*.sqlite`，仅查询创建时间、来源、会话类型、模型、推理强度和审批策略六列。标题、首条消息、预览、路径、Git 信息和账号 ID 均不在查询范围内。

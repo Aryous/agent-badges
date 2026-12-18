@@ -72,6 +72,8 @@ header.at-cta .start {
 }
 #privacy {
   font-size: clamp(12px, 1vw, 15px);
+  white-space: pre-line;
+  line-height: 1.65;
   color: #74552b;
   letter-spacing: .11em;
   margin-bottom: clamp(28px, 4.8svh, 60px);
